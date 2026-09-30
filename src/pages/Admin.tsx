@@ -1,0 +1,672 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/convex/_generated/api";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+import { useAuth } from "@/hooks/use-auth";
+import {
+  ArrowLeft,
+  Newspaper,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Trophy,
+  Users,
+} from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import { toast } from "sonner";
+import { useMutation, useQuery } from "convex/react";
+
+type NewsDoc = Doc<"news">;
+type TournamentDoc = Doc<"tournaments">;
+
+const EMPTY_NEWS = {
+  title: "",
+  summary: "",
+  content: "",
+  category: "Pengumuman",
+  author: "Admin",
+  imageEmoji: "📰",
+  published: true,
+};
+
+const EMPTY_TOURNAMENT = {
+  name: "",
+  description: "",
+  prizePool: "Rp 0",
+  startsAt: "",
+  maxPlayers: "32",
+};
+
+export default function Admin() {
+  const { user } = useAuth();
+  const users = useQuery(api.adminUsers.listAll, {});
+  const news = useQuery(api.news.list, {});
+  const tournaments = useQuery(api.tournaments.listAll, {});
+  const allRegs = useQuery(api.admin.registrationsWithNames, {});
+
+  const setRole = useMutation(api.adminUsers.setRole);
+  const removeUser = useMutation(api.adminUsers.remove);
+  const adminExists = useQuery(api.adminUsers.adminExists, {});
+  const claimAdmin = useMutation(api.adminUsers.claimAdmin);
+  const createNews = useMutation(api.admin.createNews);
+  const updateNews = useMutation(api.admin.updateNews);
+  const deleteNews = useMutation(api.admin.deleteNews);
+  const createTournament = useMutation(api.tournaments.create);
+  const updateTournament = useMutation(api.tournaments.update);
+  const removeTournament = useMutation(api.tournaments.remove);
+  const setWinner = useMutation(api.tournaments.setWinner);
+
+  const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
+  const [newsDialog, setNewsDialog] = useState(false);
+  const [tForm, setTForm] = useState({ ...EMPTY_TOURNAMENT, id: null as string | null });
+  const [tDialog, setTDialog] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const regCount = (tid: string) => allRegs?.filter((r) => r.tournamentId === tid).length ?? 0;
+
+  const handleSaveNews = async () => {
+    if (!newsForm.title || !newsForm.summary) {
+      toast.error("Judul dan ringkasan wajib diisi");
+      return;
+    }
+    setBusy(true);
+    try {
+      if (newsForm.id) {
+        const { id, ...rest } = newsForm;
+        await updateNews({ id: id as never, ...rest });
+      } else {
+        const { id: _drop, ...rest } = newsForm;
+        await createNews(rest);
+      }
+      toast.success(newsForm.id ? "Berita diperbarui" : "Berita dibuat");
+      setNewsDialog(false);
+      setNewsForm({ ...EMPTY_NEWS, id: null });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveTournament = async () => {
+    if (!tForm.name) {
+      toast.error("Nama turnamen wajib diisi");
+      return;
+    }
+    setBusy(true);
+    try {
+      const startsAt = tForm.startsAt ? new Date(tForm.startsAt).getTime() : Date.now() + 86400000;
+      if (tForm.id) {
+        await updateTournament({
+          id: tForm.id as never,
+          name: tForm.name,
+          description: tForm.description,
+          prizePool: tForm.prizePool,
+          startsAt,
+          maxPlayers: Number(tForm.maxPlayers) || 16,
+          status: "open",
+        });
+      } else {
+        await createTournament({
+          name: tForm.name,
+          description: tForm.description,
+          prizePool: tForm.prizePool,
+          startsAt,
+          maxPlayers: Number(tForm.maxPlayers) || 16,
+        });
+      }
+      toast.success(tForm.id ? "Turnamen diperbarui" : "Turnamen dibuat");
+      setTDialog(false);
+      setTForm({ ...EMPTY_TOURNAMENT, id: null });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isAdmin = user?.role === "admin";
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" asChild>
+              <Link to="/lobby">
+                <ArrowLeft className="size-4" />
+              </Link>
+            </Button>
+            <h1 className="flex items-center gap-2 font-semibold tracking-tight">
+              <ShieldCheck className="size-5 text-primary" /> Dashboard Admin
+            </h1>
+          </div>
+          <Badge variant={isAdmin ? "secondary" : "destructive"} className="text-[10px]">
+            {isAdmin ? "Mode admin" : "Akses terbatas"}
+          </Badge>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl px-4 py-8">
+        {!isAdmin && (
+          <Card className="shadow-soft">
+            <CardContent className="py-10 text-center">
+              <ShieldCheck className="mx-auto size-8 text-muted-foreground" />
+              <p className="mt-3 text-sm text-muted-foreground">Halaman ini hanya untuk admin.</p>
+              {adminExists === false && (
+                <>
+                  <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                    Belum ada admin di aplikasi ini. Akun pertama yang mengklaim peran admin
+                    akan menguncinya untuk dirinya sendiri.
+                  </p>
+                  <Button
+                    className="mt-4"
+                    onClick={async () => {
+                      try {
+                        await claimAdmin({});
+                        toast.success("Anda sekarang admin");
+                        window.location.reload();
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Gagal");
+                      }
+                    }}
+                  >
+                    Jadi admin pertama
+                  </Button>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {isAdmin && (
+          <Tabs defaultValue="users">
+            <TabsList>
+              <TabsTrigger value="users" className="gap-1.5">
+                <Users className="size-3.5" /> Pengguna
+              </TabsTrigger>
+              <TabsTrigger value="tournaments" className="gap-1.5">
+                <Trophy className="size-3.5" /> Turnamen
+              </TabsTrigger>
+              <TabsTrigger value="news" className="gap-1.5">
+                <Newspaper className="size-3.5" /> Berita
+              </TabsTrigger>
+            </TabsList>
+
+            {/* ── Pengguna ── */}
+            <TabsContent value="users">
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Nama</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead className="w-32">Peran</TableHead>
+                        <TableHead className="w-16"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users === undefined && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
+                            Memuat…
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {users?.map((u) => (
+                        <TableRow key={u._id}>
+                          <TableCell className="font-medium">{u.name ?? "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{u.email ?? (u.isAnonymous ? "Tamu" : "—")}</TableCell>
+                          <TableCell>
+                            <Select
+                              value={u.role ?? "user"}
+                              onValueChange={async (v) => {
+                                try {
+                                  await setRole({ userId: u._id, role: v as "admin" | "user" | "member" });
+                                  toast.success("Peran diperbarui");
+                                } catch (e) {
+                                  toast.error(e instanceof Error ? e.message : "Gagal");
+                                }
+                              }}
+                            >
+                              <SelectTrigger size="sm">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="admin">Admin</SelectItem>
+                                <SelectItem value="user">User</SelectItem>
+                                <SelectItem value="member">Member</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={u._id === user?._id}
+                              onClick={async () => {
+                                try {
+                                  await removeUser({ userId: u._id });
+                                  toast.success("Pengguna dihapus");
+                                } catch (e) {
+                                  toast.error(e instanceof Error ? e.message : "Gagal");
+                                }
+                              }}
+                            >
+                              <Trash2 className="size-4 text-destructive" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* ── Turnamen ── */}
+            <TabsContent value="tournaments">
+              <div className="mb-4 flex justify-end">
+                <Button
+                  className="gap-1.5"
+                  onClick={() => {
+                    setTForm({ ...EMPTY_TOURNAMENT, id: null });
+                    setTDialog(true);
+                  }}
+                >
+                  <Plus className="size-4" /> Turnamen baru
+                </Button>
+              </div>
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Nama</TableHead>
+                        <TableHead>Mulai</TableHead>
+                        <TableHead className="text-center">Terdaftar</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Juara</TableHead>
+                        <TableHead className="w-28"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {tournaments === undefined && (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center text-sm text-muted-foreground">
+                            Memuat…
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {tournaments?.map((t: TournamentDoc) => (
+                        <TableRow key={t._id}>
+                          <TableCell>
+                            <div className="font-medium">{t.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              Hadiah {t.prizePool} · maks {t.maxPlayers}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {new Date(t.startsAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          </TableCell>
+                          <TableCell className="text-center">{regCount(t._id)}</TableCell>
+                          <TableCell>
+                            <Select
+                              value={t.status}
+                              onValueChange={async (v) => {
+                                try {
+                                  await updateTournament({
+                                    id: t._id,
+                                    name: t.name,
+                                    description: t.description,
+                                    prizePool: t.prizePool,
+                                    startsAt: t.startsAt,
+                                    maxPlayers: t.maxPlayers,
+                                    status: v as "open" | "ongoing" | "completed",
+                                  });
+                                  toast.success("Status diperbarui");
+                                } catch (e) {
+                                  toast.error(e instanceof Error ? e.message : "Gagal");
+                                }
+                              }}
+                            >
+                              <SelectTrigger size="sm" className="w-32">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="open">Dibuka</SelectItem>
+                                <SelectItem value="ongoing">Berlangsung</SelectItem>
+                                <SelectItem value="completed">Selesai</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Select
+                              value={(t.winnerId ?? "none") as string}
+                              onValueChange={async (v) => {
+                                try {
+                                  await setWinner({
+                                    id: t._id,
+                                    winnerId: v === "none" ? undefined : (v as never),
+                                  });
+                                  toast.success(v === "none" ? "Juara dikosongkan" : "Juara ditetapkan");
+                                } catch (e) {
+                                  toast.error(e instanceof Error ? e.message : "Gagal");
+                                }
+                              }}
+                            >
+                              <SelectTrigger size="sm" className="w-36">
+                                <SelectValue placeholder="— pilih juara —" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">Belum ada</SelectItem>
+                                {users?.map((u) => (
+                                  <SelectItem key={u._id} value={u._id}>
+                                    {u.name ?? u.email ?? "Tamu"}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={async () => {
+                                  try {
+                                    await removeTournament({ id: t._id });
+                                    toast.success("Turnamen dihapus");
+                                  } catch (e) {
+                                    toast.error(e instanceof Error ? e.message : "Gagal");
+                                  }
+                                }}
+                              >
+                                <Trash2 className="size-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Menetapkan juara otomatis menambah poin peringkat turnamen pemain tersebut.
+                  </p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* ── Berita ── */}
+            <TabsContent value="news">
+              <div className="mb-4 flex justify-end">
+                <Button
+                  className="gap-1.5"
+                  onClick={() => {
+                    setNewsForm({ ...EMPTY_NEWS, id: null });
+                    setNewsDialog(true);
+                  }}
+                >
+                  <Plus className="size-4" /> Tulis berita
+                </Button>
+              </div>
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Judul</TableHead>
+                        <TableHead className="w-28">Kategori</TableHead>
+                        <TableHead className="w-24 text-center">Status</TableHead>
+                        <TableHead className="w-24"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {news === undefined && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
+                            Memuat…
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {news?.map((n: NewsDoc) => (
+                        <TableRow key={n._id}>
+                          <TableCell>
+                            <div className="font-medium">
+                              {n.imageEmoji} {n.title}
+                            </div>
+                            <div className="line-clamp-1 text-xs text-muted-foreground">{n.summary}</div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="text-[10px]">
+                              {n.category}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge variant={n.published ? "secondary" : "outline"} className="text-[10px]">
+                              {n.published ? "Tayang" : "Draf"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setNewsForm({
+                                    id: n._id,
+                                    title: n.title,
+                                    summary: n.summary,
+                                    content: n.content,
+                                    category: n.category,
+                                    author: n.author,
+                                    imageEmoji: n.imageEmoji ?? "📰",
+                                    published: n.published,
+                                  });
+                                  setNewsDialog(true);
+                                }}
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={async () => {
+                                  try {
+                                    await deleteNews({ id: n._id });
+                                    toast.success("Berita dihapus");
+                                  } catch (e) {
+                                    toast.error(e instanceof Error ? e.message : "Gagal");
+                                  }
+                                }}
+                              >
+                                <Trash2 className="size-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        )}
+      </main>
+
+      {/* Dialog berita */}
+      <Dialog open={newsDialog} onOpenChange={setNewsDialog}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{newsForm.id ? "Edit Berita" : "Tulis Berita"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="flex gap-3">
+              <div className="w-20">
+                <Label>Emoji</Label>
+                <Input
+                  value={newsForm.imageEmoji}
+                  onChange={(e) => setNewsForm((f) => ({ ...f, imageEmoji: e.target.value }))}
+                  maxLength={4}
+                />
+              </div>
+              <div className="flex-1">
+                <Label>Judul</Label>
+                <Input
+                  value={newsForm.title}
+                  onChange={(e) => setNewsForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="Judul berita"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Kategori</Label>
+              <Select
+                value={newsForm.category}
+                onValueChange={(v) => setNewsForm((f) => ({ ...f, category: v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Turnamen">Turnamen</SelectItem>
+                  <SelectItem value="Event">Event</SelectItem>
+                  <SelectItem value="Pengumuman">Pengumuman</SelectItem>
+                  <SelectItem value="Tips">Tips</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Ringkasan</Label>
+              <Input
+                value={newsForm.summary}
+                onChange={(e) => setNewsForm((f) => ({ ...f, summary: e.target.value }))}
+                placeholder="Ringkasan singkat"
+              />
+            </div>
+            <div>
+              <Label>Isi</Label>
+              <Textarea
+                rows={6}
+                value={newsForm.content}
+                onChange={(e) => setNewsForm((f) => ({ ...f, content: e.target.value }))}
+                placeholder="Isi berita…"
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
+              <div>
+                <div className="text-sm font-medium">Publikasikan</div>
+                <div className="text-xs text-muted-foreground">Tampilkan di halaman berita</div>
+              </div>
+              <Switch
+                checked={newsForm.published}
+                onCheckedChange={(v) => setNewsForm((f) => ({ ...f, published: v }))}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNewsDialog(false)}>
+              Batal
+            </Button>
+            <Button onClick={handleSaveNews} disabled={busy}>
+              Simpan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog turnamen */}
+      <Dialog open={tDialog} onOpenChange={setTDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{tForm.id ? "Edit Turnamen" : "Turnamen Baru"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Nama</Label>
+              <Input
+                value={tForm.name}
+                onChange={(e) => setTForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Piala Balak Emas"
+              />
+            </div>
+            <div>
+              <Label>Deskripsi</Label>
+              <Textarea
+                rows={3}
+                value={tForm.description}
+                onChange={(e) => setTForm((f) => ({ ...f, description: e.target.value }))}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Hadiah</Label>
+                <Input
+                  value={tForm.prizePool}
+                  onChange={(e) => setTForm((f) => ({ ...f, prizePool: e.target.value }))}
+                  placeholder="Rp 500.000"
+                />
+              </div>
+              <div>
+                <Label>Maks pemain</Label>
+                <Input
+                  type="number"
+                  value={tForm.maxPlayers}
+                  onChange={(e) => setTForm((f) => ({ ...f, maxPlayers: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Waktu mulai</Label>
+              <Input
+                type="datetime-local"
+                value={tForm.startsAt}
+                onChange={(e) => setTForm((f) => ({ ...f, startsAt: e.target.value }))}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">Pendaftaran turnamen selalu gratis untuk pemain.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTDialog(false)}>
+              Batal
+            </Button>
+            <Button onClick={handleSaveTournament} disabled={busy}>
+              Simpan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

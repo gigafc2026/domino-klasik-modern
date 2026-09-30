@@ -1,0 +1,113 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowLeft, BookOpen } from "lucide-react";
+import { Link } from "react-router";
+
+const SECTIONS: { title: string; items: string[] }[] = [
+  {
+    title: "Istilah Penting",
+    items: [
+      "Balak — batu dengan jumlah titik sama di kedua sisi (0-0 sampai 6-6).",
+      "Shuffle — proses mengacak batu sebelum dibagikan.",
+      "Lewat / Pass — melewatkan giliran karena tidak punya batu yang cocok.",
+      "Batu Macet / Beradu — permainan berhenti karena tak ada batu yang bisa dimainkan.",
+      "Ronde — satu kali shuffle batu, diawali penurunan balak wajib.",
+      "Set — kumpulan ronde sampai salah satu pihak menang.",
+      "Pass Palsu — menyatakan pass padahal punya batu cocok (diblokir sistem).",
+      "Apollo — kemenangan 2 set sekaligus bila lawan tetap 0 poin.",
+    ],
+  },
+  {
+    title: "Pemain Pertama Tiap Ronde",
+    items: [
+      "Ronde 1: pemain yang memegang Balak Kosong (0-0).",
+      "Ronde 2: pemegang Balak 1 (1-1); ronde berikutnya balak 2, 3, dan seterusnya.",
+      "Setelah Balak 6, kembali ke Balak Kosong bila set belum berakhir.",
+      "Aturan reset dari awal setiap set baru.",
+    ],
+  },
+  {
+    title: "Prosedur Permainan",
+    items: [
+      "Batu pertama diletakkan lurus menghadap partner.",
+      "Giliran berjalan ke kanan (berlawanan arah jarum jam).",
+      "Batu diletakkan di ujung yang sesuai seri batu.",
+      "Pemain dengan 5–6 balak berhak minta shuffle ulang (otomatis di sini); melanjutkan berarti ronde sah.",
+    ],
+  },
+  {
+    title: "Akhir Ronde & Pemenang",
+    items: [
+      "Ronde berakhir bila seseorang menghabiskan batu atau terjadi beradu.",
+      "Pemenang habis batu: pemain yang habis lebih dulu.",
+      "Beradu: penutup menang bila titiknya paling kecil; seri menguntungkan lawan.",
+      "Balak kosong mati dihitung 13 titik bila semua seri kosong telah turun kecuali balak kosong.",
+    ],
+  },
+  {
+    title: "Perhitungan Poin",
+    items: [
+      "Habis normal: poin = total titik sisa tangan tim lawan.",
+      "Habis dua ujung cocok: poin = 2× titik sisa lawan.",
+      "Habis balak sempurna: titik sisa lawan + 50 poin.",
+      "Beradu menang: seluruh titik sisa di meja menjadi poin pemenang.",
+      "Beradu seri: poin separuh sisa batu untuk lawan (aturan single: 11 poin bila ganda).",
+      "Beradu kalah: 2× seluruh titik sisa untuk tim lawan.",
+      "Tujuh balak / satu seri lengkap: langsung menang set dengan skor 101 (Apollo tidak berlaku).",
+    ],
+  },
+  {
+    title: "Set & Penalti",
+    items: [
+      "Tim yang lebih dulu mencapai 101 poin memenangkan 1 set.",
+      "Apollo: menang 101–0 memenangkan 2 set sekaligus (tidak berlaku di ronde pertama).",
+      "Maksimal tujuh ronde per pertandingan; seri di ronde ke-7 dipecah dengan ronde tambahan.",
+      "Batas waktu 30 detik per giliran — kena penalti +11 poin untuk lawan.",
+    ],
+  },
+];
+
+export default function Aturan() {
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-4xl items-center gap-3 px-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link to="/lobby">
+              <ArrowLeft className="size-4" />
+            </Link>
+          </Button>
+          <h1 className="flex items-center gap-2 font-semibold tracking-tight">
+            <BookOpen className="size-5 text-primary" /> Aturan Domino Klasik
+          </h1>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-4xl px-4 py-8">
+        <p className="mb-6 max-w-2xl text-sm leading-6 text-muted-foreground">
+          Aturan lengkap yang diterapkan sistem di meja Domino Klasik. Semua perhitungan — dari balak
+          pembuka hingga Apollo — dieksekusi otomatis.
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          {SECTIONS.map((s) => (
+            <Card key={s.title} className="shadow-soft">
+              <CardContent className="pt-6">
+                <Badge variant="secondary" className="mb-3 text-[10px]">
+                  {s.title}
+                </Badge>
+                <ul className="space-y-2">
+                  {s.items.map((item, i) => (
+                    <li key={i} className="flex gap-2 text-xs leading-5 text-muted-foreground">
+                      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary/60" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
