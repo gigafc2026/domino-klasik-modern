@@ -31,6 +31,9 @@ function Seat({
   position,
   team,
   accent,
+  hand,
+  reveal,
+  secondsLeft,
 }: {
   name: string;
   isBot: boolean;
@@ -39,6 +42,9 @@ function Seat({
   position: SeatPosition;
   team: 0 | 1;
   accent: SeatAccent;
+  hand?: Tile[];
+  reveal?: boolean;
+  secondsLeft?: number;
 }) {
   const vertical = position !== "top";
   return (
@@ -47,12 +53,17 @@ function Seat({
         "relative flex rounded-2xl border backdrop-blur-sm transition-all duration-200",
         vertical ? "flex-row items-center gap-3 px-3 py-3" : "flex-col items-center gap-2 px-4 py-3",
         active
-          ? "border-gold/60 bg-gold/10 shadow-[0_0_22px_rgba(214,175,55,0.3)]"
+          ? "border-gold/70 bg-gold/15 shadow-[0_0_26px_rgba(214,175,55,0.45)]"
           : accent === "red"
             ? "border-rose-400/30 bg-rose-950/35 shadow-[0_0_14px_rgba(244,63,94,0.14)]"
             : "border-sky-400/30 bg-sky-950/35 shadow-[0_0_14px_rgba(56,189,248,0.14)]",
       )}
     >
+      {active && (
+        <span className="absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-2 py-0.5 text-[9px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.65)]">
+          GILIRAN{typeof secondsLeft === "number" ? ` · ${secondsLeft}s` : ""}
+        </span>
+      )}
       {/* permata sudut kursi: merah (kiri/kanan) atau biru (atas/bawah) */}
       <span
         className={cn(
@@ -79,15 +90,24 @@ function Seat({
         </div>
       </div>
       <div className={cn("flex", vertical ? "flex-col gap-1" : "flex-row gap-1")}>
-        {Array.from({ length: tileCount }).map((_, i) => (
-          <DominoTile
-            key={i}
-            tile={{ a: 0, b: 0 }}
-            faceDown
-            orientation={vertical ? "vertical" : "horizontal"}
-            className={vertical ? "h-8 w-5" : "h-5 w-8"}
-          />
-        ))}
+        {reveal && hand
+          ? hand.map((t, i) => (
+              <DominoTile
+                key={i}
+                tile={t}
+                orientation={vertical ? "vertical" : "horizontal"}
+                className={vertical ? "h-8 w-5" : "h-5 w-8"}
+              />
+            ))
+          : Array.from({ length: tileCount }).map((_, i) => (
+              <DominoTile
+                key={i}
+                tile={{ a: 0, b: 0 }}
+                faceDown
+                orientation={vertical ? "vertical" : "horizontal"}
+                className={vertical ? "h-8 w-5" : "h-5 w-8"}
+              />
+            ))}
       </div>
     </div>
   );
@@ -119,6 +139,7 @@ export default function Meja() {
   const partner = state.players[2];
 
   const myTurnPlayable = new Set(myMoves.map((m) => `${m.tile.a}-${m.tile.b}`));
+  const revealHands = state.phase !== "playing"; // ronde berakhir: buka semua batu tersisa
 
   // ── Drag & drop batu ke ujung pilihan ────────────────────────────────
   const [drag, setDrag] = useState<{ tile: Tile } | null>(null);
@@ -214,13 +235,27 @@ export default function Meja() {
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="blue" />
           <div className="flex justify-center">
-            <Seat {...seatProps(state, 2)} position="top" team={teamOf(2)} accent="blue" />
+            <Seat
+              {...seatProps(state, 2)}
+              position="top"
+              team={teamOf(2)}
+              accent="blue"
+              reveal={revealHands}
+              secondsLeft={state.turn === 2 && state.phase === "playing" ? secondsLeft : undefined}
+            />
           </div>
           <CornerGem color="blue" />
 
           {/* Baris tengah: lawan kiri — papan — lawan kanan */}
           <div className="flex items-center justify-start">
-            <Seat {...seatProps(state, 3)} position="left" team={teamOf(3)} accent="red" />
+            <Seat
+              {...seatProps(state, 3)}
+              position="left"
+              team={teamOf(3)}
+              accent="red"
+              reveal={revealHands}
+              secondsLeft={state.turn === 3 && state.phase === "playing" ? secondsLeft : undefined}
+            />
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3">
@@ -306,7 +341,7 @@ export default function Meja() {
                   {isPlayerTurn ? (
                     <span>Giliran Anda — {secondsLeft}s</span>
                   ) : (
-                    <span>{state.players[state.turn].name} berpikir…</span>
+                    <span className="animate-pulse">{state.players[state.turn].name} berpikir…</span>
                   )}
                 </div>
               )}
@@ -319,16 +354,30 @@ export default function Meja() {
           </div>
 
           <div className="flex items-center justify-end">
-            <Seat {...seatProps(state, 1)} position="right" team={teamOf(1)} accent="red" />
+            <Seat
+              {...seatProps(state, 1)}
+              position="right"
+              team={teamOf(1)}
+              accent="red"
+              reveal={revealHands}
+              secondsLeft={state.turn === 1 && state.phase === "playing" ? secondsLeft : undefined}
+            />
           </div>
 
           {/* Baris bawah: sudut — tangan pemain — sudut */}
           <CornerGem color="blue" />
           <section>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-foreground">
-              Batu Anda ({me.hand.length})
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-foreground">
+                Batu Anda ({me.hand.length})
+              </h2>
+              {isPlayerTurn && (
+                <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
+                  GILIRAN ANDA · {secondsLeft}s
+                </span>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
               {isPlayerTurn
                 ? "Seret batu ke zona ujung kiri/kanan · batu berbingkai emas bisa di kedua sisi"
@@ -464,6 +513,7 @@ export default function Meja() {
                   <div className="text-xs text-muted-foreground">Tim Lawan</div>
                 </div>
               </div>
+              <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={nextRound}>Set berikutnya</Button>
                 <Button variant="outline" asChild>
@@ -487,6 +537,7 @@ export default function Meja() {
                   <div className="text-xs text-muted-foreground">Tim Lawan</div>
                 </div>
               </div>
+              <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={nextRound}>Lanjut ronde {state.round + 1}</Button>
               </DialogFooter>
@@ -509,5 +560,46 @@ function seatProps(state: ReturnType<typeof useDominoGame>["state"], idx: 1 | 2 
     isBot: p.isBot,
     tileCount: p.hand.length,
     active: state.turn === idx && state.phase === "playing",
+    hand: p.hand,
   };
+}
+
+/** Semua batu tersisa tiap pemain, dikelompokkan per tim (ditampilkan saat ronde berakhir). */
+function RemainingHands({ players }: { players: { name: string; hand: Tile[] }[] }) {
+  const row = (p: { name: string; hand: Tile[] }) => (
+    <div key={p.name} className="rounded-lg border border-border/60 bg-card/60 p-2">
+      <div className="mb-1 text-[10px] font-semibold text-muted-foreground">
+        {p.name} · {p.hand.length === 0 ? "habis!" : `${p.hand.length} batu tersisa`}
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {p.hand.length === 0 ? (
+          <span className="text-[10px] font-medium text-emerald-400">✓ tidak ada batu</span>
+        ) : (
+          p.hand.map((t, i) => <DominoTile key={i} tile={t} orientation="horizontal" className="h-5 w-9" />)
+        )}
+      </div>
+    </div>
+  );
+  return (
+    <div className="w-full space-y-2">
+      <div>
+        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+          Batu tersisa — Tim Anda
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {row(players[0])}
+          {row(players[2])}
+        </div>
+      </div>
+      <div>
+        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-rose-400">
+          Batu tersisa — Tim Lawan
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {row(players[1])}
+          {row(players[3])}
+        </div>
+      </div>
+    </div>
+  );
 }
