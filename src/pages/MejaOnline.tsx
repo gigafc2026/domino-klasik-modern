@@ -35,6 +35,7 @@ import {
 
 type RoomView = {
   code: string;
+  title: string | null;
   status: "waiting" | "playing" | "finished";
   mySlot: number;
   playerIds: (string | null)[];
@@ -49,7 +50,7 @@ export default function MejaOnline() {
   const [roomCode, setRoomCode] = useState<string | null>(
     () => new URLSearchParams(window.location.search).get("kode"),
   );
-  const [joinCode, setJoinCode] = useState("");
+  const [roomTitle, setRoomTitle] = useState("");
   const [drag, setDrag] = useState<{ tile: Tile } | null>(null);
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
   const [hoverSide, setHoverSide] = useState<"left" | "right" | null>(null);
@@ -67,7 +68,7 @@ export default function MejaOnline() {
 
   const room = useQuery(api.practice.view, roomCode ? { code: roomCode } : "skip") as RoomView;
   const openRooms = useQuery(api.practice.listOpen, roomCode ? "skip" : {}) as
-    | { code: string; names: (string | null)[] }[]
+    | { code: string; title: string | null; names: (string | null)[] }[]
     | undefined;
   const isAdmin = user?.role === "admin";
 
@@ -257,30 +258,8 @@ export default function MejaOnline() {
                   <h2 className="font-semibold">Gabung ruang</h2>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  Masukkan kode 4 karakter dari teman Anda, atau pilih ruang yang sedang menunggu.
+                  Pilih ruang buatan admin dari daftar di bawah — tidak perlu kode.
                 </p>
-                <div className="mt-4 flex gap-2">
-                  <Input
-                    placeholder="KODE"
-                    value={joinCode}
-                    maxLength={4}
-                    onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                    className="font-mono text-lg tracking-[0.3em]"
-                  />
-                  <Button
-                    disabled={joinCode.length < 4}
-                    onClick={async () => {
-                      try {
-                        const code = await joinRoom({ code: joinCode });
-                        setRoomCode(code);
-                      } catch (e) {
-                        toast.error(e instanceof Error ? e.message : "Gagal gabung");
-                      }
-                    }}
-                  >
-                    Gabung
-                  </Button>
-                </div>
                 <div className="mt-5 space-y-2">
                   {openRooms === undefined && (
                     <p className="text-xs text-muted-foreground">Memuat ruang…</p>
@@ -303,7 +282,7 @@ export default function MejaOnline() {
                       }}
                       className="flex w-full items-center justify-between rounded-xl border border-border/60 bg-card px-3 py-2 text-left transition-colors hover:border-primary/50"
                     >
-                      <span className="font-mono font-bold tracking-[0.25em]">{r.code}</span>
+                      <span className="font-semibold">{r.title ?? `Ruang ${r.code}`}</span>
                       <span className="text-xs text-muted-foreground">
                         {r.names.filter(Boolean).length}/4 pemain
                       </span>
@@ -322,27 +301,37 @@ export default function MejaOnline() {
                 {isAdmin ? (
                   <>
                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                      Dapat kode 4 karakter untuk dibagikan. Slot kosong diisi bot saat mulai — meja 2v2
-                      selalu penuh.
+                      Beri judul ruang agar mudah dikenali pemain. Slot kosong diisi bot saat
+                      mulai — meja 2v2 selalu penuh.
                     </p>
-                    <Button
-                      className="mt-4 w-full bg-gold text-emerald-950 hover:bg-gold/90"
-                      onClick={async () => {
-                        try {
-                          const code = await createRoom({});
-                          setRoomCode(code);
-                        } catch (e) {
-                          toast.error(e instanceof Error ? e.message : "Gagal buat ruang");
-                        }
-                      }}
-                    >
-                      Buat ruang latihan
-                    </Button>
+                    <div className="mt-4 flex gap-2">
+                      <Input
+                        placeholder="Judul ruang, mis. Final Malam Ini"
+                        value={roomTitle}
+                        maxLength={50}
+                        onChange={(e) => setRoomTitle(e.target.value)}
+                      />
+                      <Button
+                        className="shrink-0 bg-gold text-emerald-950 hover:bg-gold/90"
+                        disabled={!roomTitle.trim()}
+                        onClick={async () => {
+                          try {
+                            const code = await createRoom({ title: roomTitle });
+                            setRoomTitle("");
+                            setRoomCode(code);
+                          } catch (e) {
+                            toast.error(e instanceof Error ? e.message : "Gagal buat ruang");
+                          }
+                        }}
+                      >
+                        Buat
+                      </Button>
+                    </div>
                   </>
                 ) : (
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    Mode user vs user memakai ruang yang dibuat admin. Pilih ruang dari daftar di
-                    kiri atau masukkan kode undangan untuk bergabung.
+                    Mode user vs user memakai ruang yang dibuat admin. Pilih judul ruang yang kamu
+                    kenal dari daftar di kiri untuk bergabung.
                   </p>
                 )}
               </CardContent>
@@ -383,8 +372,8 @@ export default function MejaOnline() {
           <Card className="shadow-soft">
             <CardContent className="pt-6">
               <div className="mb-4 text-center">
-                <div className="text-xs uppercase tracking-widest text-muted-foreground">Kode ruang</div>
-                <div className="mt-1 font-mono text-4xl font-black tracking-[0.4em] text-gold">{code}</div>
+                <div className="text-xs uppercase tracking-widest text-muted-foreground">Ruang</div>
+                <div className="mt-1 text-3xl font-black text-gold">{room?.title ?? `Ruang ${code}`}</div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {slots.map((id, i) => {

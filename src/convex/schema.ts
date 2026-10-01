@@ -92,7 +92,8 @@ const schema = defineSchema(
     // ── Ruang latihan online 2v2 (pemain lain, real-time via Convex) ──────
     // `state` = JSON GameState dari src/lib/domino/game.ts (satu sumber aturan).
     practiceRooms: defineTable({
-      code: v.string(), // kode 4 huruf untuk bergabung
+      code: v.string(), // kode internal (untuk tautan ?kode=, tampilan opsional)
+      title: v.optional(v.string()), // judul/nama ruang yang diberikan admin
       status: v.union(v.literal("waiting"), v.literal("playing"), v.literal("finished")),
       playerIds: v.array(v.union(v.id("users"), v.null())), // len 4: 0 bawah, 1 kanan, 2 atas, 3 kiri
       botSlots: v.array(v.number()), // slot yang diisi bot (latihan campuran)

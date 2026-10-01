@@ -91,6 +91,7 @@ export default function Admin() {
 
   const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
   const [newsDialog, setNewsDialog] = useState(false);
+  const [roomTitle, setRoomTitle] = useState("");
   const [tForm, setTForm] = useState({ ...EMPTY_TOURNAMENT, id: null as string | null });
   const [tDialog, setTDialog] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -536,26 +537,37 @@ export default function Admin() {
                   Pemain hanya bisa mengikuti ruang yang dibuat di sini. Bagikan kode atau tautan
                   undangan ke pemain.
                 </p>
-                <Button
-                  className="gap-1.5"
-                  onClick={async () => {
-                    try {
-                      const code = await createRoom({});
-                      toast.success(`Ruang ${code} dibuat`);
-                    } catch (e) {
-                      toast.error(e instanceof Error ? e.message : "Gagal membuat ruang");
-                    }
-                  }}
-                >
-                  <Plus className="size-4" /> Buat ruang
-                </Button>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Judul ruang, mis. Final Malam Ini"
+                    value={roomTitle}
+                    maxLength={50}
+                    onChange={(e) => setRoomTitle(e.target.value)}
+                    className="max-w-xs"
+                  />
+                  <Button
+                    className="gap-1.5"
+                    disabled={!roomTitle.trim()}
+                    onClick={async () => {
+                      try {
+                        await createRoom({ title: roomTitle });
+                        toast.success(`Ruang “${roomTitle.trim()}” dibuat`);
+                        setRoomTitle("");
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Gagal membuat ruang");
+                      }
+                    }}
+                  >
+                    <Plus className="size-4" /> Buat ruang
+                  </Button>
+                </div>
               </div>
               <Card className="shadow-soft">
                 <CardContent className="pt-6">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-28">Kode</TableHead>
+                        <TableHead>Judul ruang</TableHead>
                         <TableHead className="w-28">Status</TableHead>
                         <TableHead>Pemain</TableHead>
                         <TableHead className="w-40"></TableHead>
@@ -578,7 +590,7 @@ export default function Admin() {
                       )}
                       {rooms?.map((r) => (
                         <TableRow key={r._id}>
-                          <TableCell className="font-mono font-bold tracking-[0.2em]">{r.code}</TableCell>
+                          <TableCell className="font-medium">{r.title ?? `Ruang ${r.code}`}</TableCell>
                           <TableCell>
                             <Badge
                               variant={r.status === "playing" ? "secondary" : r.status === "waiting" ? "outline" : "destructive"}
@@ -617,7 +629,7 @@ export default function Admin() {
                                 onClick={async () => {
                                   try {
                                     await removeRoom({ code: r.code });
-                                    toast.success(`Ruang ${r.code} dihapus`);
+                                    toast.success(`Ruang “${r.title ?? r.code}” dihapus`);
                                   } catch (e) {
                                     toast.error(e instanceof Error ? e.message : "Gagal");
                                   }

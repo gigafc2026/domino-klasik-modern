@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 import { type Tile } from "./engine";
 
 /** Warna pip standar gaple — versi lebih terang/cerah: merah untuk 1 & 4, hitam untuk 2/3/5, 6 campur. */
-const PIP_RED = { light: "#ff8f7a", base: "#e8483b", dark: "#a8211a" };
-const PIP_BLACK = { light: "#7c8494", base: "#2e323c", dark: "#0d0e12" };
+const PIP_RED = { light: "#f47b68", base: "#d43c31", dark: "#8e1c15" };
+const PIP_BLACK = { light: "#6b7280", base: "#262a33", dark: "#0d0e12" };
 
 function pipColor(n: number, row: number) {
   if (n === 6) return row === 0 ? PIP_RED : PIP_BLACK; // 6: baris atas merah, bawah hitam
@@ -63,9 +63,9 @@ function Pips({ n }: { n: number }) {
               style={{
                 width: one ? "96%" : "86%",
                 height: one ? "96%" : "86%",
-                background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 34%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
+                background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 32%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
                 boxShadow:
-                  "inset 0 1.5px 2.5px rgba(0,0,0,0.42), inset 0 -1px 1px rgba(255,255,255,0.3), 0 1px 1px rgba(255,255,255,0.35)",
+                  "inset 0 1.5px 2.5px rgba(0,0,0,0.5), inset 0 -1px 1px rgba(255,255,255,0.2), 0 1px 1px rgba(255,255,255,0.28)",
               }}
             />
           </span>
@@ -104,9 +104,9 @@ export function DominoTile({
       onPointerDown={onPointerDown}
       disabled={disabled || !onClick}
       className={cn(
-        "group relative select-none rounded-[7px] border border-stone-400/60",
-        "bg-gradient-to-br from-[#fffef8] via-[#faf3e0] to-[#e8dcc0]",
-        "shadow-[0_3px_7px_rgba(0,0,0,0.42),0_1px_2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-2px_4px_rgba(0,0,0,0.08)]",
+        "group relative select-none rounded-[7px] border border-stone-500/50",
+        "bg-gradient-to-br from-[#fbf7ec] via-[#f3ecda] to-[#e3d7bc]",
+        "shadow-[0_3px_7px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.8),inset_0_-2px_4px_rgba(0,0,0,0.1)]",
         "transition-all duration-150",
         horizontal ? "flex h-10 w-20 items-stretch" : "flex h-20 w-10 flex-col items-stretch",
         onClick && !disabled && "hover:-translate-y-1 hover:shadow-[0_9px_20px_rgba(0,0,0,0.5)]",
@@ -142,7 +142,7 @@ export function DominoTile({
             ) : (
               <div className="absolute inset-x-[8%] top-1/2 h-[2px] -translate-y-1/2 rounded bg-black/15" />
             )}
-            <div className="absolute inset-0 rounded-[7px] bg-gradient-to-b from-white/55 via-white/10 to-black/5" />
+            <div className="absolute inset-0 rounded-[7px] bg-gradient-to-b from-white/30 via-transparent to-black/8" />
           </div>
         </>
       )}

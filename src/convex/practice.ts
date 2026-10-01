@@ -24,6 +24,7 @@ const BOT_NAMES = ["Bot Kanan", "Bot Atas", "Bot Kiri"];
 type Stored = {
   _id: string;
   code: string;
+  title?: string;
   status: "waiting" | "playing" | "finished";
   playerIds: (string | null)[];
   botSlots: number[];
@@ -76,6 +77,7 @@ async function roomSummary(ctx: any, doc: Stored) {
   return {
     _id: doc._id,
     code: doc.code,
+    title: doc.title ?? null,
     status: doc.status,
     playerIds: doc.playerIds,
     names,
@@ -109,8 +111,7 @@ export const view = query({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc) return null;
-    const mySlot = doc.playerIds.indexOf(userId);
-    const s = parseState(doc);
+    const mySlot = doc.playerIds.indexOf(userId);    const s = parseState(doc);
     const names = await Promise.all(
       doc.playerIds.map(async (id) => {
         if (!id) return null;
@@ -147,6 +148,7 @@ export const view = query({
 
     return {
       code: doc.code,
+      title: doc.title ?? null,
       status: doc.status,
       mySlot,
       playerIds: doc.playerIds,
@@ -164,8 +166,8 @@ export const view = query({
  * Pemain biasa hanya bisa mengikuti ruang yang telah dibuat admin.
  */
 export const createRoom = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { title: v.string() },
+  handler: async (ctx, { title }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
     if (!(await isAdmin(ctx, userId))) {
@@ -173,6 +175,9 @@ export const createRoom = mutation({
         "Hanya admin yang dapat membuat ruang. Silakan gabung ruang yang tersedia.",
       );
     }
+    const cleanTitle = title.trim();
+    if (!cleanTitle) throw new Error("Judul ruang wajib diisi");
+    if (cleanTitle.length > 50) throw new Error("Judul ruang maksimal 50 karakter");
     let code = newCode();
     for (let i = 0; i < 8; i++) {
       const taken = await ctx.db
@@ -184,6 +189,7 @@ export const createRoom = mutation({
     }
     const id = await ctx.db.insert("practiceRooms", {
       code,
+      title: cleanTitle,
       status: "waiting",
       playerIds: [userId, null, null, null],
       botSlots: [],
