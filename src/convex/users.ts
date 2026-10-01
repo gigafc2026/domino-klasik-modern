@@ -21,9 +21,24 @@ export const me = query({
     return {
       _id: user._id,
       name: user.name ?? null,
+      username: user.username ?? null,
       email: user.email ?? null,
       role: user.role ?? "user",
     };
+  },
+});
+
+/** Cek ketersediaan username (dipakai profil registrasi di auth.ts). */
+export const usernameExists = query({
+  args: { username: v.string() },
+  handler: async (ctx, { username }) => {
+    const normalized = username.trim().toLowerCase();
+    if (!normalized) return false;
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_username", (q) => q.eq("username", normalized))
+      .first();
+    return user !== null;
   },
 });
 
