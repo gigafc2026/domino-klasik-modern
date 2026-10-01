@@ -73,10 +73,10 @@ export function useDominoGame(playerName: string) {
     setState((s) => applyTimeoutPenalty(s));
   }, [secondsLeft, state.phase]);
 
-  // Bot bermain satu per satu dengan jeda agar terasa hidup.
+  // Bot berpikir 5 detik sebelum menjalankan batu.
   useEffect(() => {
     if (state.phase !== "playing" || !state.players[state.turn]?.isBot) return;
-    const delay = 650 + Math.random() * 500;
+    const delay = 5000;
     botTimer.current = window.setTimeout(() => {
       setState((s) => {
         if (s.phase !== "playing" || !s.players[s.turn].isBot) return s;

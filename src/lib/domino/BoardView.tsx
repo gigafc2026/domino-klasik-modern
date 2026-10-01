@@ -10,7 +10,8 @@ import { DominoTile } from "./DominoTile";
  *  - Baris pertama (baris tengah) maksimal 9 batu = balak + 4 ke kanan + 4 ke kiri.
  *  - Batu ke-10 dari ujung KIRI  : belok TURUN maks 2 batu, lalu berbelok ke KANAN (baris bawah).
  *  - Batu ke-10 dari ujung KANAN : belok ATAS  maks 2 batu, lalu berbelok ke KIRI (baris atas).
- *  - Balak di barisan lurus tampil tegak (menyilang garis), seperti di meja asli.
+ *  - Balak di baris pertama tampil tegak (menyilang garis); di baris kedua direbahkan
+ *    mendatar searah aliran baris (termasuk balak urutan ke-7).
  *
  * Koordinat dunia: x ke kanan, y ke bawah, satuan U = sisi pendek batu (40px).
  * Batu horizontal = 2U × U, batu tegak = U × 2U. Batu saling menempel ujung ke ujung.
@@ -56,20 +57,16 @@ function layoutSnake(board: BoardState): { places: Place[]; chain: Tile[] } {
       // batu belok ke-2: tegak di atas kolom belok
       places[i] = { x: bendRightLeft, y: -5 * (U / 2), w: U, h: 2 * U, vertical: true, swap: true };
     } else {
-      // baris atas mengalir ke KIRI
+      // baris atas mengalir ke KIRI — semua batu (termasuk balak) direbahkan mendatar
       const idx = k - 7;
-      if (isBalak(chain[i])) {
-        places[i] = { x: bendRightLeft - U - idx * U, y: -5 * (U / 2), w: U, h: 2 * U, vertical: true, swap: true };
-      } else {
-        places[i] = {
-          x: bendRightLeft - 2 * U - idx * 2 * U,
-          y: -2 * U,
-          w: 2 * U,
-          h: U,
-          vertical: false,
-          swap: true,
-        };
-      }
+      places[i] = {
+        x: bendRightLeft - 2 * U - idx * 2 * U,
+        y: -2 * U,
+        w: 2 * U,
+        h: U,
+        vertical: false,
+        swap: true,
+      };
     }
   }
 
@@ -94,20 +91,16 @@ function layoutSnake(board: BoardState): { places: Place[]; chain: Tile[] } {
       // batu belok ke-2: tegak di bawah kolom belok
       places[i] = { x: bendLeftLeft, y: (3 * U) / 2, w: U, h: 2 * U, vertical: true, swap: true };
     } else {
-      // baris bawah mengalir ke KANAN
+      // baris bawah mengalir ke KANAN — semua batu (termasuk balak) direbahkan mendatar
       const idx = j - 7;
-      if (isBalak(chain[i])) {
-        places[i] = { x: bendLeftLeft + U + idx * U, y: (3 * U) / 2, w: U, h: 2 * U, vertical: true, swap: true };
-      } else {
-        places[i] = {
-          x: bendLeftLeft + U + idx * 2 * U,
-          y: 2 * U,
-          w: 2 * U,
-          h: U,
-          vertical: false,
-          swap: true,
-        };
-      }
+      places[i] = {
+        x: bendLeftLeft + U + idx * 2 * U,
+        y: 2 * U,
+        w: 2 * U,
+        h: U,
+        vertical: false,
+        swap: true,
+      };
     }
   }
 
