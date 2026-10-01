@@ -123,6 +123,36 @@
   --gold: oklch(0.78 0.14 88);
 }
 
+/* Animasi intro pengacakan batu di meja */
+@keyframes shuffle-toss {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, 0px) - 46px))
+      rotate(calc(var(--sr, 0deg) * 2)) scale(1.08);
+    opacity: 1;
+  }
+  60% {
+    transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, 0px)))
+      rotate(var(--sr, 0deg));
+    opacity: 1;
+  }
+  78% {
+    transform: translate(calc(-50% + var(--sx, 0px) * 0.4), calc(-50% + var(--sy, 0px) * 0.4))
+      rotate(calc(var(--sr, 0deg) * 0.4));
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg);
+    opacity: 0.9;
+  }
+}
+
+@utility animate-shuffle-toss {
+  animation: shuffle-toss 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Soft layered card shadow used across the app */
 @utility shadow-soft {
   box-shadow:

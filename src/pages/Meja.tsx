@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
-import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 type SeatPosition = "top" | "left" | "right";
 
@@ -113,7 +113,8 @@ export default function Meja() {
   const navigate = useNavigate();
   const playerName = user?.name ?? "Anda";
   const game = useDominoGame(playerName);
-  const { state, isPlayerTurn, secondsLeft, myMoves, play, pass, nextRound, restart } = game;
+  const { state, isPlayerTurn, secondsLeft, myMoves, play, pass, nextRound, restart, shuffling } =
+    game;
   const me = state.players[0];
   const partner = state.players[2];
 
@@ -400,6 +401,36 @@ export default function Meja() {
           </div>
         </ScrollArea>
       </aside>
+
+      {/* Intro animasi mengacak batu sebelum ronde dimulai */}
+      {shuffling && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="relative h-40 w-64">
+            {Array.from({ length: 10 }).map((_, i) => {
+              const rot = (i % 5) * 14 - 28;
+              const dx = (i % 5) * 10 - 20;
+              const dy = Math.floor(i / 5) * 12 - 6;
+              return (
+                <div
+                  key={i}
+                  className="animate-shuffle-toss absolute left-1/2 top-1/2"
+                  style={{
+                    animationDelay: `${i * 90}ms`,
+                    "--sx": `${dx}px`,
+                    "--sy": `${dy}px`,
+                    "--sr": `${rot}deg`,
+                  } as CSSProperties}
+                >
+                  <DominoTile tile={{ a: 0, b: 0 }} faceDown />
+                </div>
+              );
+            })}
+            <div className="absolute inset-x-0 -bottom-9 text-center text-sm font-semibold tracking-wide text-gold">
+              Mengacak batu… Ronde {state.round}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Batu bayangan yang mengikuti kursor saat drag */}
       {drag && ghostPos && (

@@ -15,6 +15,7 @@ import {
   initAudio,
   playCrowdRoar,
   playRoundEnd,
+  playShuffle,
   playTilePlace,
   playTurnChime,
   playVictory,
@@ -25,6 +26,18 @@ export function useDominoGame(playerName: string) {
   const [secondsLeft, setSecondsLeft] = useState(30);
   const botTimer = useRef<number | null>(null);
   const audioPrev = useRef<{ turn: number; phase: string; count: number } | null>(null);
+
+  // Intro animasi mengacak batu sebelum ronde dimulai (1,6 detik, suara shuffle).
+  const [shuffling, setShuffling] = useState(true);
+  const shufflePrev = useRef<number | null>(null);
+  useEffect(() => {
+    if (shufflePrev.current !== null && shufflePrev.current === state.round) return;
+    shufflePrev.current = state.round;
+    setShuffling(true);
+    playShuffle();
+    const t = window.setTimeout(() => setShuffling(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [state.round]);
 
   const isPlayerTurn = state.turn === 0 && state.phase === "playing";
 
@@ -124,6 +137,7 @@ export function useDominoGame(playerName: string) {
     pass,
     nextRound,
     restart,
+    shuffling,
     canPass: isPlayerTurn && !hasLegalMove(state, 0),
   };
 }

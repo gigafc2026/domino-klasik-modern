@@ -95,6 +95,18 @@ export function playRoundEnd() {
   seq.forEach((f, i) => tone(c, { freq: f, at: i * 0.14, dur: 0.22, type: "triangle", gain: 0.14 }));
 }
 
+/** Suara pengacakan batu: derak cepat + sapuan mengumpulkan. */
+export function playShuffle() {
+  const c = ac();
+  if (!c) return;
+  for (let i = 0; i < 16; i++) {
+    const at = Math.random() * 1.15;
+    noiseBurst(c, at, 0.04, 1100 + Math.random() * 1600, 0.22 + Math.random() * 0.2);
+    tone(c, { freq: 130 + Math.random() * 140, at, dur: 0.05, type: "triangle", gain: 0.09 });
+  }
+  noiseBurst(c, 1.2, 0.32, 850, 0.18); // sapuan akhir (batu dikumpulkan)
+}
+
 /** Sorak massa "ORRAADOOOO" — untuk habis dua ujung cocok (poin 2×). */
 export function playCrowdRoar() {
   const c = ac();
