@@ -92,6 +92,7 @@ export default function Admin() {
   const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
   const [newsDialog, setNewsDialog] = useState(false);
   const [roomTitle, setRoomTitle] = useState("");
+  const [roomMode, setRoomMode] = useState<"ganda" | "single">("ganda");
   const [tForm, setTForm] = useState({ ...EMPTY_TOURNAMENT, id: null as string | null });
   const [tDialog, setTDialog] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -538,6 +539,24 @@ export default function Admin() {
                   bagikan tautan undangan ke pemain.
                 </p>
                 <div className="flex gap-2">
+                  <div className="flex items-center gap-1 rounded-md border border-border/60 p-1">
+                    <Button
+                      size="sm"
+                      variant={roomMode === "ganda" ? "default" : "ghost"}
+                      className="h-7 px-2 text-xs"
+                      onClick={() => setRoomMode("ganda")}
+                    >
+                      2v2
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={roomMode === "single" ? "default" : "ghost"}
+                      className="h-7 px-2 text-xs"
+                      onClick={() => setRoomMode("single")}
+                    >
+                      Single
+                    </Button>
+                  </div>
                   <Input
                     placeholder="Judul ruang, mis. Final Malam Ini"
                     value={roomTitle}
@@ -550,8 +569,8 @@ export default function Admin() {
                     disabled={!roomTitle.trim()}
                     onClick={async () => {
                       try {
-                        await createRoom({ title: roomTitle });
-                        toast.success(`Ruang “${roomTitle.trim()}” dibuat`);
+                        await createRoom({ title: roomTitle, mode: roomMode });
+                        toast.success(`Ruang “${roomTitle.trim()}” (${roomMode === "single" ? "Single" : "2v2"}) dibuat`);
                         setRoomTitle("");
                       } catch (e) {
                         toast.error(e instanceof Error ? e.message : "Gagal membuat ruang");
@@ -590,7 +609,12 @@ export default function Admin() {
                       )}
                       {rooms?.map((r) => (
                         <TableRow key={r._id}>
-                          <TableCell className="font-medium">{r.title ?? `Ruang ${r.code}`}</TableCell>
+                          <TableCell className="font-medium">
+                            {r.title ?? `Ruang ${r.code}`}
+                            <Badge variant="outline" className="ml-2 text-[10px]">
+                              {r.mode === "single" ? "Single" : "2v2"}
+                            </Badge>
+                          </TableCell>
                           <TableCell>
                             <Badge
                               variant={r.status === "playing" ? "secondary" : r.status === "waiting" ? "outline" : "destructive"}

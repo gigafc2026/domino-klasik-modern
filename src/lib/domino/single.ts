@@ -1,0 +1,450 @@
+// Mode SINGLE — domino gaple 4 pemain bebas (FFA) vs bot / vs pemain.
+// Aturan resmi "KATEGORI SINGLE" (a–j) diimplementasikan di sini:
+//  a. Ronde berlanjut tanpa batas keras; target menang = 101 poin.
+//  b. Pemenang = pertama mencapai 101 (dicek setiap akhir ronde).
+//  c. Balak wajib ronde berputar (Ronde 8 otomatis Balak 0 = "ronde tambahan").
+//  d. Skor seri saat mencapai 101 → tiebreak: paling sedikit sisa → paling
+//     sedikit batu → seri (suit) paling kecil.
+//  e. Membuat lawan pass → +7 poin untuk yang menurunkan batu.
+//  f. Habis batu normal → + jumlah titik sisa SEMUA lawan (3 pemain).
+//  g. Habis dua ujung cocok → 2× jumlah titik sisa lawan.
+//  h. Habis balak sempurna → titik sisa lawan + 50 bonus.
+//  i. Beradu (batu macet) → pemenang (paling sedikit sisa) dapat SEMUA titik
+//     sisa di meja termasuk batunya sendiri.
+//  j. Beradu seri → yang seri (selain penutup) : bila tersisa 1 penerima → ½ dari
+//     semua titik sisa; bila banyak → masing-masing +11 (penutup dikecualikan).
+import {
+  FULL_SET,
+  type BoardState,
+  type RoundEndKind,
+  type Tile,
+  PENALTY_POINTS,
+  TARGET_SCORE,
+  TURN_SECONDS,
+  balakForRound,
+  boardEnds,
+  emptyBoard,
+  handBalaks,
+  handPips,
+  isBalak,
+  placeTile,
+  playableTiles,
+  pip,
+  shuffle,
+  startingPlayerIdx,
+  suitOf,
+} from "./engine";
+
+export type SinglePlayer = { idx: number; name: string; isBot: boolean; hand: Tile[] };
+export type SingleLogEntry = { text: string; tone: "info" | "point" | "warn" | "end" };
+export type SinglePhase = "playing" | "roundEnd" | "gameEnd";
+
+export type SingleRoundResult = {
+  kind: RoundEndKind;
+  /** poin yang diambil tiap pemain pada ronde ini (length 4) */
+  points: number[];
+  detail: string;
+  /** pemenang utama ronde (null bila pembagian seri) */
+  winnerIdx: number | null;
+};
+
+export type SingleState = {
+  players: SinglePlayer[];
+  board: BoardState;
+  turn: number;
+  round: number;
+  scores: number[]; // length 4 — skor individual FFA
+  phase: SinglePhase;
+  log: SingleLogEntry[];
+  roundResult: SingleRoundResult | null;
+  gameEnd: { winnerIdx: number; detail: string } | null;
+  passStreak: number;
+  turnStartedAt: number;
+  lastCloser: number | null;
+  timeoutsThisTurn: number;
+};
+
+export const POINTS_MADE_OPPONENT_PASS = 7; // aturan e
+
+function pushLog(s: SingleState, text: string, tone: SingleLogEntry["tone"] = "info") {
+  s.log = [...s.log, { text, tone }].slice(-50);
+}
+
+export function createSingleGame(playerName: string): SingleState {
+  const state: SingleState = {
+    players: [
+      { idx: 0, name: playerName, isBot: false, hand: [] },
+      { idx: 1, name: "Bot Kanan", isBot: true, hand: [] },
+      { idx: 2, name: "Bot Atas", isBot: true, hand: [] },
+      { idx: 3, name: "Bot Kiri", isBot: true, hand: [] },
+    ],
+    board: emptyBoard(),
+    turn: 0,
+    round: 0,
+    scores: [0, 0, 0, 0],
+    phase: "playing",
+    log: [],
+    roundResult: null,
+    gameEnd: null,
+    passStreak: 0,
+    turnStartedAt: Date.now(),
+    lastCloser: null,
+    timeoutsThisTurn: 0,
+  };
+  return startSingleRound(state);
+}
+
+/** Shuffle + bagikan 7 batu; ulangi bila ada pemain dengan ≥5 balak. */
+export function startSingleRound(state: SingleState): SingleState {
+  const round = state.round + 1;
+  const s: SingleState = {
+    ...state,
+    round,
+    board: emptyBoard(),
+    passStreak: 0,
+    roundResult: null,
+    phase: "playing",
+    gameEnd: null,
+    lastCloser: null,
+    timeoutsThisTurn: 0,
+    players: state.players.map((p) => ({ ...p, hand: [] })),
+  };
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const deck = shuffle(FULL_SET);
+    const hands: Tile[][] = [0, 1, 2, 3].map((i) => deck.slice(i * 7, i * 7 + 7));
+    if (hands.some((h) => handBalaks(h) >= 5)) continue; // 5–7 balak → shuffle ulang
+    s.players = s.players.map((p, i) => ({ ...p, hand: hands[i] }));
+    const starter = startingPlayerIdx(hands, round - 1);
+    const balakN = balakForRound(round - 1);
+    s.turn = starter;
+    s.turnStartedAt = Date.now();
+    pushLog(
+      s,
+      `Ronde ${round} dimulai — ${s.players[starter].name} memegang ${
+        balakN === 0 ? "balak kosong (0-0)" : `balak ${balakN} (${balakN}-${balakN})`
+      } dan turun lebih dulu.`,
+      "info",
+    );
+    return s;
+  }
+  return s;
+}
+
+export function singleLegalMoves(state: SingleState, idx: number) {
+  const ends = boardEnds(state.board);
+  const hand = state.players[idx]?.hand ?? [];
+  const moves: { tile: Tile; side: "left" | "right" }[] = [];
+  const isFirstMove = state.board.left.length === 0 && state.board.right.length === 0;
+  if (isFirstMove) {
+    const n = balakForRound(state.round - 1);
+    if (hand.some((t) => t.a === n && t.b === n)) moves.push({ tile: { a: n, b: n }, side: "right" });
+    return moves;
+  }
+  for (const tile of playableTiles(hand, ends)) {
+    if (!ends) moves.push({ tile, side: "right" });
+    else {
+      if (tile.a === ends[0] || tile.b === ends[0]) moves.push({ tile, side: "left" });
+      if (tile.a === ends[1] || tile.b === ends[1]) moves.push({ tile, side: "right" });
+    }
+  }
+  return moves;
+}
+
+export function hasSingleLegalMove(state: SingleState, idx: number) {
+  return singleLegalMoves(state, idx).length > 0;
+}
+
+/** Pilih langkah bot (heuristik sama dengan mode tim). */
+export function singleBotMove(state: SingleState): { tile: Tile; side: "left" | "right" } | null {
+  const moves = singleLegalMoves(state, state.turn);
+  if (moves.length === 0) return null;
+  const hand = state.players[state.turn].hand;
+  const ends = boardEnds(state.board);
+  const scored = moves.map((m) => {
+    let score = 0;
+    score += pip(m.tile) * 1.2;
+    if (isBalak(m.tile)) score -= 9;
+    if (isBalak(m.tile) && m.tile.a === 0) score -= 4;
+    if (hand.length <= 2) score += 6;
+    if (
+      ends &&
+      (m.tile.a === ends[0] || m.tile.b === ends[0]) &&
+      (m.tile.a === ends[1] || m.tile.b === ends[1])
+    )
+      score += 3;
+    score += Math.random() * 4;
+    return { m, score };
+  });
+  scored.sort((x, y) => y.score - x.score);
+  return scored[0].m;
+}
+
+/** Aturan e: pemain yang membuat lawan pass mendapat +7 poin. */
+function awardPass(s: SingleState, passer: number) {
+  const receiver = s.lastCloser;
+  if (receiver === null || receiver === passer) return;
+  s.scores[receiver] += POINTS_MADE_OPPONENT_PASS;
+  pushLog(
+    s,
+    `${s.players[receiver].name} +${POINTS_MADE_OPPONENT_PASS} (membuat ${s.players[passer].name} pass).`,
+    "point",
+  );
+}
+
+export function playSingleTile(
+  state: SingleState,
+  idx: number,
+  tile: Tile,
+  side: "left" | "right",
+): SingleState {
+  if (state.phase !== "playing" || state.turn !== idx) return state;
+  const player = state.players[idx];
+  if (!player.hand.some((t) => t.a === tile.a && t.b === tile.b)) return state;
+  if (!singleLegalMoves(state, idx).some((m) => m.tile.a === tile.a && m.tile.b === tile.b && m.side === side))
+    return state;
+
+  const hand = player.hand.filter((t) => !(t.a === tile.a && t.b === tile.b));
+  const players = state.players.map((p) => (p.idx === idx ? { ...p, hand } : p));
+  const board = placeTile(state.board, tile, side);
+  const endsBefore = boardEnds(state.board);
+  const s: SingleState = {
+    ...state,
+    scores: [...state.scores],
+    players,
+    board,
+    passStreak: 0,
+    lastCloser: idx,
+    timeoutsThisTurn: 0,
+  };
+  pushLog(s, `${player.name} menurunkan ${tile.a}-${tile.b}.`, "info");
+
+  if (hand.length === 0) return finishSingleByEmptying(s, idx, tile, endsBefore);
+  s.turn = (idx + 1) % 4;
+  s.turnStartedAt = Date.now();
+
+  let ns = s;
+  for (let guard = 0; guard < 4; guard++) {
+    if (hasSingleLegalMove(ns, ns.turn)) break;
+    const passer = ns.turn;
+    pushLog(ns, `${ns.players[passer].name} pass (tidak punya batu cocok).`, "info");
+    awardPass(ns, passer);
+    ns = {
+      ...ns,
+      passStreak: ns.passStreak + 1,
+      turn: (ns.turn + 1) % 4,
+      turnStartedAt: Date.now(),
+      timeoutsThisTurn: 0,
+    };
+  }
+  if (ns.passStreak >= 4) return finishSingleByBeradu(ns);
+  return ns;
+}
+
+export function passSingleTurn(state: SingleState, idx: number): SingleState {
+  if (state.phase !== "playing" || state.turn !== idx) return state;
+  if (hasSingleLegalMove(state, idx)) return state;
+  let s: SingleState = {
+    ...state,
+    scores: [...state.scores],
+    passStreak: state.passStreak + 1,
+    turn: (idx + 1) % 4,
+    turnStartedAt: Date.now(),
+    timeoutsThisTurn: 0,
+  };
+  pushLog(s, `${state.players[idx].name} pass.`, "info");
+  awardPass(s, idx);
+  for (let guard = 0; guard < 4; guard++) {
+    if (hasSingleLegalMove(s, s.turn)) break;
+    const passer = s.turn;
+    pushLog(s, `${s.players[passer].name} pass (tidak punya batu cocok).`, "info");
+    awardPass(s, passer);
+    s = {
+      ...s,
+      passStreak: s.passStreak + 1,
+      turn: (s.turn + 1) % 4,
+      turnStartedAt: Date.now(),
+      timeoutsThisTurn: 0,
+    };
+  }
+  if (s.passStreak >= 4) return finishSingleByBeradu(s);
+  return s;
+}
+
+/** Aturan f/g/h — pemain menghabiskan batu. */
+function finishSingleByEmptying(
+  s: SingleState,
+  idx: number,
+  lastTile: Tile,
+  endsBefore: [number, number] | null,
+): SingleState {
+  const remaining = s.players.map((p) => handPips(p.hand));
+  const othersPips = remaining.reduce((sum, p, i) => (i === idx ? sum : sum + p), 0);
+
+  let kind: RoundEndKind = "habis_normal";
+  if (endsBefore) {
+    const [e0, e1] = endsBefore;
+    if (isBalak(lastTile)) {
+      if (e0 === lastTile.a && e1 === lastTile.a) kind = "habis_balak_sempurna";
+    } else if ((lastTile.a === e0 && lastTile.b === e1) || (lastTile.a === e1 && lastTile.b === e0)) {
+      kind = "habis_dua_ujung";
+    }
+  }
+
+  const points = [0, 0, 0, 0];
+  let detail: string;
+  if (kind === "habis_normal") {
+    points[idx] = othersPips;
+    detail = `Habis batu normal — +${othersPips} (jumlah titik sisa lawan)`;
+  } else if (kind === "habis_dua_ujung") {
+    points[idx] = othersPips * 2;
+    detail = `Habis dua ujung cocok — +${othersPips * 2} (2× titik sisa lawan)`;
+  } else {
+    points[idx] = othersPips + 50;
+    detail = `Habis balak sempurna — +${othersPips} + 50 = +${othersPips + 50}`;
+  }
+
+  const res: SingleRoundResult = { kind, points, detail, winnerIdx: idx };
+  const ns = { ...s };
+  applySingleRoundPoints(ns, res);
+  pushLog(ns, `${s.players[idx].name} habis batu — ${res.detail}.`, "point");
+  return endSingleRound(ns, res);
+}
+
+/** Aturan i/j — beradu (batu macet). */
+function finishSingleByBeradu(state: SingleState): SingleState {
+  const pips = state.players.map((p) => handPips(p.hand));
+  const total = pips.reduce((a, b) => a + b, 0);
+  const min = Math.min(...pips);
+  const minHolders = [0, 1, 2, 3].filter((i) => pips[i] === min);
+  const closer = state.lastCloser ?? (state.turn + 3) % 4;
+
+  const points = [0, 0, 0, 0];
+  let kind: RoundEndKind;
+  let detail: string;
+  let winnerIdx: number | null;
+
+  if (minHolders.length === 1) {
+    // Aturan i: pemenang (paling sedikit sisa) mengambil semua, termasuk batu sendiri.
+    kind = "beradu_menang";
+    const w = minHolders[0];
+    points[w] = total;
+    detail = `Beradu — ${state.players[w].name} paling sedikit sisa, +${total} (semua titik sisa di meja)`;
+    winnerIdx = w;
+  } else {
+    // Aturan j: seri.
+    kind = "beradu_draw";
+    const recipients = minHolders.filter((i) => i !== closer);
+    if (recipients.length === 1) {
+      const half = Math.floor(total / 2);
+      points[recipients[0]] = half;
+      detail = `Beradu seri — ${state.players[recipients[0]].name} +${half} (½ dari semua titik sisa)`;
+      winnerIdx = recipients[0];
+    } else if (recipients.length > 1) {
+      recipients.forEach((i) => (points[i] = PENALTY_POINTS));
+      detail = `Beradu seri — ${recipients
+        .map((i) => state.players[i].name)
+        .join(", ")} +${PENALTY_POINTS} (penyusut seri, penutup dikecualikan)`;
+      winnerIdx = null;
+    } else {
+      detail = "Beradu seri — tidak ada poin terbagi";
+      winnerIdx = null;
+    }
+  }
+
+  const res: SingleRoundResult = { kind, points, detail, winnerIdx };
+  const ns = { ...state };
+  applySingleRoundPoints(ns, res);
+  pushLog(ns, `Beradu (batu macet) — ${res.detail}.`, kind === "beradu_menang" ? "point" : "warn");
+  return endSingleRound(ns, res);
+}
+
+function applySingleRoundPoints(s: SingleState, res: SingleRoundResult) {
+  s.scores = s.scores.map((v, i) => v + (res.points[i] ?? 0));
+}
+
+function endSingleRound(s: SingleState, res: SingleRoundResult): SingleState {
+  s.roundResult = res;
+  s.phase = "roundEnd";
+  maybeEndSingleGame(s);
+  return s;
+}
+
+/** Cek akhir game: bila ada skor ≥ 101, tentukan pemenang (dengan tiebreak d). */
+function maybeEndSingleGame(s: SingleState): boolean {
+  const max = Math.max(...s.scores);
+  if (max < TARGET_SCORE) return false;
+  s.phase = "gameEnd";
+  s.gameEnd = decideGameEnd(s);
+  pushLog(s, s.gameEnd.detail, "end");
+  return true;
+}
+
+/** Aturan d: menang dengan skor seri → paling sedikit sisa → paling sedikit batu → seri terkecil. */
+function decideGameEnd(s: SingleState): { winnerIdx: number; detail: string } {
+  const max = Math.max(...s.scores);
+  const top = [0, 1, 2, 3].filter((i) => s.scores[i] === max);
+  if (top.length === 1) {
+    const w = top[0];
+    return { winnerIdx: w, detail: `${s.players[w].name} menang dengan ${s.scores[w]} poin!` };
+  }
+  const hands = s.players.map((p) => p.hand);
+  const pipsOf = (i: number) => handPips(hands[i]);
+  const tilesOf = (i: number) => hands[i].length;
+  const minSuit = (i: number) => (hands[i].length ? Math.min(...hands[i].map(suitOf)) : 7);
+  const ranked = [...top].sort(
+    (a, b) => pipsOf(a) - pipsOf(b) || tilesOf(a) - tilesOf(b) || minSuit(a) - minSuit(b) || a - b,
+  );
+  const w = ranked[0];
+  return {
+    winnerIdx: w,
+    detail: `${s.players[w].name} menang — skor seri ${max}, menang tiebreak (paling sedikit sisa)!`,
+  };
+}
+
+/** Lanjut ronde berikutnya (hanya saat ronde berakhir dan game belum selesai). */
+export function continueSingleGame(state: SingleState): SingleState {
+  if (state.phase === "roundEnd") return startSingleRound({ ...state, phase: "playing" });
+  return state;
+}
+
+/**
+ * Penalti 30 detik (konsisten dengan mode tim, "lawan" = pemain berikutnya):
+ *  - Timeout PERTAMA : pemain berikutnya +11, timer reset 30 detik, giliran tetap.
+ *  - Timeout KEDUA   : pemain berikutnya dianggap menang (101 poin).
+ */
+export function applySingleTimeoutPenalty(state: SingleState): SingleState {
+  if (state.phase !== "playing") return state;
+  const idx = state.turn;
+  const next = (idx + 1) % 4;
+  const s: SingleState = {
+    ...state,
+    scores: [...state.scores],
+    timeoutsThisTurn: state.timeoutsThisTurn ?? 0,
+  };
+
+  if (s.timeoutsThisTurn === 0) {
+    s.timeoutsThisTurn = 1;
+    s.scores[next] += PENALTY_POINTS;
+    pushLog(
+      s,
+      `${state.players[idx].name} melebihi 30 detik — penalti ${PENALTY_POINTS} poin untuk ${s.players[next].name}. Timer diulang 30 detik.`,
+      "warn",
+    );
+    if (maybeEndSingleGame(s)) return s;
+    s.turnStartedAt = Date.now();
+    return s;
+  }
+
+  s.timeoutsThisTurn = 2;
+  s.scores[next] = Math.max(s.scores[next], TARGET_SCORE);
+  pushLog(
+    s,
+    `${state.players[idx].name} melebihi 30 detik untuk kedua kalinya — ${s.players[next].name} menang (101 poin).`,
+    "end",
+  );
+  maybeEndSingleGame(s);
+  s.turnStartedAt = Date.now();
+  return s;
+}
+
+export const singleTurnTimeLimit = TURN_SECONDS;

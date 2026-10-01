@@ -18,8 +18,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
 import { Seat, RemainingHands } from "@/pages/Meja";
+import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { GameState } from "@/lib/domino/game";
+import type { SingleState } from "@/lib/domino/single";
 import { ArrowLeft, Bot, Crown, LogOut, Timer, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
@@ -36,12 +38,13 @@ import {
 type RoomView = {
   code: string;
   title: string | null;
+  mode: "ganda" | "single";
   status: "waiting" | "playing" | "finished";
   mySlot: number;
   playerIds: (string | null)[];
   botSlots: number[];
   names: (string | null)[];
-  state: GameState | null;
+  state: GameState | SingleState | null;
 } | null;
 
 export default function MejaOnline() {
@@ -51,6 +54,7 @@ export default function MejaOnline() {
     () => new URLSearchParams(window.location.search).get("kode"),
   );
   const [roomTitle, setRoomTitle] = useState("");
+  const [roomMode, setRoomMode] = useState<"ganda" | "single">("ganda");
   const [drag, setDrag] = useState<{ tile: Tile } | null>(null);
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
   const [hoverSide, setHoverSide] = useState<"left" | "right" | null>(null);
@@ -68,11 +72,12 @@ export default function MejaOnline() {
 
   const room = useQuery(api.practice.view, roomCode ? { code: roomCode } : "skip") as RoomView;
   const openRooms = useQuery(api.practice.listOpen, roomCode ? "skip" : {}) as
-    | { code: string; title: string | null; names: (string | null)[] }[]
+    | { code: string; title: string | null; mode: "ganda" | "single"; names: (string | null)[] }[]
     | undefined;
   const isAdmin = user?.role === "admin";
 
   const state = room?.state ?? null;
+  const isSingle = room?.mode === "single";
 
   // Tautan ?kode= dari admin: gabung otomatis bila masih ada kursi kosong.
   const autoJoinTried = useRef(false);
@@ -117,7 +122,8 @@ export default function MejaOnline() {
       if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();
       else playRoundEnd();
     }
-    if (state.phase === "setEnd" && prev.phase !== "setEnd") playVictory();
+    if ((state.phase === "setEnd" || state.phase === "gameEnd") && prev.phase !== state.phase)
+      playVictory();
   }, [state]);
 
   // ── Driver bot: satu langkah per 5 detik selama giliran bot ──────────
@@ -284,6 +290,9 @@ export default function MejaOnline() {
                     >
                       <span className="font-semibold">{r.title ?? `Ruang ${r.code}`}</span>
                       <span className="text-xs text-muted-foreground">
+                        <span className="mr-1.5 rounded border border-border/60 px-1 py-0.5 text-[10px]">
+                          {r.mode === "single" ? "Single" : "2v2"}
+                        </span>
                         {r.names.filter(Boolean).length}/4 pemain
                       </span>
                     </button>
@@ -301,10 +310,28 @@ export default function MejaOnline() {
                 {isAdmin ? (
                   <>
                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                      Beri judul ruang agar mudah dikenali pemain. Slot kosong diisi bot saat
-                      mulai — meja 2v2 selalu penuh.
+                      Beri judul ruang lalu pilih mode — <b>2v2</b> (beregu) atau <b>Single</b>
+                      (4 pemain bebas, pertama capai 101). Slot kosong diisi bot saat mulai.
                     </p>
                     <div className="mt-4 flex gap-2">
+                      <div className="flex items-center gap-1 rounded-md border border-border/60 p-1">
+                        <Button
+                          size="sm"
+                          variant={roomMode === "ganda" ? "default" : "ghost"}
+                          className="h-7 px-2 text-xs"
+                          onClick={() => setRoomMode("ganda")}
+                        >
+                          2v2
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={roomMode === "single" ? "default" : "ghost"}
+                          className="h-7 px-2 text-xs"
+                          onClick={() => setRoomMode("single")}
+                        >
+                          Single
+                        </Button>
+                      </div>
                       <Input
                         placeholder="Judul ruang, mis. Final Malam Ini"
                         value={roomTitle}
@@ -316,7 +343,7 @@ export default function MejaOnline() {
                         disabled={!roomTitle.trim()}
                         onClick={async () => {
                           try {
-                            const code = await createRoom({ title: roomTitle });
+                            const code = await createRoom({ title: roomTitle, mode: roomMode });
                             setRoomTitle("");
                             setRoomCode(code);
                           } catch (e) {
@@ -429,8 +456,8 @@ export default function MejaOnline() {
                                 : names[i] ?? "Menunggu…"}
                           </div>
                           <div className="text-[10px] text-muted-foreground">
-                            {i === 0 ? "bawah" : i === 1 ? "kanan" : i === 2 ? "atas" : "kiri"} · tim{" "}
-                            {i % 2 === 0 ? "Anda" : "lawan"}
+                            {i === 0 ? "bawah" : i === 1 ? "kanan" : i === 2 ? "atas" : "kiri"}
+                            {room?.mode !== "single" && <> · tim {i % 2 === 0 ? "Anda" : "lawan"}</>}
                           </div>
                         </div>
                       </div>
@@ -501,6 +528,10 @@ export default function MejaOnline() {
   // Rotasi: rel 0 = saya (bawah), 1 = kanan, 2 = partner (atas), 3 = kiri
   const abs = (rel: number) => (mySlot + rel) % 4;
   const teamOfSlot = (i: number) => (i % 2) as 0 | 1;
+  const leaderScore = isSingle ? Math.max(...s.scores) : 0;
+  const myRank = isSingle
+    ? [0, 1, 2, 3].filter((i) => s.scores[i] > s.scores[mySlot]).length + 1
+    : 1;
   const secondsNow = Math.max(0, 30 - Math.floor((Date.now() - s.turnStartedAt) / 1000));
   const isMyTurn = s.turn === mySlot && s.phase === "playing";
   const revealHands = s.phase !== "playing";
@@ -535,7 +566,13 @@ export default function MejaOnline() {
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="gap-1.5 border-gold/40 text-gold">
             <Trophy className="size-3.5" />
-            Set {s.setsWon[0]}–{s.setsWon[1]}
+            {isSingle ? (
+              <>Skor {s.scores[mySlot]} · #{myRank}</>
+            ) : (
+              <>
+                Set {(s as GameState).setsWon[0]}–{(s as GameState).setsWon[1]}
+              </>
+            )}
           </Badge>
           <Button
             variant="ghost"
@@ -556,34 +593,64 @@ export default function MejaOnline() {
         <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-3">
           <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
           <div className="flex justify-center">
-            <Seat
-              name={s.players[abs(2)].name}
-              isBot={room.botSlots.includes(abs(2))}
-              tileCount={s.players[abs(2)].hand.length}
-              active={s.turn === abs(2) && s.phase === "playing"}
-              position="top"
-              team={teamOfSlot(abs(2))}
-              accent="blue"
-              hand={s.players[abs(2)].hand}
-              reveal={revealHands}
-              secondsLeft={s.turn === abs(2) && s.phase === "playing" ? secondsNow : undefined}
-            />
+            {isSingle ? (
+              <SingleSeat
+                name={s.players[abs(2)].name}
+                isBot={room.botSlots.includes(abs(2))}
+                tileCount={s.players[abs(2)].hand.length}
+                active={s.turn === abs(2) && s.phase === "playing"}
+                position="top"
+                score={s.scores[abs(2)]}
+                isLeader={s.scores[abs(2)] === leaderScore && leaderScore > 0}
+                hand={s.players[abs(2)].hand}
+                reveal={revealHands}
+                secondsLeft={s.turn === abs(2) && s.phase === "playing" ? secondsNow : undefined}
+              />
+            ) : (
+              <Seat
+                name={s.players[abs(2)].name}
+                isBot={room.botSlots.includes(abs(2))}
+                tileCount={s.players[abs(2)].hand.length}
+                active={s.turn === abs(2) && s.phase === "playing"}
+                position="top"
+                team={teamOfSlot(abs(2))}
+                accent="blue"
+                hand={s.players[abs(2)].hand}
+                reveal={revealHands}
+                secondsLeft={s.turn === abs(2) && s.phase === "playing" ? secondsNow : undefined}
+              />
+            )}
           </div>
           <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
 
           <div className="flex items-center justify-start">
-            <Seat
-              name={s.players[abs(3)].name}
-              isBot={room.botSlots.includes(abs(3))}
-              tileCount={s.players[abs(3)].hand.length}
-              active={s.turn === abs(3) && s.phase === "playing"}
-              position="left"
-              team={teamOfSlot(abs(3))}
-              accent="red"
-              hand={s.players[abs(3)].hand}
-              reveal={revealHands}
-              secondsLeft={s.turn === abs(3) && s.phase === "playing" ? secondsNow : undefined}
-            />
+            {isSingle ? (
+              <SingleSeat
+                name={s.players[abs(3)].name}
+                isBot={room.botSlots.includes(abs(3))}
+                tileCount={s.players[abs(3)].hand.length}
+                active={s.turn === abs(3) && s.phase === "playing"}
+                position="left"
+                score={s.scores[abs(3)]}
+                isLeader={s.scores[abs(3)] === leaderScore && leaderScore > 0}
+                hand={s.players[abs(3)].hand}
+                reveal={revealHands}
+                secondsLeft={s.turn === abs(3) && s.phase === "playing" ? secondsNow : undefined}
+              />
+            ) : (
+              <Seat
+                name={s.players[abs(3)].name}
+                isBot={room.botSlots.includes(abs(3))}
+                tileCount={s.players[abs(3)].hand.length}
+                active={s.turn === abs(3) && s.phase === "playing"}
+                position="left"
+                team={teamOfSlot(abs(3))}
+                accent="red"
+                hand={s.players[abs(3)].hand}
+                reveal={revealHands}
+                secondsLeft={s.turn === abs(3) && s.phase === "playing" ? secondsNow : undefined}
+              />
+            )}
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3">
@@ -648,18 +715,33 @@ export default function MejaOnline() {
           </div>
 
           <div className="flex items-center justify-end">
-            <Seat
-              name={s.players[abs(1)].name}
-              isBot={room.botSlots.includes(abs(1))}
-              tileCount={s.players[abs(1)].hand.length}
-              active={s.turn === abs(1) && s.phase === "playing"}
-              position="right"
-              team={teamOfSlot(abs(1))}
-              accent="red"
-              hand={s.players[abs(1)].hand}
-              reveal={revealHands}
-              secondsLeft={s.turn === abs(1) && s.phase === "playing" ? secondsNow : undefined}
-            />
+            {isSingle ? (
+              <SingleSeat
+                name={s.players[abs(1)].name}
+                isBot={room.botSlots.includes(abs(1))}
+                tileCount={s.players[abs(1)].hand.length}
+                active={s.turn === abs(1) && s.phase === "playing"}
+                position="right"
+                score={s.scores[abs(1)]}
+                isLeader={s.scores[abs(1)] === leaderScore && leaderScore > 0}
+                hand={s.players[abs(1)].hand}
+                reveal={revealHands}
+                secondsLeft={s.turn === abs(1) && s.phase === "playing" ? secondsNow : undefined}
+              />
+            ) : (
+              <Seat
+                name={s.players[abs(1)].name}
+                isBot={room.botSlots.includes(abs(1))}
+                tileCount={s.players[abs(1)].hand.length}
+                active={s.turn === abs(1) && s.phase === "playing"}
+                position="right"
+                team={teamOfSlot(abs(1))}
+                accent="red"
+                hand={s.players[abs(1)].hand}
+                reveal={revealHands}
+                secondsLeft={s.turn === abs(1) && s.phase === "playing" ? secondsNow : undefined}
+              />
+            )}
           </div>
 
           <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
@@ -674,7 +756,9 @@ export default function MejaOnline() {
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                Partner: {s.players[abs(2)].name} · Skor tim Anda: {s.scores[0]}
+                {isSingle
+                  ? `Skor Anda: ${s.scores[mySlot]} · peringkat #${myRank} dari 4`
+                  : `Partner: ${s.players[abs(2)].name} · Skor tim Anda: ${s.scores[0]}`}
               </p>
             </div>
             <div
@@ -749,15 +833,54 @@ export default function MejaOnline() {
         </div>
       )}
 
-      <Dialog open={s.phase === "roundEnd" || s.phase === "setEnd"}>
-        <DialogContent className="sm:max-w-md">
-          {s.phase === "setEnd" && s.setResult ? (
+      <Dialog open={s.phase === "roundEnd" || s.phase === "setEnd" || s.phase === "gameEnd"}>
+        <DialogContent className="sm:max-w-lg">
+          {isSingle ? (
+            (s as SingleState).phase === "gameEnd" && (s as SingleState).gameEnd ? (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="text-gold">
+                    🏆 {(s as SingleState).gameEnd!.winnerIdx === mySlot
+                      ? "Anda Menang!"
+                      : `${s.players[(s as SingleState).gameEnd!.winnerIdx].name} Menang`}
+                  </DialogTitle>
+                  <DialogDescription>{(s as SingleState).gameEnd!.detail}</DialogDescription>
+                </DialogHeader>
+                <Standings state={s as SingleState} />
+                {(s as SingleState).roundResult && (
+                  <p className="text-center text-xs text-muted-foreground">
+                    {(s as SingleState).roundResult!.detail}
+                  </p>
+                )}
+                <RemainingSingle state={s as SingleState} />
+                <DialogFooter className="flex-row justify-center gap-2">
+                  <Button variant="outline" onClick={invalidate}>
+                    Keluar ruang
+                  </Button>
+                </DialogFooter>
+              </>
+            ) : (s as SingleState).roundResult ? (
+              <>
+                <DialogHeader>
+                  <DialogTitle>Ronde {s.round} Berakhir</DialogTitle>
+                  <DialogDescription>{(s as SingleState).roundResult!.detail}</DialogDescription>
+                </DialogHeader>
+                <Standings state={s as SingleState} />
+                <RemainingSingle state={s as SingleState} />
+                <DialogFooter className="flex-row justify-center gap-2">
+                  <Button onClick={() => void nextRound({ code })}>Lanjut ronde {s.round + 1}</Button>
+                </DialogFooter>
+              </>
+            ) : null
+          ) : (s as GameState).phase === "setEnd" && (s as GameState).setResult ? (
             <>
               <DialogHeader>
-                <DialogTitle className={s.setResult.winnerTeam === 0 ? "text-emerald-400" : "text-rose-400"}>
-                  {s.setResult.apollo ? "✨ APOLLO!" : "Set Berakhir"}
+                <DialogTitle
+                  className={(s as GameState).setResult!.winnerTeam === 0 ? "text-emerald-400" : "text-rose-400"}
+                >
+                  {(s as GameState).setResult!.apollo ? "✨ APOLLO!" : "Set Berakhir"}
                 </DialogTitle>
-                <DialogDescription>{s.setResult.detail}</DialogDescription>
+                <DialogDescription>{(s as GameState).setResult!.detail}</DialogDescription>
               </DialogHeader>
               <div className="flex items-center justify-center gap-6 py-4">
                 <div className="text-center">

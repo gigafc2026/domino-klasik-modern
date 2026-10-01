@@ -17,6 +17,16 @@ import {
   type GameState,
   type LogEntry,
 } from "../lib/domino/game";
+import {
+  applySingleTimeoutPenalty,
+  continueSingleGame,
+  createSingleGame,
+  hasSingleLegalMove,
+  passSingleTurn,
+  playSingleTile,
+  singleBotMove,
+  type SingleState,
+} from "../lib/domino/single";
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const BOT_NAMES = ["Bot Kanan", "Bot Atas", "Bot Kiri"];
@@ -25,6 +35,7 @@ type Stored = {
   _id: string;
   code: string;
   title?: string;
+  mode?: "ganda" | "single";
   status: "waiting" | "playing" | "finished";
   playerIds: (string | null)[];
   botSlots: number[];
@@ -47,6 +58,19 @@ function parseState(doc: Stored): GameState | null {
   if (!doc.state) return null;
   try {
     return JSON.parse(doc.state) as GameState;
+  } catch {
+    return null;
+  }
+}
+
+function isSingle(doc: Stored): boolean {
+  return doc.mode === "single";
+}
+
+function parseSingleState(doc: Stored): SingleState | null {
+  if (!doc.state) return null;
+  try {
+    return JSON.parse(doc.state) as SingleState;
   } catch {
     return null;
   }
@@ -78,6 +102,7 @@ async function roomSummary(ctx: any, doc: Stored) {
     _id: doc._id,
     code: doc.code,
     title: doc.title ?? null,
+    mode: doc.mode ?? "ganda",
     status: doc.status,
     playerIds: doc.playerIds,
     names,
@@ -111,7 +136,10 @@ export const view = query({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc) return null;
-    const mySlot = doc.playerIds.indexOf(userId);    const s = parseState(doc);
+    const mySlot = doc.playerIds.indexOf(userId);
+    const single = isSingle(doc);
+    const s = single ? null : parseState(doc);
+    const sSingle = single ? parseSingleState(doc) : null;
     const names = await Promise.all(
       doc.playerIds.map(async (id) => {
         if (!id) return null;
@@ -147,15 +175,38 @@ export const view = query({
       timeoutsThisTurn: st.timeoutsThisTurn ?? 0,
     });
 
+    // Mode single (FFA): sembunyikan tangan lawan sampai ronde berakhir.
+    const hideSingle = (st: SingleState) => ({
+      players: st.players.map((p, i) => ({
+        idx: p.idx,
+        name: seatName(i),
+        isBot: isBot(i),
+        hand: mySlot === i || st.phase !== "playing" ? p.hand : [],
+      })),
+      board: st.board,
+      turn: st.turn,
+      round: st.round,
+      scores: st.scores,
+      phase: st.phase,
+      log: st.log,
+      roundResult: st.roundResult,
+      gameEnd: st.gameEnd,
+      passStreak: st.passStreak,
+      turnStartedAt: st.turnStartedAt,
+      lastCloser: st.lastCloser,
+      timeoutsThisTurn: st.timeoutsThisTurn ?? 0,
+    });
+
     return {
       code: doc.code,
       title: doc.title ?? null,
+      mode: doc.mode ?? "ganda",
       status: doc.status,
       mySlot,
       playerIds: doc.playerIds,
       botSlots: doc.botSlots,
       names,
-      state: s ? hideHands(s) : null,
+      state: single ? (sSingle ? hideSingle(sSingle) : null) : s ? hideHands(s) : null,
     };
   },
 });
@@ -167,8 +218,11 @@ export const view = query({
  * Pemain biasa hanya bisa mengikuti ruang yang telah dibuat admin.
  */
 export const createRoom = mutation({
-  args: { title: v.string() },
-  handler: async (ctx, { title }) => {
+  args: {
+    title: v.string(),
+    mode: v.optional(v.union(v.literal("ganda"), v.literal("single"))),
+  },
+  handler: async (ctx, { title, mode }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
     if (!(await isAdmin(ctx, userId))) {
@@ -191,6 +245,7 @@ export const createRoom = mutation({
     const id = await ctx.db.insert("practiceRooms", {
       code,
       title: cleanTitle,
+      mode: mode === "single" ? "single" : "ganda",
       status: "waiting",
       playerIds: [userId, null, null, null],
       botSlots: [],
@@ -319,6 +374,21 @@ export const startGame = mutation({
     // Slot kosong otomatis jadi bot (2v2 penuh); pemain dapat mengubahnya sebelum mulai.
     const finalBots = Array.from(new Set([...doc.botSlots, ...doc.playerIds.map((p, i) => (p === null ? i : -1)).filter((i) => i >= 0)]));
     void botSlots;
+    if (isSingle(doc)) {
+      const ss = createSingleGame("Pemain");
+      ss.players = ss.players.map((p, i) => ({
+        ...p,
+        name: i === 0 ? "Anda" : seatFallback(doc, i),
+        isBot: finalBots.includes(i),
+      }));
+      await ctx.db.patch(doc._id, {
+        status: "playing",
+        botSlots: finalBots,
+        state: JSON.stringify(ss),
+        updatedAt: Date.now(),
+      });
+      return;
+    }
     const s = createGame("Pemain");
     s.players = s.players.map((p, i) => ({
       ...p,
@@ -350,6 +420,17 @@ export const playMove = mutation({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc || doc.status !== "playing") return;
+    if (isSingle(doc)) {
+      const ss = parseSingleState(doc);
+      if (!ss) return;
+      const sslot = doc.playerIds.indexOf(userId);
+      if (sslot === -1 || ss.turn !== sslot || ss.phase !== "playing") return;
+      const shand = ss.players[sslot].hand;
+      if (!shand.some((t) => t.a === a && t.b === b)) return;
+      const sns = playSingleTile(ss, sslot, { a, b }, side);
+      await ctx.db.patch(doc._id, { state: JSON.stringify(sns), updatedAt: Date.now() });
+      return;
+    }
     const s = parseState(doc);
     if (!s) return;
     const slot = doc.playerIds.indexOf(userId);
@@ -372,6 +453,18 @@ export const passMove = mutation({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc || doc.status !== "playing") return;
+    if (isSingle(doc)) {
+      const ss = parseSingleState(doc);
+      if (!ss) return;
+      const sslot = doc.playerIds.indexOf(userId);
+      if (sslot === -1 || ss.turn !== sslot || ss.phase !== "playing") return;
+      if (hasSingleLegalMove(ss, sslot)) return;
+      await ctx.db.patch(doc._id, {
+        state: JSON.stringify(passSingleTurn(ss, sslot)),
+        updatedAt: Date.now(),
+      });
+      return;
+    }
     const s = parseState(doc);
     if (!s) return;
     const slot = doc.playerIds.indexOf(userId);
@@ -392,6 +485,14 @@ export const nextRound = mutation({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc || doc.status !== "playing") return;
+    if (isSingle(doc)) {
+      const ss = parseSingleState(doc);
+      if (!ss) return;
+      if (!doc.playerIds.includes(userId)) return;
+      const sns = continueSingleGame(ss);
+      await ctx.db.patch(doc._id, { state: JSON.stringify(sns), updatedAt: Date.now() });
+      return;
+    }
     const s = parseState(doc);
     if (!s) return;
     if (!doc.playerIds.includes(userId)) return;
@@ -416,6 +517,16 @@ export const timeoutMove = mutation({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc || doc.status !== "playing") return;
+    if (isSingle(doc)) {
+      const ss = parseSingleState(doc);
+      if (!ss || ss.phase !== "playing") return;
+      if (!doc.playerIds.includes(userId)) return;
+      await ctx.db.patch(doc._id, {
+        state: JSON.stringify(applySingleTimeoutPenalty(ss)),
+        updatedAt: Date.now(),
+      });
+      return;
+    }
     const s = parseState(doc);
     if (!s || s.phase !== "playing") return;
     if (!doc.playerIds.includes(userId)) return;
@@ -438,6 +549,17 @@ export const botStep = mutation({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc || doc.status !== "playing") return { moved: false };
+    if (isSingle(doc)) {
+      const ss = parseSingleState(doc);
+      if (!ss || ss.phase !== "playing") return { moved: false };
+      if (!ss.players[ss.turn]?.isBot) return { moved: false };
+      const smove = singleBotMove(ss);
+      const sns = smove
+        ? playSingleTile(ss, ss.turn, smove.tile, smove.side)
+        : passSingleTurn(ss, ss.turn);
+      await ctx.db.patch(doc._id, { state: JSON.stringify(sns), updatedAt: Date.now() });
+      return { moved: true };
+    }
     const s = parseState(doc);
     if (!s || s.phase !== "playing") return { moved: false };
     if (!s.players[s.turn]?.isBot) return { moved: false };

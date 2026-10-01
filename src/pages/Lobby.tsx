@@ -117,22 +117,26 @@ export default function Lobby() {
           >
             <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_30px_rgba(0,0,0,0.45)]" />
             <Badge className="mb-4 border-gold/40 bg-gold/15 text-gold" variant="outline">
-              <Sparkles className="mr-1 size-3" /> Latihan 2v2 · dua mode
+              <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, Single, Online
             </Badge>
             <h1 className="max-w-md text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Selamat datang di meja, {displayName}
             </h1>
             <p className="mt-3 max-w-md text-sm leading-6 text-white/70">
               Domino klasik dengan aturan lengkap: balak pembuka, beradu, Apollo, dan penalti 30 detik.
-              Latihan melawan bot atau bergabung dengan pemain lain dalam tim 2v2.
+              Main 2v2, coba mode <b className="text-gold">Single</b> 4 pemain bebas (pertama capai 101),
+              lawan bot atau bergabung dengan pemain lain secara online.
             </p>
             <Tabs defaultValue="bot" className="mt-6 w-full max-w-md">
-              <TabsList className="grid w-full grid-cols-2 bg-black/30">
+              <TabsList className="grid w-full grid-cols-3 bg-black/30">
                 <TabsTrigger value="bot" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
                   <Bot className="size-4" /> vs Bot
                 </TabsTrigger>
+                <TabsTrigger value="single" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
+                  <Trophy className="size-4" /> Single
+                </TabsTrigger>
                 <TabsTrigger value="online" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
-                  <Globe className="size-4" /> Online 2v2
+                  <Globe className="size-4" /> Online
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="bot" className="mt-4">
@@ -140,7 +144,15 @@ export default function Lobby() {
                   <Button size="lg" className="gap-2 bg-gold text-emerald-950 hover:bg-gold/90" onClick={() => navigate("/meja")}>
                     <Play className="size-4" /> Main melawan bot
                   </Button>
-                  <span className="text-xs text-white/60">Anda + 1 bot partner · melawan 3 bot</span>
+                  <span className="text-xs text-white/60">Anda + 1 bot partner · melawan 3 bot (2v2)</span>
+                </div>
+              </TabsContent>
+              <TabsContent value="single" className="mt-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button size="lg" className="gap-2 bg-gold text-emerald-950 hover:bg-gold/90" onClick={() => navigate("/single")}>
+                    <Trophy className="size-4" /> Main mode Single
+                  </Button>
+                  <span className="text-xs text-white/60">4 pemain bebas (FFA) vs bot · pertama capai 101</span>
                 </div>
               </TabsContent>
               <TabsContent value="online" className="mt-4">

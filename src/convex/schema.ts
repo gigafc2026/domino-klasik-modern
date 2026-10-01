@@ -94,6 +94,7 @@ const schema = defineSchema(
     practiceRooms: defineTable({
       code: v.string(), // kode internal (untuk tautan ?kode=, tampilan opsional)
       title: v.optional(v.string()), // judul/nama ruang yang diberikan admin
+      mode: v.optional(v.union(v.literal("ganda"), v.literal("single"))), // mode permainan (default ganda/2v2)
       status: v.union(v.literal("waiting"), v.literal("playing"), v.literal("finished")),
       playerIds: v.array(v.union(v.id("users"), v.null())), // len 4: 0 bawah, 1 kanan, 2 atas, 3 kiri
       botSlots: v.array(v.number()), // slot yang diisi bot (latihan campuran)
