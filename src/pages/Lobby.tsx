@@ -1,13 +1,16 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { api } from "@/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import {
   ArrowRight,
+  Bot,
   CalendarDays,
   Gift,
+  Globe,
   Newspaper,
   Play,
   Trophy,
@@ -114,25 +117,46 @@ export default function Lobby() {
           >
             <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_30px_rgba(0,0,0,0.45)]" />
             <Badge className="mb-4 border-gold/40 bg-gold/15 text-gold" variant="outline">
-              <Sparkles className="mr-1 size-3" /> Meja 1 lawan 1 · melawan bot
+              <Sparkles className="mr-1 size-3" /> Latihan 2v2 · dua mode
             </Badge>
             <h1 className="max-w-md text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Selamat datang di meja, {displayName}
             </h1>
             <p className="mt-3 max-w-md text-sm leading-6 text-white/70">
               Domino klasik dengan aturan lengkap: balak pembuka, beradu, Apollo, dan penalti 30 detik.
-              Duduk kapan saja — tiga bot siap menghadang.
+              Latihan melawan bot atau bergabung dengan pemain lain dalam tim 2v2.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button size="lg" className="gap-2 bg-gold text-emerald-950 hover:bg-gold/90" onClick={() => navigate("/meja")}>
-                <Play className="size-4" /> Main sekarang
-              </Button>
-              <Button size="lg" variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" asChild>
-                <Link to="/aturan">
-                  Pelajari aturan <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            </div>
+            <Tabs defaultValue="bot" className="mt-6 w-full max-w-md">
+              <TabsList className="grid w-full grid-cols-2 bg-black/30">
+                <TabsTrigger value="bot" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
+                  <Bot className="size-4" /> vs Bot
+                </TabsTrigger>
+                <TabsTrigger value="online" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
+                  <Globe className="size-4" /> Online 2v2
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="bot" className="mt-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button size="lg" className="gap-2 bg-gold text-emerald-950 hover:bg-gold/90" onClick={() => navigate("/meja")}>
+                    <Play className="size-4" /> Main melawan bot
+                  </Button>
+                  <span className="text-xs text-white/60">Anda + 1 bot partner · melawan 3 bot</span>
+                </div>
+              </TabsContent>
+              <TabsContent value="online" className="mt-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button size="lg" className="gap-2 bg-gold text-emerald-950 hover:bg-gold/90" onClick={() => navigate("/latihan-online")}>
+                    <Users className="size-4" /> Latihan dengan pemain lain
+                  </Button>
+                  <span className="text-xs text-white/60">Buat ruang atau gabung lewat kode · slot kosong jadi bot</span>
+                </div>
+              </TabsContent>
+            </Tabs>
+            <Button size="lg" variant="outline" className="mt-4 border-white/25 bg-white/10 text-white hover:bg-white/20" asChild>
+              <Link to="/aturan">
+                Pelajari aturan <ArrowRight className="size-4" />
+              </Link>
+            </Button>
           </div>
 
           {/* Kartu statistik pemain */}

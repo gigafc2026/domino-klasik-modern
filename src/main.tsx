@@ -14,6 +14,7 @@ const Landing = lazy(() => import("./pages/Landing.tsx"));
 const AuthPage = lazy(() => import("./pages/Auth.tsx"));
 const Lobby = lazy(() => import("./pages/Lobby.tsx"));
 const Meja = lazy(() => import("./pages/Meja.tsx"));
+const MejaOnline = lazy(() => import("./pages/MejaOnline.tsx"));
 const Berita = lazy(() => import("./pages/Berita.tsx"));
 const BeritaDetail = lazy(() => import("./pages/BeritaDetail.tsx"));
 const Peringkat = lazy(() => import("./pages/Peringkat.tsx"));
@@ -143,6 +144,14 @@ createRoot(document.getElementById("root")!).render(
                 element={
                   <RequireAuth>
                     <Meja />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/latihan-online"
+                element={
+                  <RequireAuth>
+                    <MejaOnline />
                   </RequireAuth>
                 }
               />

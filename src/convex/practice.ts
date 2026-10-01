@@ -1,0 +1,427 @@
+// Latihan online 2v2 melawan pemain lain — real-time via Convex.
+// State permainan disimpan sebagai JSON GameState dari src/lib/domino/game.ts
+// sehingga semua aturan klasik (balak wajib, beradu, Apollo, penalti) dieksekusi
+// oleh satu sumber yang sama dengan mode lawan bot.
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { v } from "convex/values";
+import { internalMutation, mutation, query } from "./_generated/server";
+import { isBalak, type BoardState, type Tile } from "../lib/domino/engine";
+import {
+  applyTimeoutPenalty,
+  botMove,
+  continueGame,
+  createGame,
+  hasLegalMove,
+  passTurn,
+  playTile,
+  type GameState,
+  type LogEntry,
+} from "../lib/domino/game";
+
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const BOT_NAMES = ["Bot Kanan", "Bot Atas", "Bot Kiri"];
+
+type Stored = {
+  _id: string;
+  code: string;
+  status: "waiting" | "playing" | "finished";
+  playerIds: (string | null)[];
+  botSlots: number[];
+  state?: string;
+  updatedAt: number;
+};
+
+async function userName(ctx: any, id: string): Promise<string | null> {
+  const u = (await ctx.db.get(id)) as { name?: string } | null;
+  return u?.name ?? null;
+}
+
+function parseState(doc: Stored): GameState | null {
+  if (!doc.state) return null;
+  try {
+    return JSON.parse(doc.state) as GameState;
+  } catch {
+    return null;
+  }
+}
+
+function endState(s: GameState): { phase: string; winnerTeam: number | null } {
+  return { phase: s.phase, winnerTeam: s.setResult?.winnerTeam ?? null };
+}
+
+function encodeState(s: GameState): string {
+  return JSON.stringify(s);
+}
+
+function newCode(): string {
+  let code = "";
+  for (let i = 0; i < 4; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return code;
+}
+
+/** Info pemain untuk lobby: nama pemain manusia di setiap slot. */
+async function roomSummary(ctx: any, doc: Stored) {
+  const names = await Promise.all(
+    doc.playerIds.map(async (id) => {
+      if (!id) return null;
+      return userName(ctx, id);
+    }),
+  );
+  return {
+    _id: doc._id,
+    code: doc.code,
+    status: doc.status,
+    playerIds: doc.playerIds,
+    names,
+    botSlots: doc.botSlots,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+// ── Queries ─────────────────────────────────────────────────────────────────
+
+/** Ruang menunggu pemain (untuk daftar "gabung cepat"). */
+export const listOpen = query({
+  args: {},
+  handler: async (ctx) => {
+    const docs = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_status", (q: any) => q.eq("status", "waiting"))
+      .collect();
+    return Promise.all(docs.map((d: Stored) => roomSummary(ctx, d)));
+  },
+});
+
+/** View satu ruang dari sudut pandang pemain peminta. */
+export const view = query({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc) return null;
+    const mySlot = doc.playerIds.indexOf(userId);
+    const s = parseState(doc);
+    const names = await Promise.all(
+      doc.playerIds.map(async (id) => {
+        if (!id) return null;
+        return userName(ctx, id);
+      }),
+    );
+    const seatName = (i: number) => {
+      if (names[i]) return names[i]!;
+      if (doc.botSlots.includes(i)) return BOT_NAMES[i - 1] ?? `Bot ${i}`;
+      return "Menunggu…";
+    };
+    const isBot = (i: number) => doc.botSlots.includes(i);
+
+    // Sembunyikan kartu pemain lain; saat ronde berakhir semua dibuka.
+    const hideHands = (st: GameState) => ({
+      players: st.players.map((p, i) => ({
+        name: seatName(i),
+        isBot: isBot(i),
+        hand: mySlot === i || st.phase !== "playing" ? p.hand : [],
+      })),
+      board: st.board,
+      turn: st.turn,
+      round: st.round,
+      scores: st.scores,
+      setsWon: st.setsWon,
+      phase: st.phase,
+      log: st.log,
+      roundResult: st.roundResult,
+      setResult: st.setResult,
+      passStreak: st.passStreak,
+      turnStartedAt: st.turnStartedAt,
+      lastCloser: st.lastCloser,
+    });
+
+    return {
+      code: doc.code,
+      status: doc.status,
+      mySlot,
+      playerIds: doc.playerIds,
+      botSlots: doc.botSlots,
+      names,
+      state: s ? hideHands(s) : null,
+    };
+  },
+});
+
+// ── Mutations ───────────────────────────────────────────────────────────────
+
+/** Buat ruang latihan online (kosong menunggu pemain lain). */
+export const createRoom = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    // Satu ruang aktif per pemain.
+    const all = await ctx.db.query("practiceRooms").collect();
+    const mine = all.find(
+      (r: Stored) =>
+        r.playerIds.includes(userId) && (r.status === "waiting" || r.status === "playing"),
+    );
+    if (mine) return mine.code;
+    let code = newCode();
+    for (let i = 0; i < 8; i++) {
+      const taken = await ctx.db
+        .query("practiceRooms")
+        .withIndex("by_code", (q: any) => q.eq("code", code))
+        .first();
+      if (!taken) break;
+      code = newCode();
+    }
+    const id = await ctx.db.insert("practiceRooms", {
+      code,
+      status: "waiting",
+      playerIds: [userId, null, null, null],
+      botSlots: [],
+      updatedAt: Date.now(),
+    });
+    await ctx.db.patch(id, { updatedAt: Date.now() });
+    return code;
+  },
+});
+
+/** Gabung ke ruang berdasarkan kode. */
+export const joinRoom = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code.toUpperCase()))
+      .first();
+    if (!doc) throw new Error("Ruang tidak ditemukan — periksa kode");
+    if (doc.status === "finished") throw new Error("Ruang ini sudah selesai");
+    if (doc.playerIds.includes(userId)) return doc.code;
+    const slot = doc.playerIds.findIndex((p) => p === null);
+    if (slot === -1) throw new Error("Ruang sudah penuh");
+    const playerIds = [...doc.playerIds];
+    playerIds[slot] = userId;
+    await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
+    return doc.code;
+  },
+});
+
+/** Pemain keluar dari ruang. */
+export const leaveRoom = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return;
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc) return;
+    const playerIds = doc.playerIds.map((p) => (p === userId ? null : p));
+    const anyLeft = playerIds.some((p) => p !== null);
+    if (!anyLeft) await ctx.db.delete(doc._id);
+    else if (doc.status === "waiting")
+      await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
+    // Saat playing, slot dibiarkan kosong (dapat diisi bot oleh pemain tersisa).
+  },
+});
+
+/** Isi slot kosong dengan bot / kosongkan bot (pemilih mode di ruang tunggu). */
+export const toggleBotSlot = mutation({
+  args: { code: v.string(), slot: v.number() },
+  handler: async (ctx, { code, slot }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc) throw new Error("Ruang tidak ditemukan");
+    if (doc.status !== "waiting") throw new Error("Permainan sudah dimulai");
+    if (!doc.playerIds.includes(userId)) throw new Error("Bukan anggota ruang ini");
+    const botSlots = doc.botSlots.includes(slot)
+      ? doc.botSlots.filter((s) => s !== slot)
+      : [...doc.botSlots, slot];
+    await ctx.db.patch(doc._id, { botSlots, updatedAt: Date.now() });
+  },
+});
+
+/** Mulai permainan: minimal 2 manusia; slot kosong tersisa diisi bot. */
+export const startGame = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc) throw new Error("Ruang tidak ditemukan");
+    if (doc.status !== "waiting") return;
+    if (!doc.playerIds.includes(userId)) throw new Error("Bukan anggota ruang ini");
+    const humans = doc.playerIds.filter((p) => p !== null).length;
+    if (humans < 2) throw new Error("Butuh minimal 2 pemain");
+    const botSlots = doc.playerIds
+      .map((p, i) => (p === null ? i : -1))
+      .filter((i) => i >= 0 && !doc.botSlots.includes(i));
+    // Slot kosong otomatis jadi bot (2v2 penuh); pemain dapat mengubahnya sebelum mulai.
+    const finalBots = Array.from(new Set([...doc.botSlots, ...doc.playerIds.map((p, i) => (p === null ? i : -1)).filter((i) => i >= 0)]));
+    void botSlots;
+    const s = createGame("Pemain");
+    s.players = s.players.map((p, i) => ({
+      ...p,
+      name: i === 0 ? "Anda" : seatFallback(doc, i),
+      isBot: finalBots.includes(i),
+    }));
+    await ctx.db.patch(doc._id, {
+      status: "playing",
+      botSlots: finalBots,
+      state: encodeState(s),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+function seatFallback(doc: Stored, i: number): string {
+  if (doc.botSlots.includes(i)) return BOT_NAMES[i - 1] ?? `Bot ${i}`;
+  return `Pemain ${i + 1}`;
+}
+
+/** Mainkan batu dari slot pemain (validasi kepemilikan & giliran). */
+export const playMove = mutation({
+  args: { code: v.string(), a: v.number(), b: v.number(), side: v.union(v.literal("left"), v.literal("right")) },
+  handler: async (ctx, { code, a, b, side }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc || doc.status !== "playing") return;
+    const s = parseState(doc);
+    if (!s) return;
+    const slot = doc.playerIds.indexOf(userId);
+    if (slot === -1 || s.turn !== slot || s.phase !== "playing") return;
+    const hand = s.players[slot].hand;
+    if (!hand.some((t) => t.a === a && t.b === b)) return;
+    const ns = playTile(s, slot, { a, b }, side);
+    await ctx.db.patch(doc._id, { state: encodeState(ns), updatedAt: Date.now() });
+  },
+});
+
+/** Pass giliran (hanya bila memang tidak ada langkah). */
+export const passMove = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return;
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc || doc.status !== "playing") return;
+    const s = parseState(doc);
+    if (!s) return;
+    const slot = doc.playerIds.indexOf(userId);
+    if (slot === -1 || s.turn !== slot || s.phase !== "playing") return;
+    if (hasLegalMove(s, slot)) return;
+    await ctx.db.patch(doc._id, { state: encodeState(passTurn(s, slot)), updatedAt: Date.now() });
+  },
+});
+
+/** Lanjut ke ronde berikutnya / set baru (siapa pun boleh menekan). */
+export const nextRound = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return;
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc || doc.status !== "playing") return;
+    const s = parseState(doc);
+    if (!s) return;
+    if (!doc.playerIds.includes(userId)) return;
+    const ns = continueGame(s);
+    const fin = endState(ns);
+    await ctx.db.patch(doc._id, {
+      state: encodeState(ns),
+      status: fin.phase === "setEnd" ? "playing" : doc.status,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/** Penalti timeout (dipanggil klien pemain yang giliran saat waktu habis). */
+export const timeoutMove = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return;
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc || doc.status !== "playing") return;
+    const s = parseState(doc);
+    if (!s || s.phase !== "playing") return;
+    if (!doc.playerIds.includes(userId)) return;
+    await ctx.db.patch(doc._id, {
+      state: encodeState(applyTimeoutPenalty(s)),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+// ── Bot driver (internal; dijalankan aksi dari klien) ──────────────────────
+// Setiap aksi pemain memicu pemanggilan stepBots berulang via aksi HTTP-less:
+// paling sederhana: klien memanggil mutation botStep berulang sampai giliran manusia.
+
+export const botStep = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc || doc.status !== "playing") return { moved: false };
+    const s = parseState(doc);
+    if (!s || s.phase !== "playing") return { moved: false };
+    if (!s.players[s.turn]?.isBot) return { moved: false };
+    const move = botMove(s);
+    const ns = move ? playTile(s, s.turn, move.tile, move.side) : passTurn(s, s.turn);
+    await ctx.db.patch(doc._id, { state: encodeState(ns), updatedAt: Date.now() });
+    return { moved: true };
+  },
+});
+
+/** Tandai ruang selesai dan hapus (opsional, dipanggil pemain). */
+export const finishRoom = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return;
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc) return;
+    if (!doc.playerIds.includes(userId)) return;
+    await ctx.db.patch(doc._id, { status: "finished", updatedAt: Date.now() });
+  },
+});
+
+// Util dipakai ulang di masa depan (mis. bot otomatis server-side)
+export const _internalUtils = internalMutation({
+  args: {},
+  handler: async () => {
+    void isBalak;
+    void ({} as BoardState);
+    void ({} as Tile);
+    void ({} as LogEntry[]);
+  },
+});

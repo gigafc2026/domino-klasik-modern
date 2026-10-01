@@ -85,6 +85,19 @@ const schema = defineSchema(
       .index("by_user", ["userId"])
       .index("by_rounds_won", ["roundsWon"])
       .index("by_apollo", ["apolloCount"]),
+
+    // ── Ruang latihan online 2v2 (pemain lain, real-time via Convex) ──────
+    // `state` = JSON GameState dari src/lib/domino/game.ts (satu sumber aturan).
+    practiceRooms: defineTable({
+      code: v.string(), // kode 4 huruf untuk bergabung
+      status: v.union(v.literal("waiting"), v.literal("playing"), v.literal("finished")),
+      playerIds: v.array(v.union(v.id("users"), v.null())), // len 4: 0 bawah, 1 kanan, 2 atas, 3 kiri
+      botSlots: v.array(v.number()), // slot yang diisi bot (latihan campuran)
+      state: v.optional(v.string()), // JSON GameState
+      updatedAt: v.number(),
+    })
+      .index("by_code", ["code"])
+      .index("by_status", ["status"]),
   },
   {
     schemaValidation: false,

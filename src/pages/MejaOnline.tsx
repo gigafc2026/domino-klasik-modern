@@ -1,0 +1,777 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAuth } from "@/hooks/use-auth";
+import { DominoTile } from "@/lib/domino/DominoTile";
+import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
+import { Seat, RemainingHands } from "@/pages/Meja";
+import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
+import type { GameState } from "@/lib/domino/game";
+import { ArrowLeft, Bot, Crown, LogOut, Timer, Trophy, Users } from "lucide-react";
+import { useNavigate } from "react-router";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import {
+  initAudio,
+  playCrowdRoar,
+  playRoundEnd,
+  playTilePlace,
+  playTurnChime,
+  playVictory,
+} from "@/lib/domino/sounds";
+
+type RoomView = {
+  code: string;
+  status: "waiting" | "playing" | "finished";
+  mySlot: number;
+  playerIds: (string | null)[];
+  botSlots: number[];
+  names: (string | null)[];
+  state: GameState | null;
+} | null;
+
+export default function MejaOnline() {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [roomCode, setRoomCode] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get("kode"),
+  );
+  const [joinCode, setJoinCode] = useState("");
+  const [drag, setDrag] = useState<{ tile: Tile } | null>(null);
+  const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoverSide, setHoverSide] = useState<"left" | "right" | null>(null);
+
+  const createRoom = useMutation(api.practice.createRoom);
+  const joinRoom = useMutation(api.practice.joinRoom);
+  const leaveRoom = useMutation(api.practice.leaveRoom);
+  const toggleBotSlot = useMutation(api.practice.toggleBotSlot);
+  const startGame = useMutation(api.practice.startGame);
+  const playMove = useMutation(api.practice.playMove);
+  const passMove = useMutation(api.practice.passMove);
+  const nextRound = useMutation(api.practice.nextRound);
+  const timeoutMove = useMutation(api.practice.timeoutMove);
+  const botStep = useMutation(api.practice.botStep);
+
+  const room = useQuery(api.practice.view, roomCode ? { code: roomCode } : "skip") as RoomView;
+  const openRooms = useQuery(api.practice.listOpen, roomCode ? "skip" : {}) as
+    | { code: string; names: (string | null)[] }[]
+    | undefined;
+
+  const state = room?.state ?? null;
+
+  // ── Suara: aktifkan + deteksi perubahan ──────────────────────────────
+  const audioPrev = useRef<{ turn: number; phase: string; count: number } | null>(null);
+  useEffect(() => {
+    const h = () => initAudio();
+    window.addEventListener("pointerdown", h, { once: true });
+    window.addEventListener("keydown", h, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", h);
+      window.removeEventListener("keydown", h);
+    };
+  }, []);
+  useEffect(() => {
+    if (!state) {
+      audioPrev.current = null;
+      return;
+    }
+    const count = state.board.left.length + state.board.right.length;
+    const prev = audioPrev.current;
+    audioPrev.current = { turn: state.turn, phase: state.phase, count };
+    if (!prev) return;
+    if (state.phase === "playing") {
+      if (count !== prev.count) {
+        playTilePlace();
+        return;
+      }
+      if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
+    }
+    if (state.phase === "roundEnd" && prev.phase === "playing") {
+      if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();
+      else playRoundEnd();
+    }
+    if (state.phase === "setEnd" && prev.phase !== "setEnd") playVictory();
+  }, [state]);
+
+  // ── Driver bot: satu langkah per 5 detik selama giliran bot ──────────
+  const botDriving = useRef(false);
+  useEffect(() => {
+    if (!roomCode || !state || room?.status !== "playing") return;
+    if (state.phase !== "playing" || !state.players[state.turn]?.isBot) return;
+    if (botDriving.current) return;
+    botDriving.current = true;
+    const t = window.setTimeout(async () => {
+      try {
+        await botStep({ code: roomCode });
+      } catch {
+        /* ruang mungkin sudah tidak ada */
+      } finally {
+        botDriving.current = false;
+      }
+    }, 5000);
+    return () => {
+      window.clearTimeout(t);
+      botDriving.current = false;
+    };
+  }, [roomCode, state, room?.status, botStep]);
+
+  // ── Penalti timeout giliran saya ─────────────────────────────────────
+  const timeoutFired = useRef<number | null>(null);
+  useEffect(() => {
+    if (!roomCode || !state || state.phase !== "playing") return;
+    const slot = room?.mySlot ?? -1;
+    if (state.turn !== slot) return;
+    const remaining = 30 - Math.floor((Date.now() - state.turnStartedAt) / 1000);
+    if (remaining > 0) return;
+    if (timeoutFired.current === state.turnStartedAt) return;
+    timeoutFired.current = state.turnStartedAt;
+    void timeoutMove({ code: roomCode });
+  }, [roomCode, state, room?.mySlot, timeoutMove]);
+
+  // ── Drag & drop ──────────────────────────────────────────────────────
+  const mySlot = room?.mySlot ?? 0;
+  const legal = (() => {
+    if (!state || state.phase !== "playing" || state.turn !== mySlot) return [];
+    const hand = state.players[mySlot].hand;
+    const first = state.board.left.length + state.board.right.length === 0;
+    const ends: [number, number] | null = first
+      ? null
+      : [
+          state.board.left[0]?.a ?? state.board.right[0]!.a,
+          state.board.right[state.board.right.length - 1]?.b ??
+            state.board.left[state.board.left.length - 1]!.b,
+        ];
+    const n = balakForRound(state.round - 1);
+    const moves: { tile: Tile; side: "left" | "right" }[] = [];
+    for (const t of hand) {
+      if (first) {
+        if (t.a === n && t.b === n) moves.push({ tile: t, side: "right" });
+      } else if (ends) {
+        if (t.a === ends[0] || t.b === ends[0]) moves.push({ tile: t, side: "left" });
+        if (t.a === ends[1] || t.b === ends[1]) moves.push({ tile: t, side: "right" });
+      }
+    }
+    return moves;
+  })();
+  const myTurnPlayable = new Set(legal.map((m) => `${m.tile.a}-${m.tile.b}`));
+  const dragSides = drag
+    ? legal.filter((m) => m.tile.a === drag.tile.a && m.tile.b === drag.tile.b).map((m) => m.side)
+    : [];
+
+  useEffect(() => {
+    if (!drag || !roomCode) return;
+    const onMove = (e: PointerEvent) => {
+      setGhostPos({ x: e.clientX, y: e.clientY });
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = el?.closest?.("[data-drop-side]");
+      setHoverSide(zone ? (zone.getAttribute("data-drop-side") as "left" | "right") : null);
+    };
+    const onUp = (e: PointerEvent) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = el?.closest?.("[data-drop-side]");
+      const side = zone ? (zone.getAttribute("data-drop-side") as "left" | "right") : null;
+      if (
+        side &&
+        legal.some((m) => m.tile.a === drag.tile.a && m.tile.b === drag.tile.b && m.side === side)
+      ) {
+        void playMove({ code: roomCode, a: drag.tile.a, b: drag.tile.b, side });
+      }
+      setDrag(null);
+      setGhostPos(null);
+      setHoverSide(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [drag, legal, roomCode, playMove]);
+
+  const startDrag = (t: Tile) => (e: ReactPointerEvent) => {
+    if (!myTurnPlayable.has(`${t.a}-${t.b}`)) return;
+    e.preventDefault();
+    setDrag({ tile: t });
+    setGhostPos({ x: e.clientX, y: e.clientY });
+  };
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+        Memuat…
+      </div>
+    );
+  }
+
+  // ── Lobi: buat / gabung ruang ────────────────────────────────────────
+  if (!roomCode) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
+              <ArrowLeft className="size-4" />
+            </Button>
+            <div>
+              <div className="text-sm font-semibold">Latihan Online 2v2</div>
+              <div className="text-xs text-muted-foreground">
+                Bertimur dengan pemain lain melawan tim lawan
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-3xl px-4 py-8">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card className="shadow-soft">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2">
+                  <Users className="size-5 text-primary" />
+                  <h2 className="font-semibold">Gabung ruang</h2>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  Masukkan kode 4 karakter dari teman Anda, atau pilih ruang yang sedang menunggu.
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <Input
+                    placeholder="KODE"
+                    value={joinCode}
+                    maxLength={4}
+                    onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                    className="font-mono text-lg tracking-[0.3em]"
+                  />
+                  <Button
+                    disabled={joinCode.length < 4}
+                    onClick={async () => {
+                      try {
+                        const code = await joinRoom({ code: joinCode });
+                        setRoomCode(code);
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Gagal gabung");
+                      }
+                    }}
+                  >
+                    Gabung
+                  </Button>
+                </div>
+                <div className="mt-5 space-y-2">
+                  {openRooms === undefined && (
+                    <p className="text-xs text-muted-foreground">Memuat ruang…</p>
+                  )}
+                  {openRooms?.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Belum ada ruang menunggu — buat ruang baru.
+                    </p>
+                  )}
+                  {openRooms?.map((r) => (
+                    <button
+                      key={r.code}
+                      onClick={async () => {
+                        try {
+                          const code = await joinRoom({ code: r.code });
+                          setRoomCode(code);
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "Gagal gabung");
+                        }
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl border border-border/60 bg-card px-3 py-2 text-left transition-colors hover:border-primary/50"
+                    >
+                      <span className="font-mono font-bold tracking-[0.25em]">{r.code}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {r.names.filter(Boolean).length}/4 pemain
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-soft">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2">
+                  <Crown className="size-5 text-gold" />
+                  <h2 className="font-semibold">Buat ruang</h2>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  Dapat kode 4 karakter untuk dibagikan. Slot kosong diisi bot saat mulai — meja 2v2
+                  selalu penuh.
+                </p>
+                <Button
+                  className="mt-4 w-full bg-gold text-emerald-950 hover:bg-gold/90"
+                  onClick={async () => {
+                    try {
+                      const code = await createRoom({});
+                      setRoomCode(code);
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Gagal buat ruang");
+                    }
+                  }}
+                >
+                  Buat ruang latihan
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const code = roomCode;
+  const invalidate = () => setRoomCode(null);
+
+  // ── Ruang tunggu ─────────────────────────────────────────────────────
+  if (!room || room.status === "waiting") {
+    const slots = room?.playerIds ?? [null, null, null, null];
+    const botSlots = room?.botSlots ?? [];
+    const names = room?.names ?? [null, null, null, null];
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={invalidate}>
+              <ArrowLeft className="size-4" />
+            </Button>
+            <div>
+              <div className="text-sm font-semibold">Ruang tunggu</div>
+              <div className="text-xs text-muted-foreground">
+                Bagikan kode untuk mengundang pemain lain
+              </div>
+            </div>
+          </div>
+          <Badge variant="outline" className="gap-1.5 border-gold/40 text-gold">
+            <Users className="size-3.5" /> {slots.filter(Boolean).length}/4
+          </Badge>
+        </header>
+        <main className="mx-auto w-full max-w-2xl px-4 py-8">
+          <Card className="shadow-soft">
+            <CardContent className="pt-6">
+              <div className="mb-4 text-center">
+                <div className="text-xs uppercase tracking-widest text-muted-foreground">Kode ruang</div>
+                <div className="mt-1 font-mono text-4xl font-black tracking-[0.4em] text-gold">{code}</div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {slots.map((id, i) => {
+                  const isBot = botSlots.includes(i);
+                  const isMe = id === user._id;
+                  return (
+                    <div
+                      key={i}
+                      className={cn(
+                        "flex items-center justify-between rounded-xl border p-3",
+                        isBot
+                          ? "border-gold/40 bg-gold/5"
+                          : id
+                            ? "border-primary/40 bg-primary/5"
+                            : "border-dashed border-border",
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "flex size-8 items-center justify-center rounded-full text-[10px] font-bold",
+                            isBot
+                              ? "bg-gold/20 text-gold"
+                              : id
+                                ? "bg-primary/20 text-primary"
+                                : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {isBot ? <Bot className="size-4" /> : i + 1}
+                        </span>
+                        <div>
+                          <div className="text-xs font-semibold">
+                            {isBot
+                              ? "Bot"
+                              : isMe
+                                ? `${user.name ?? "Anda"} (Anda)`
+                                : names[i] ?? "Menunggu…"}
+                          </div>
+                          <div className="text-[10px] text-muted-foreground">
+                            {i === 0 ? "bawah" : i === 1 ? "kanan" : i === 2 ? "atas" : "kiri"} · tim{" "}
+                            {i % 2 === 0 ? "Anda" : "lawan"}
+                          </div>
+                        </div>
+                      </div>
+                      {!id && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            try {
+                              await toggleBotSlot({ code, slot: i });
+                            } catch (e) {
+                              toast.error(e instanceof Error ? e.message : "Gagal");
+                            }
+                          }}
+                        >
+                          {isBot ? "Hapus bot" : "Isi bot"}
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-5 flex items-center justify-between gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={async () => {
+                    await leaveRoom({ code });
+                    invalidate();
+                  }}
+                >
+                  <LogOut className="mr-1 size-4" /> Keluar ruang
+                </Button>
+                <Button
+                  className="bg-gold text-emerald-950 hover:bg-gold/90"
+                  disabled={(room?.playerIds.filter(Boolean).length ?? 0) < 2}
+                  onClick={async () => {
+                    try {
+                      await startGame({ code });
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Gagal mulai");
+                    }
+                  }}
+                >
+                  Mulai bermain
+                </Button>
+              </div>
+              <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                Butuh minimal 2 pemain manusia. Semua slot kosong otomatis menjadi bot saat mulai.
+              </p>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  // ── Meja realtime ────────────────────────────────────────────────────
+  const s = state;
+  if (!s) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+        Memuat meja…
+      </div>
+    );
+  }
+
+  // Rotasi: rel 0 = saya (bawah), 1 = kanan, 2 = partner (atas), 3 = kiri
+  const abs = (rel: number) => (mySlot + rel) % 4;
+  const teamOfSlot = (i: number) => (i % 2) as 0 | 1;
+  const secondsNow = Math.max(0, 30 - Math.floor((Date.now() - s.turnStartedAt) / 1000));
+  const isMyTurn = s.turn === mySlot && s.phase === "playing";
+  const revealHands = s.phase !== "playing";
+  const openLeft = s.board.left[0]?.a ?? s.board.right[0]?.a ?? null;
+  const openRight =
+    s.board.right[s.board.right.length - 1]?.b ?? s.board.left[s.board.left.length - 1]?.b ?? null;
+  const dropZone: DropZoneInfo | undefined = isMyTurn
+    ? {
+        openLeft,
+        openRight,
+        legalLeft: legal.some((m) => m.side === "left"),
+        legalRight: legal.some((m) => m.side === "right"),
+        hoverSide: hoverSide,
+      }
+    : undefined;
+  const me = s.players[mySlot];
+
+  return (
+    <div className="relative flex min-h-screen flex-col bg-background">
+      <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={invalidate}>
+            <ArrowLeft className="size-4" />
+          </Button>
+          <div>
+            <div className="text-sm font-semibold">Latihan Online · {code}</div>
+            <div className="text-xs text-muted-foreground">
+              Ronde {s.round} · {balakForRound(Math.max(0, s.round - 1)) === 0 ? "Balak Kosong" : `Balak ${balakForRound(Math.max(0, s.round - 1))}`} · Target {TARGET_SCORE} poin
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="gap-1.5 border-gold/40 text-gold">
+            <Trophy className="size-3.5" />
+            Set {s.setsWon[0]}–{s.setsWon[1]}
+          </Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Keluar dari akun"
+            onClick={async () => {
+              await leaveRoom({ code });
+              await signOut();
+              navigate("/");
+            }}
+          >
+            <LogOut className="size-4" />
+          </Button>
+        </div>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 py-6">
+        <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-3">
+          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
+          <div className="flex justify-center">
+            <Seat
+              name={s.players[abs(2)].name}
+              isBot={room.botSlots.includes(abs(2))}
+              tileCount={s.players[abs(2)].hand.length}
+              active={s.turn === abs(2) && s.phase === "playing"}
+              position="top"
+              team={teamOfSlot(abs(2))}
+              accent="blue"
+              hand={s.players[abs(2)].hand}
+              reveal={revealHands}
+              secondsLeft={s.turn === abs(2) && s.phase === "playing" ? secondsNow : undefined}
+            />
+          </div>
+          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
+
+          <div className="flex items-center justify-start">
+            <Seat
+              name={s.players[abs(3)].name}
+              isBot={room.botSlots.includes(abs(3))}
+              tileCount={s.players[abs(3)].hand.length}
+              active={s.turn === abs(3) && s.phase === "playing"}
+              position="left"
+              team={teamOfSlot(abs(3))}
+              accent="red"
+              hand={s.players[abs(3)].hand}
+              reveal={revealHands}
+              secondsLeft={s.turn === abs(3) && s.phase === "playing" ? secondsNow : undefined}
+            />
+          </div>
+
+          <div className="flex flex-col items-center justify-center gap-3">
+            <div
+              className="relative w-full rounded-[2.2rem] p-3"
+              style={{
+                background:
+                  "repeating-linear-gradient(93deg, #4a331d 0px, #5a3f24 3px, #3e2a16 6px, #553b21 9px), linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.25) 100%)",
+                backgroundBlendMode: "overlay, normal",
+                boxShadow:
+                  "0 0 0 1px rgba(214,175,55,0.45), 0 2px 2px rgba(255,255,255,0.12) inset, 0 -3px 8px rgba(0,0,0,0.5) inset, 0 34px 80px -24px rgba(0,0,0,0.8), 0 12px 26px -12px rgba(0,0,0,0.65)",
+              }}
+            >
+              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
+              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div
+                className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
+                style={{
+                  background:
+                    "radial-gradient(120% 140% at 50% 30%, var(--felt) 0%, var(--felt-deep) 78%), repeating-linear-gradient(45deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 2px, transparent 2px, transparent 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 2px, transparent 2px, transparent 4px)",
+                  boxShadow:
+                    "inset 0 3px 34px rgba(0,0,0,0.55), inset 0 0 90px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(214,175,55,0.28)",
+                }}
+              >
+                <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
+                <div className="relative px-2 py-4">
+                  <BoardView board={s.board} highlightEnds={isMyTurn} dropZone={dropZone} />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3">
+              {s.phase === "playing" && (
+                <div
+                  className={cn(
+                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs",
+                    secondsNow <= 10
+                      ? "border-destructive/50 bg-destructive/10 text-destructive"
+                      : "border-border bg-card text-muted-foreground",
+                  )}
+                >
+                  <Timer className="size-3.5" />
+                  {isMyTurn ? (
+                    <span>Giliran Anda — {secondsNow}s</span>
+                  ) : (
+                    <span className="animate-pulse">{s.players[s.turn].name} berpikir…</span>
+                  )}
+                </div>
+              )}
+              {isMyTurn && !legal.length && (
+                <Button size="sm" variant="secondary" onClick={() => void passMove({ code })}>
+                  Lewat (Pass)
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end">
+            <Seat
+              name={s.players[abs(1)].name}
+              isBot={room.botSlots.includes(abs(1))}
+              tileCount={s.players[abs(1)].hand.length}
+              active={s.turn === abs(1) && s.phase === "playing"}
+              position="right"
+              team={teamOfSlot(abs(1))}
+              accent="red"
+              hand={s.players[abs(1)].hand}
+              reveal={revealHands}
+              secondsLeft={s.turn === abs(1) && s.phase === "playing" ? secondsNow : undefined}
+            />
+          </div>
+
+          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
+          <section>
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
+                {isMyTurn && (
+                  <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
+                    GILIRAN ANDA · {secondsNow}s
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Partner: {s.players[abs(2)].name} · Skor tim Anda: {s.scores[0]}
+              </p>
+            </div>
+            <div
+              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
+              style={{
+                background:
+                  "repeating-linear-gradient(93deg, #43301c 0px, #523924 3px, #382613 6px, #4a3420 9px), linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.28) 100%)",
+                backgroundBlendMode: "overlay, normal",
+                boxShadow:
+                  "0 0 0 1px rgba(214,175,55,0.35), 0 10px 26px -10px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -6px 14px rgba(0,0,0,0.45)",
+              }}
+            >
+              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-sky-400/50 shadow-[0_0_10px_rgba(56,189,248,0.5)]" />
+              {me.hand.map((t, i) => {
+                const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
+                const bothSides = legal.filter((m) => m.tile.a === t.a && m.tile.b === t.b).length > 1;
+                return (
+                  <DominoTile
+                    key={`${t.a}-${t.b}-${i}`}
+                    tile={t}
+                    orientation="vertical"
+                    playable={playable}
+                    onPointerDown={startDrag(t)}
+                    className={cn(
+                      "touch-none",
+                      drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
+                      bothSides && playable && isMyTurn && "ring-1 ring-gold/50",
+                    )}
+                    onClick={
+                      isMyTurn && playable && !bothSides
+                        ? () => void playMove({ code, a: t.a, b: t.b, side: legal.find((m) => m.tile.a === t.a && m.tile.b === t.b)!.side })
+                        : undefined
+                    }
+                  />
+                );
+              })}
+            </div>
+          </section>
+          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
+        </div>
+      </main>
+
+      <aside className="border-t border-border/60 bg-card/60 px-4 py-2">
+        <ScrollArea className="h-20">
+          <div className="space-y-0.5 pr-4 text-xs">
+            {[...s.log].reverse().slice(0, 8).map((l, i) => (
+              <div
+                key={i}
+                className={
+                  l.tone === "point"
+                    ? "text-emerald-400"
+                    : l.tone === "warn"
+                      ? "text-amber-400"
+                      : l.tone === "end"
+                        ? "font-semibold text-gold"
+                        : "text-muted-foreground"
+                }
+              >
+                • {l.text}
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
+      </aside>
+
+      {drag && ghostPos && (
+        <div
+          className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rotate-3 scale-110 opacity-90 drop-shadow-[0_12px_20px_rgba(0,0,0,0.65)]"
+          style={{ left: ghostPos.x, top: ghostPos.y }}
+        >
+          <DominoTile tile={drag.tile} />
+        </div>
+      )}
+
+      <Dialog open={s.phase === "roundEnd" || s.phase === "setEnd"}>
+        <DialogContent className="sm:max-w-md">
+          {s.phase === "setEnd" && s.setResult ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className={s.setResult.winnerTeam === 0 ? "text-emerald-400" : "text-rose-400"}>
+                  {s.setResult.apollo ? "✨ APOLLO!" : "Set Berakhir"}
+                </DialogTitle>
+                <DialogDescription>{s.setResult.detail}</DialogDescription>
+              </DialogHeader>
+              <div className="flex items-center justify-center gap-6 py-4">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-emerald-400">{s.scores[0]}</div>
+                  <div className="text-xs text-muted-foreground">Tim Anda</div>
+                </div>
+                <div className="text-muted-foreground">:</div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-rose-400">{s.scores[1]}</div>
+                  <div className="text-xs text-muted-foreground">Tim Lawan</div>
+                </div>
+              </div>
+              <RemainingHands players={s.players.map((p) => ({ name: p.name, hand: p.hand }))} />
+              <DialogFooter className="flex-row justify-center gap-2">
+                <Button onClick={() => void nextRound({ code })}>Set berikutnya</Button>
+                <Button variant="outline" onClick={invalidate}>
+                  Keluar ruang
+                </Button>
+              </DialogFooter>
+            </>
+          ) : s.roundResult ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Ronde {s.round} Berakhir</DialogTitle>
+                <DialogDescription>{s.roundResult.detail}</DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-2 gap-3 py-2">
+                <div className="rounded-xl border border-border/60 bg-card p-3 text-center">
+                  <div className="text-2xl font-bold text-emerald-400">{s.scores[0]}</div>
+                  <div className="text-xs text-muted-foreground">Tim Anda</div>
+                </div>
+                <div className="rounded-xl border border-border/60 bg-card p-3 text-center">
+                  <div className="text-2xl font-bold text-rose-400">{s.scores[1]}</div>
+                  <div className="text-xs text-muted-foreground">Tim Lawan</div>
+                </div>
+              </div>
+              <RemainingHands players={s.players.map((p) => ({ name: p.name, hand: p.hand }))} />
+              <DialogFooter className="flex-row justify-center gap-2">
+                <Button onClick={() => void nextRound({ code })}>Lanjut ronde {s.round + 1}</Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

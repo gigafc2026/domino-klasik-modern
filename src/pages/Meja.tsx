@@ -23,7 +23,7 @@ type SeatPosition = "top" | "left" | "right";
 
 type SeatAccent = "red" | "blue";
 
-function Seat({
+export function Seat({
   name,
   isBot,
   tileCount,
@@ -565,7 +565,7 @@ function seatProps(state: ReturnType<typeof useDominoGame>["state"], idx: 1 | 2 
 }
 
 /** Semua batu tersisa tiap pemain, dikelompokkan per tim (ditampilkan saat ronde berakhir). */
-function RemainingHands({ players }: { players: { name: string; hand: Tile[] }[] }) {
+export function RemainingHands({ players }: { players: { name: string; hand: Tile[] }[] }) {
   const row = (p: { name: string; hand: Tile[] }) => (
     <div key={p.name} className="rounded-lg border border-border/60 bg-card/60 p-2">
       <div className="mb-1 text-[10px] font-semibold text-muted-foreground">
