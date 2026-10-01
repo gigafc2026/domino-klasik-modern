@@ -534,8 +534,8 @@ export default function Admin() {
             <TabsContent value="rooms">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
-                  Pemain hanya bisa mengikuti ruang yang dibuat di sini. Bagikan kode atau tautan
-                  undangan ke pemain.
+                  Pemain hanya bisa mengikuti ruang yang dibuat di sini. Beri judul ruang lalu
+                  bagikan tautan undangan ke pemain.
                 </p>
                 <div className="flex gap-2">
                   <Input

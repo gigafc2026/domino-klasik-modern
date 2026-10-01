@@ -360,7 +360,7 @@ export default function MejaOnline() {
             <div>
               <div className="text-sm font-semibold">Ruang tunggu</div>
               <div className="text-xs text-muted-foreground">
-                Bagikan kode untuk mengundang pemain lain
+                Undang pemain lain ke ruang ini
               </div>
             </div>
           </div>
@@ -374,6 +374,22 @@ export default function MejaOnline() {
               <div className="mb-4 text-center">
                 <div className="text-xs uppercase tracking-widest text-muted-foreground">Ruang</div>
                 <div className="mt-1 text-3xl font-black text-gold">{room?.title ?? `Ruang ${code}`}</div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-1 gap-1.5 text-xs text-muted-foreground"
+                  onClick={async () => {
+                    const link = `${window.location.origin}/latihan-online?kode=${code}`;
+                    try {
+                      await navigator.clipboard.writeText(link);
+                      toast.success("Tautan undangan disalin");
+                    } catch {
+                      toast.info(link);
+                    }
+                  }}
+                >
+                  Salin tautan undangan
+                </Button>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {slots.map((id, i) => {
