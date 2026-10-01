@@ -50,7 +50,7 @@ export function SingleSeat({
     <div
       className={cn(
         "relative flex rounded-2xl border backdrop-blur-sm transition-all duration-200",
-        vertical ? "flex-row items-center gap-3 px-3 py-3" : "flex-col items-center gap-2 px-4 py-3",
+        vertical ? "flex-row items-center gap-2.5 px-2.5 py-2.5" : "flex-col items-center gap-2 px-4 py-2.5",
         active
           ? "border-gold/70 bg-gold/15 shadow-[0_0_26px_rgba(214,175,55,0.45)]"
           : "border-emerald-400/25 bg-emerald-950/30 shadow-[0_0_14px_rgba(16,185,129,0.12)]",
@@ -90,14 +90,14 @@ export function SingleSeat({
       >
         {score}
       </span>
-      <div className={cn("flex", vertical ? "flex-col gap-1" : "flex-row gap-1")}>
+      <div className={cn("flex", vertical ? "flex-col gap-0.5" : "flex-row gap-1")}>
         {reveal && hand
           ? hand.map((t, i) => (
               <DominoTile
                 key={i}
                 tile={t}
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={vertical ? "h-8 w-5" : "h-5 w-8"}
+                className={vertical ? "h-7 w-5" : "h-5 w-8"}
               />
             ))
           : Array.from({ length: tileCount }).map((_, i) => (
@@ -106,7 +106,7 @@ export function SingleSeat({
                 tile={{ a: 0, b: 0 }}
                 faceDown
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={vertical ? "h-8 w-5" : "h-5 w-8"}
+                className={vertical ? "h-7 w-5" : "h-5 w-8"}
               />
             ))}
       </div>
@@ -267,17 +267,17 @@ export default function Single() {
       </header>
 
       {/* Klasemen FFA */}
-      <div className="border-b border-border/60 bg-card/40 px-4 py-2">
+      <div className="border-b border-border/60 bg-card/40 px-4 py-1.5">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-gold">Klasemen</span>
-          <div className="flex flex-1 gap-2 overflow-x-auto">
+          <div className="flex flex-1 gap-1.5 overflow-x-auto">
             {[0, 1, 2, 3]
               .sort((a, b) => state.scores[b] - state.scores[a])
               .map((i, rank) => (
                 <span
                   key={i}
                   className={cn(
-                    "flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
+                    "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px]",
                     rank === 0
                       ? "border-gold/50 bg-gold/10 text-gold"
                       : "border-border/60 bg-card text-muted-foreground",
@@ -292,8 +292,8 @@ export default function Single() {
       </div>
 
       {/* Meja persegi: 4 sisi, 4 pemain FFA */}
-      <main className="flex flex-1 items-center justify-center px-4 py-6">
-        <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-3">
+      <main className="flex flex-1 items-center justify-center px-4 py-3">
+        <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-2">
           {/* Baris atas */}
           <span className="size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)]" />
           <div className="flex justify-center">
@@ -320,7 +320,7 @@ export default function Single() {
             />
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-3">
+          <div className="flex flex-col items-center justify-center gap-2">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau */}
             <div
               className="relative w-full rounded-[2.2rem] p-3"
@@ -443,7 +443,7 @@ export default function Single() {
               </p>
             </div>
             <div
-              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
+              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-3"
               style={{
                 background:
                   "repeating-linear-gradient(93deg, #43301c 0px, #523924 3px, #382613 6px, #4a3420 9px), linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.28) 100%)",
@@ -466,7 +466,7 @@ export default function Single() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none",
+                      "touch-none h-16 w-8",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}
@@ -484,7 +484,7 @@ export default function Single() {
 
       {/* Log permainan */}
       <aside className="border-t border-border/60 bg-card/60 px-4 py-2">
-        <ScrollArea className="h-20">
+        <ScrollArea className="h-16">
           <div className="space-y-0.5 pr-4 text-xs">
             {[...state.log].reverse().slice(0, 8).map((l, i) => (
               <div

@@ -6,8 +6,8 @@ import { type Tile } from "./engine";
 const PIP_RED = { light: "#f47b68", base: "#d43c31", dark: "#8e1c15" };
 const PIP_BLACK = { light: "#6b7280", base: "#262a33", dark: "#0d0e12" };
 
-function pipColor(n: number, row: number) {
-  if (n === 6) return row === 0 ? PIP_RED : PIP_BLACK; // 6: baris atas merah, bawah hitam
+function pipColor(n: number, col: number) {
+  if (n === 6) return col === 0 ? PIP_RED : PIP_BLACK; // 6: kolom kiri merah, kanan hitam
   return n === 1 || n === 4 ? PIP_RED : PIP_BLACK;
 }
 
@@ -40,10 +40,10 @@ function Pips({ n }: { n: number }) {
     ],
     6: [
       [0, 0],
-      [0, 1],
-      [0, 2],
+      [1, 0],
       [2, 0],
-      [2, 1],
+      [0, 2],
+      [1, 2],
       [2, 2],
     ],
   };
@@ -54,18 +54,18 @@ function Pips({ n }: { n: number }) {
         const col = i % 3;
         const on = dots[n].some(([r, c]) => r === row && c === col);
         if (!on) return <span key={i} />;
-        const c = pipColor(n, row);
+        const c = pipColor(n, col);
         const one = n === 1; // titik angka 1 sedikit lebih besar
         return (
           <span key={i} className="flex items-center justify-center">
             <span
               className="rounded-full"
               style={{
-                width: one ? "96%" : "86%",
-                height: one ? "96%" : "86%",
-                background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 32%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
+                width: one ? "98%" : "88%",
+                height: one ? "98%" : "88%",
+                background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 34%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
                 boxShadow:
-                  "inset 0 1.5px 2.5px rgba(0,0,0,0.5), inset 0 -1px 1px rgba(255,255,255,0.2), 0 1px 1px rgba(255,255,255,0.28)",
+                  `inset 0 1.5px 2.5px rgba(0,0,0,0.55), inset 0 -1px 1px rgba(255,255,255,0.22), 0 0 0 1px rgba(0,0,0,0.28), 0 1px 1.5px rgba(255,255,255,0.32)`,
               }}
             />
           </span>
