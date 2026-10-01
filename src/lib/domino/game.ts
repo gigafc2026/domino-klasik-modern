@@ -149,10 +149,17 @@ export function legalMoves(state: GameState, idx: number) {
   const hand = state.players[idx].hand;
   const moves: { tile: Tile; side: "left" | "right" }[] = [];
   const isFirstMove = state.board.left.length === 0 && state.board.right.length === 0;
-  for (const tile of playableTiles(hand, isFirstMove ? null : ends)) {
-    if (isFirstMove) {
-      if (isBalak(tile)) moves.push({ tile, side: "right" });
-    } else if (!ends) {
+  if (isFirstMove) {
+    // Batu pertama WAJIB balak wajib ronde: Ronde 1 → 0-0, Ronde 2 → 1-1, dst.
+    // (kembali ke 0-0 setelah Balak 6).
+    const n = balakForRound(state.round - 1);
+    if (hand.some((t) => t.a === n && t.b === n)) {
+      moves.push({ tile: { a: n, b: n }, side: "right" });
+    }
+    return moves;
+  }
+  for (const tile of playableTiles(hand, ends)) {
+    if (!ends) {
       moves.push({ tile, side: "right" });
     } else {
       if (tile.a === ends[0] || tile.b === ends[0]) moves.push({ tile, side: "left" });
