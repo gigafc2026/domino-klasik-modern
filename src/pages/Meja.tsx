@@ -149,24 +149,42 @@ export default function Meja() {
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3">
-            {/* Papan hijau dengan bingkai kayu + lis emas */}
+            {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau bertekstur */}
             <div
-              className="relative w-full rounded-[2rem] p-2"
+              className="relative w-full rounded-[2.2rem] p-3"
               style={{
-                background: "linear-gradient(160deg, #3a2a18 0%, #241a0f 55%, #3a2a18 100%)",
+                background:
+                  "repeating-linear-gradient(93deg, #4a331d 0px, #5a3f24 3px, #3e2a16 6px, #553b21 9px), linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.25) 100%)",
+                backgroundBlendMode: "overlay, normal",
                 boxShadow:
-                  "0 0 0 1px rgba(214,175,55,0.35), 0 30px 70px -22px rgba(0,0,0,0.75), 0 10px 24px -12px rgba(0,0,0,0.6)",
+                  "0 0 0 1px rgba(214,175,55,0.45), 0 2px 2px rgba(255,255,255,0.12) inset, 0 -3px 8px rgba(0,0,0,0.5) inset, 0 34px 80px -24px rgba(0,0,0,0.8), 0 12px 26px -12px rgba(0,0,0,0.65)",
               }}
             >
+              {/* baut kuningan di empat sudut bingkai */}
+              {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
+                <span
+                  key={pos}
+                  className={`absolute ${pos} z-10 size-2.5 rounded-full`}
+                  style={{
+                    background:
+                      "radial-gradient(circle at 35% 30%, #f7ecc8 0%, #c9a84c 55%, #7c6122 100%)",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.7), inset 0 -1px 1px rgba(0,0,0,0.4)",
+                  }}
+                />
+              ))}
               <div
-                className="relative overflow-hidden rounded-[1.6rem] border border-black/40"
+                className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
                 style={{
                   background:
-                    "radial-gradient(120% 140% at 50% 30%, var(--felt) 0%, var(--felt-deep) 78%)",
+                    "radial-gradient(120% 140% at 50% 30%, var(--felt) 0%, var(--felt-deep) 78%), repeating-linear-gradient(45deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 2px, transparent 2px, transparent 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 2px, transparent 2px, transparent 4px)",
                   boxShadow:
-                    "inset 0 2px 28px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(214,175,55,0.25)",
+                    "inset 0 3px 34px rgba(0,0,0,0.55), inset 0 0 90px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(214,175,55,0.28)",
                 }}
               >
+                {/* jahitan emas keliling beludru */}
+                <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
+                {/* kilau cahaya dari atas */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
                 {/* watermark tengah meja */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <span className="select-none text-4xl font-black uppercase tracking-[0.35em] text-white/[0.045]">
@@ -221,7 +239,16 @@ export default function Meja() {
                 Partner: {partner.name} · Skor tim Anda: {state.scores[0]}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card/80 p-4 shadow-soft backdrop-blur">
+            <div
+              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
+              style={{
+                background:
+                  "repeating-linear-gradient(93deg, #43301c 0px, #523924 3px, #382613 6px, #4a3420 9px), linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.28) 100%)",
+                backgroundBlendMode: "overlay, normal",
+                boxShadow:
+                  "0 0 0 1px rgba(214,175,55,0.35), 0 10px 26px -10px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -6px 14px rgba(0,0,0,0.45)",
+              }}
+            >
               {me.hand.map((t, i) => {
                 const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
                 return (
