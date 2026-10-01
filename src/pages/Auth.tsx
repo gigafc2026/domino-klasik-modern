@@ -23,7 +23,6 @@ import {
   Lock,
   Mail,
   User,
-  UserX,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -187,19 +186,6 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
       setError("Kode verifikasi yang Anda masukkan salah.");
       setIsLoading(false);
       setOtp("");
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      await signIn("anonymous");
-      navigate(redirect);
-    } catch (error) {
-      console.error("Guest login error:", error);
-      setError("Gagal masuk sebagai tamu. Coba lagi.");
-      setIsLoading(false);
     }
   };
 
@@ -512,17 +498,6 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                       )}
                     </Button>
                   </div>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={handleGuestLogin}
-                    disabled={isLoading}
-                  >
-                    <UserX className="mr-2 h-4 w-4" />
-                    Masuk sebagai Tamu
-                  </Button>
 
                   <p className="text-center text-sm text-muted-foreground">
                     Belum punya akun?{" "}
