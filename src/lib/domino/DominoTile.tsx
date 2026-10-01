@@ -1,7 +1,10 @@
 import { cn } from "@/lib/utils";
 import { type Tile } from "./engine";
 
-/** Titik (pip) satu sisi domino. */
+const PIP_RED = "#c9332b";
+const PIP_BLACK = "#1c1d21";
+
+/** Titik (pip) satu sisi domino — warna standar gaple Indonesia. */
 function Pips({ n }: { n: number }) {
   const dots: Record<number, [number, number][]> = {
     0: [],
@@ -37,20 +40,33 @@ function Pips({ n }: { n: number }) {
       [2, 2],
     ],
   };
+  // 1 & 4 merah; 2, 3, 5 hitam; 6 sebagian merah sebagian hitam.
+  const colorFor = (row: number) => {
+    if (n === 6) return row === 0 ? PIP_RED : PIP_BLACK;
+    return n === 1 || n === 4 ? PIP_RED : PIP_BLACK;
+  };
   return (
-    <div className={cn("grid h-full w-full grid-cols-3 grid-rows-3 gap-[6%] p-[14%]")}>
+    <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-[8%] p-[16%]">
       {Array.from({ length: 9 }).map((_, i) => {
         const row = Math.floor(i / 3);
         const col = i % 3;
         const on = dots[n].some(([r, c]) => r === row && c === col);
         return (
-          <span
-            key={i}
-            className={cn(
-              "rounded-full",
-              on ? "bg-foreground/85 shadow-[inset_0_-1px_1px_rgba(0,0,0,0.4)]" : "bg-transparent",
+          <span key={i} className="flex items-center justify-center">
+            {on && (
+              <span
+                className="rounded-full"
+                style={{
+                  // Titik angka 1 sedikit lebih besar dari titik lainnya.
+                  width: n === 1 ? "88%" : "70%",
+                  height: n === 1 ? "88%" : "70%",
+                  background: colorFor(row),
+                  boxShadow:
+                    "inset 0 -1.5px 2px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.25)",
+                }}
+              />
             )}
-          />
+          </span>
         );
       })}
     </div>
@@ -76,7 +92,6 @@ export function DominoTile({
   selected?: boolean;
   faceDown?: boolean;
 }) {
-  const [top, bottom] = orientation === "horizontal" ? [tile.a, tile.b] : [tile.a, tile.b];
   const horizontal = orientation === "horizontal";
   return (
     <button
@@ -84,10 +99,10 @@ export function DominoTile({
       onClick={onClick}
       disabled={disabled || !onClick}
       className={cn(
-        "group relative select-none rounded-lg border bg-gradient-to-b from-stone-100 to-stone-300",
+        "group relative select-none rounded-lg border bg-gradient-to-b from-stone-50 via-stone-100 to-stone-300",
         "border-black/25 shadow-[0_2px_6px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.7)]",
         "transition-all duration-150",
-        horizontal ? "flex h-9 w-[4.6rem] items-stretch" : "flex h-[4.6rem] w-9 flex-col items-stretch",
+        horizontal ? "flex h-10 w-20 items-stretch" : "flex h-20 w-10 flex-col items-stretch",
         onClick && !disabled && "hover:-translate-y-1 hover:shadow-[0_8px_18px_rgba(0,0,0,0.45)]",
         playable && !disabled && "ring-2 ring-primary/70 ring-offset-1 ring-offset-transparent",
         selected && "-translate-y-2 ring-2 ring-gold",
@@ -103,10 +118,10 @@ export function DominoTile({
       ) : (
         <>
           <div className={cn("flex-1", horizontal ? "border-r-2 border-black/25" : "border-b-2 border-black/25")}>
-            <Pips n={top} />
+            <Pips n={tile.a} />
           </div>
           <div className="flex-1">
-            <Pips n={bottom} />
+            <Pips n={tile.b} />
           </div>
         </>
       )}

@@ -16,6 +16,9 @@ import { teamOf, TARGET_SCORE, balakForRound } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
 import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
+import { cn } from "@/lib/utils";
+
+type SeatPosition = "top" | "left" | "right";
 
 function Seat({
   name,
@@ -29,41 +32,55 @@ function Seat({
   isBot: boolean;
   tileCount: number;
   active: boolean;
-  position: "top" | "left" | "right";
+  position: SeatPosition;
   team: 0 | 1;
 }) {
+  const vertical = position !== "top";
   return (
     <div
-      className={`flex flex-col items-center gap-1.5 rounded-xl border px-3 py-2 backdrop-blur-sm transition-all ${
+      className={cn(
+        "flex rounded-2xl border backdrop-blur-sm transition-all duration-200",
+        vertical ? "flex-row items-center gap-3 px-3 py-3" : "flex-col items-center gap-2 px-4 py-3",
         active
-          ? "border-gold/60 bg-gold/10 shadow-[0_0_18px_rgba(214,175,55,0.25)]"
-          : "border-white/10 bg-black/20"
-      }`}
+          ? "border-gold/60 bg-gold/10 shadow-[0_0_22px_rgba(214,175,55,0.3)]"
+          : "border-white/10 bg-black/25",
+      )}
     >
-      <div className="flex items-center gap-2">
+      <div className={cn("flex items-center gap-2.5", vertical && "flex-col text-center")}>
         <span
-          className={`flex size-7 items-center justify-center rounded-full text-[10px] font-bold ${
-            team === 0 ? "bg-emerald-500/25 text-emerald-200" : "bg-rose-500/25 text-rose-200"
-          }`}
+          className={cn(
+            "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1",
+            team === 0
+              ? "bg-emerald-500/25 text-emerald-200 ring-emerald-300/40"
+              : "bg-rose-500/25 text-rose-200 ring-rose-300/40",
+          )}
         >
           {isBot ? "B" : "A"}
         </span>
-        <div className="text-left">
+        <div className={vertical ? "space-y-0.5" : "text-left"}>
           <div className="text-xs font-semibold text-white/90">{name}</div>
           <div className="text-[10px] text-white/50">{tileCount} batu</div>
         </div>
       </div>
-      <div className="flex gap-0.5">
+      <div className={cn("flex", vertical ? "flex-col gap-1" : "flex-row gap-1")}>
         {Array.from({ length: tileCount }).map((_, i) => (
           <DominoTile
             key={i}
             tile={{ a: 0, b: 0 }}
             faceDown
-            orientation={position === "top" ? "horizontal" : "vertical"}
-            className={position === "top" ? "h-4 w-7" : "h-7 w-4"}
+            orientation={vertical ? "vertical" : "horizontal"}
+            className={vertical ? "h-8 w-5" : "h-5 w-8"}
           />
         ))}
       </div>
+    </div>
+  );
+}
+
+function CornerGem() {
+  return (
+    <div className="flex items-center justify-center">
+      <span className="size-2 rotate-45 rounded-[2px] bg-gold/40 shadow-[0_0_8px_rgba(214,175,55,0.4)]" />
     </div>
   );
 }
@@ -116,105 +133,124 @@ export default function Meja() {
         </div>
       </header>
 
-      {/* Meja hijau */}
-      <main className="flex flex-1 flex-col items-center justify-between gap-4 px-4 py-6">
-        {/* Lawan atas */}
-        <Seat {...seatProps(state, 2)} position="top" team={2 % 2 as 0 | 1} />
+      {/* Meja persegi: 4 sisi, 4 pemain */}
+      <main className="flex flex-1 items-center justify-center px-4 py-6">
+        <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-3">
+          {/* Baris atas: sudut — partner — sudut */}
+          <CornerGem />
+          <div className="flex justify-center">
+            <Seat {...seatProps(state, 2)} position="top" team={teamOf(2)} />
+          </div>
+          <CornerGem />
 
-        {/* Papan tengah */}
-        <div className="relative w-full max-w-4xl">
-          <div
-            className="relative overflow-hidden rounded-3xl border border-emerald-950/60 p-1 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.7)]"
-            style={{
-              background:
-                "radial-gradient(120% 140% at 50% 30%, var(--felt) 0%, var(--felt-deep) 78%)",
-            }}
-          >
-            <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_24px_rgba(0,0,0,0.45)]" />
-            <div className="relative min-h-[150px] py-3">
-              <BoardView board={state.board} highlightEnds={isPlayerTurn} />
-            </div>
-            {/* Ujung meja */}
-            <div className="relative flex items-center justify-between px-4 pb-2 text-[10px] uppercase tracking-wider text-white/60">
-              <span>
-                Ujung kiri: <b className="text-white/90">{state.board.left[0]?.a ?? "–"}</b>
-              </span>
-              <span>
-                Ujung kanan: <b className="text-white/90">{state.board.right[state.board.right.length - 1]?.b ?? "–"}</b>
-              </span>
-            </div>
+          {/* Baris tengah: lawan kiri — papan — lawan kanan */}
+          <div className="flex items-center justify-start">
+            <Seat {...seatProps(state, 3)} position="left" team={teamOf(3)} />
           </div>
 
-          {/* Timer & status giliran */}
-          <div className="mt-3 flex items-center justify-center gap-3">
-            {state.phase === "playing" && (
+          <div className="flex flex-col items-center justify-center gap-3">
+            {/* Papan hijau dengan bingkai kayu + lis emas */}
+            <div
+              className="relative w-full rounded-[2rem] p-2"
+              style={{
+                background: "linear-gradient(160deg, #3a2a18 0%, #241a0f 55%, #3a2a18 100%)",
+                boxShadow:
+                  "0 0 0 1px rgba(214,175,55,0.35), 0 30px 70px -22px rgba(0,0,0,0.75), 0 10px 24px -12px rgba(0,0,0,0.6)",
+              }}
+            >
               <div
-                className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${
-                  secondsLeft <= 10
-                    ? "border-destructive/50 bg-destructive/10 text-destructive"
-                    : "border-border bg-card text-muted-foreground"
-                }`}
+                className="relative overflow-hidden rounded-[1.6rem] border border-black/40"
+                style={{
+                  background:
+                    "radial-gradient(120% 140% at 50% 30%, var(--felt) 0%, var(--felt-deep) 78%)",
+                  boxShadow:
+                    "inset 0 2px 28px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(214,175,55,0.25)",
+                }}
               >
-                <Timer className="size-3.5" />
-                {isPlayerTurn ? (
-                  <span>
-                    Giliran Anda — {secondsLeft}s
+                {/* watermark tengah meja */}
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span className="select-none text-4xl font-black uppercase tracking-[0.35em] text-white/[0.045]">
+                    Gaple
                   </span>
-                ) : (
-                  <span>{state.players[state.turn].name} berpikir…</span>
-                )}
+                </div>
+                <div className="relative px-2 py-4">
+                  <BoardView board={state.board} highlightEnds={isPlayerTurn} />
+                </div>
               </div>
-            )}
-            {isPlayerTurn && (
-              <Button size="sm" variant="secondary" disabled={!game.canPass} onClick={pass}>
-                Lewat (Pass)
-              </Button>
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* Lawan kiri & kanan */}
-        <div className="flex w-full max-w-4xl items-start justify-between">
-          <Seat {...seatProps(state, 3)} position="left" team={3 % 2 as 0 | 1} />
-          <Seat {...seatProps(state, 1)} position="right" team={1 as 0 | 1} />
-        </div>
-
-        {/* Tangan pemain */}
-        <section className="w-full max-w-4xl">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
-            <p className="text-xs text-muted-foreground">
-              Partner: {partner.name} · Skor tim Anda: {state.scores[0]}
-            </p>
+            {/* Timer & status giliran */}
+            <div className="flex items-center justify-center gap-3">
+              {state.phase === "playing" && (
+                <div
+                  className={cn(
+                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs",
+                    secondsLeft <= 10
+                      ? "border-destructive/50 bg-destructive/10 text-destructive"
+                      : "border-border bg-card text-muted-foreground",
+                  )}
+                >
+                  <Timer className="size-3.5" />
+                  {isPlayerTurn ? (
+                    <span>Giliran Anda — {secondsLeft}s</span>
+                  ) : (
+                    <span>{state.players[state.turn].name} berpikir…</span>
+                  )}
+                </div>
+              )}
+              {isPlayerTurn && (
+                <Button size="sm" variant="secondary" disabled={!game.canPass} onClick={pass}>
+                  Lewat (Pass)
+                </Button>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card/80 p-4 shadow-soft backdrop-blur">
-            {me.hand.map((t, i) => {
-              const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
-              return (
-                <DominoTile
-                  key={`${t.a}-${t.b}-${i}`}
-                  tile={t}
-                  orientation="horizontal"
-                  playable={playable}
-                  disabled={!isPlayerTurn}
-                  onClick={
-                    isPlayerTurn && playable
-                      ? () => {
-                          const sides = myMoves.filter((m) => m.tile.a === t.a && m.tile.b === t.b);
-                          if (sides.length === 1) play(t, sides[0].side);
-                          else {
-                            // sisi ditentukan otomatis: kiri dulu bila cocok
-                            const left = sides.find((m) => m.side === "left");
-                            play(t, left ? "left" : sides[0].side);
+
+          <div className="flex items-center justify-end">
+            <Seat {...seatProps(state, 1)} position="right" team={teamOf(1)} />
+          </div>
+
+          {/* Baris bawah: sudut — tangan pemain — sudut */}
+          <CornerGem />
+          <section>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">
+                Batu Anda ({me.hand.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Partner: {partner.name} · Skor tim Anda: {state.scores[0]}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card/80 p-4 shadow-soft backdrop-blur">
+              {me.hand.map((t, i) => {
+                const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
+                return (
+                  <DominoTile
+                    key={`${t.a}-${t.b}-${i}`}
+                    tile={t}
+                    orientation="horizontal"
+                    playable={playable}
+                    disabled={!isPlayerTurn}
+                    onClick={
+                      isPlayerTurn && playable
+                        ? () => {
+                            const sides = myMoves.filter((m) => m.tile.a === t.a && m.tile.b === t.b);
+                            if (sides.length === 1) play(t, sides[0].side);
+                            else {
+                              // sisi ditentukan otomatis: kiri dulu bila cocok
+                              const left = sides.find((m) => m.side === "left");
+                              play(t, left ? "left" : sides[0].side);
+                            }
                           }
-                        }
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </div>
-        </section>
+                        : undefined
+                    }
+                  />
+                );
+              })}
+            </div>
+          </section>
+          <CornerGem />
+        </div>
       </main>
 
       {/* Log permainan */}
