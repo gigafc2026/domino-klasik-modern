@@ -113,15 +113,42 @@ function layoutSnake(board: BoardState): { places: Place[]; chain: Tile[] } {
   return { places, chain };
 }
 
-export function BoardView({ board, highlightEnds }: { board: BoardState; highlightEnds?: boolean }) {
+/** Hitung kotak kontainer: simetris di sekitar balak pembuka (balak = tepat di tengah meja). */
+export function layoutBoard(board: BoardState): {
+  places: Place[];
+  chain: Tile[];
+  boxW: number;
+  boxH: number;
+} {
   const { places, chain } = layoutSnake(board);
+  if (chain.length === 0) return { places, chain, boxW: 10 * U, boxH: 7 * U };
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const p of places) {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x + p.w);
+    minY = Math.min(minY, p.y);
+    maxY = Math.max(maxY, p.y + p.h);
+  }
+  const reachX = Math.max(-minX, maxX);
+  // Garis tengah visual rantai ada di dunia y = U/2 (sumbu batu mendatar); konten
+  // simetris terhadap sumbu itu → balak (pusat di U/2) jatuh tepat di tengah kotak.
+  const reachY = Math.max(U / 2 - minY, maxY - U / 2);
+  // Origin dunia (0,0) = pusat horizontal balak pembuka; margin minimal U/2 keliling.
+  const boxW = Math.max(2 * reachX + U, 10 * U);
+  const boxH = Math.max(2 * reachY + U, 7 * U);
+  return { places, chain, boxW, boxH };
+}
+
+export function BoardView({ board, highlightEnds }: { board: BoardState; highlightEnds?: boolean }) {
+  const { places, chain, boxW, boxH } = layoutBoard(board);
   const total = chain.length;
 
   const openLeft = board.left[0]?.a ?? board.right[0]?.a;
   const openRight = board.right[board.right.length - 1]?.b ?? board.left[board.left.length - 1]?.b;
 
-  // Kotak dunia → kontainer simetris di sekitar balak pembuka (balak = tepat tengah).
-  const BOX_H = 7 * U; // simetris: dari -3,5U sampai +3,5U, balak tepat di tengah vertikal
   if (total === 0) {
     return (
       <div className="flex h-[220px] w-full items-center justify-center rounded-xl border border-dashed border-white/25 text-sm text-white/60">
@@ -130,21 +157,13 @@ export function BoardView({ board, highlightEnds }: { board: BoardState; highlig
     );
   }
 
-  let minX = Infinity;
-  let maxX = -Infinity;
-  for (const p of places) {
-    minX = Math.min(minX, p.x);
-    maxX = Math.max(maxX, p.x + p.w);
-  }
-  const reach = Math.max(-minX, maxX);
-  const boxW = Math.max(2 * reach, 10 * U); // minimal lebar agar simetris & estetis
-  const ox = boxW / 2; // origin dunia (0,0) = pusat kontainer = balak pembuka
-  const oy = (7 * U) / 2;
+  const ox = boxW / 2; // origin dunia (0,0) = pusat horizontal balak pembuka
+  const oy = boxH / 2 - U / 2; // pusat vertikal kotak = sumbu rantai (dunia y = U/2)
 
   return (
     <div className="flex w-full flex-col items-center">
       <div className="w-full overflow-x-auto overflow-y-hidden pb-1">
-        <div className="relative mx-auto" style={{ width: boxW, height: BOX_H }}>
+        <div className="relative mx-auto" style={{ width: boxW, height: boxH }}>
           {chain.map((t, i) => {
             const p = places[i];
             const isEnd = i === 0 || i === total - 1;
