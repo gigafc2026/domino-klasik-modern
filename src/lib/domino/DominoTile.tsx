@@ -61,11 +61,11 @@ function Pips({ n }: { n: number }) {
             <span
               className="rounded-full"
               style={{
-                width: one ? "98%" : "88%",
-                height: one ? "98%" : "88%",
-                background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 34%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
+                width: one ? "98%" : "90%",
+                height: one ? "98%" : "90%",
+                background: `radial-gradient(circle at 34% 30%, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 26%), radial-gradient(circle at 50% 60%, ${c.light} 0%, ${c.base} 58%, ${c.dark} 100%)`,
                 boxShadow:
-                  `inset 0 1.5px 2.5px rgba(0,0,0,0.55), inset 0 -1px 1px rgba(255,255,255,0.22), 0 0 0 1px rgba(0,0,0,0.28), 0 1px 1.5px rgba(255,255,255,0.32)`,
+                  `inset 0 1.5px 2px rgba(0,0,0,0.6), inset 0 -1px 1px rgba(255,255,255,0.25), 0 0 0 1.25px rgba(0,0,0,0.42), 0 1px 1px rgba(255,255,255,0.4)`,
               }}
             />
           </span>
@@ -104,8 +104,8 @@ export function DominoTile({
       onPointerDown={onPointerDown}
       disabled={disabled || !onClick}
       className={cn(
-        "group relative select-none rounded-[7px] border border-stone-500/50",
-        "bg-gradient-to-br from-[#fbf7ec] via-[#f3ecda] to-[#e3d7bc]",
+        "group relative select-none rounded-[7px] border border-stone-600/55",
+        "bg-gradient-to-br from-[#fffdf7] via-[#f9f3e5] to-[#efe7d4]",
         "shadow-[0_3px_7px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.8),inset_0_-2px_4px_rgba(0,0,0,0.1)]",
         "transition-all duration-150",
         horizontal ? "flex h-10 w-20 items-stretch" : "flex h-20 w-10 flex-col items-stretch",
@@ -129,7 +129,7 @@ export function DominoTile({
         </div>
       ) : (
         <>
-          <div className={cn("flex-1", horizontal ? "border-r border-black/10" : "border-b border-black/10")}>
+          <div className={cn("flex-1", horizontal ? "border-r border-black/20" : "border-b border-black/20")}>
             <Pips n={tile.a} />
           </div>
           <div className="flex-1">
@@ -138,11 +138,11 @@ export function DominoTile({
           {/* garis pembatas + kilau permukaan */}
           <div className="pointer-events-none absolute inset-0">
             {horizontal ? (
-              <div className="absolute inset-y-[8%] left-1/2 w-[2px] -translate-x-1/2 rounded bg-black/15" />
+              <div className="absolute inset-y-[8%] left-1/2 w-[2px] -translate-x-1/2 rounded bg-black/25" />
             ) : (
-              <div className="absolute inset-x-[8%] top-1/2 h-[2px] -translate-y-1/2 rounded bg-black/15" />
+              <div className="absolute inset-x-[8%] top-1/2 h-[2px] -translate-y-1/2 rounded bg-black/25" />
             )}
-            <div className="absolute inset-0 rounded-[7px] bg-gradient-to-b from-white/30 via-transparent to-black/8" />
+            <div className="absolute inset-0 rounded-[7px] bg-gradient-to-b from-white/16 via-white/4 to-transparent" />
           </div>
         </>
       )}
