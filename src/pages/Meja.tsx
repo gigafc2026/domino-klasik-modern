@@ -107,7 +107,7 @@ export default function Meja() {
           <div>
             <div className="text-sm font-semibold">Meja Domino Klasik</div>
             <div className="text-xs text-muted-foreground">
-              Ronde {state.round} · Balak {balakForRound(Math.max(0, state.round - 1))} · Target {TARGET_SCORE} poin
+              Ronde {state.round} · {balakLabel(balakForRound(Math.max(0, state.round - 1)))} · Target {TARGET_SCORE} poin
             </div>
           </div>
         </div>
@@ -358,6 +358,10 @@ export default function Meja() {
       </Dialog>
     </div>
   );
+}
+
+function balakLabel(n: number) {
+  return n === 0 ? "Balak Kosong" : `Balak ${n}`;
 }
 
 function seatProps(state: ReturnType<typeof useDominoGame>["state"], idx: 1 | 2 | 3) {

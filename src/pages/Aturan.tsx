@@ -26,16 +26,15 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Setelah Balak 6, kembali ke Balak Kosong bila set belum berakhir.",
       "Aturan reset dari awal setiap set baru.",
     ],
-  },
-  {
-    title: "Prosedur Permainan",
-    items: [
-      "Batu pertama diletakkan lurus menghadap partner.",
-      "Giliran berjalan ke kanan (berlawanan arah jarum jam).",
-      "Batu diletakkan di ujung yang sesuai seri batu.",
-      "Pemain dengan 5–6 balak berhak minta shuffle ulang (otomatis di sini); melanjutkan berarti ronde sah.",
-    ],
-  },
+  },    {
+      title: "Prosedur Permainan",
+      items: [
+        "Batu pertama diletakkan lurus menghadap partner.",
+        "Permainan dilanjutkan bergiliran ke kanan (berlawanan arah jarum jam).",
+        "Batu diletakkan di salah satu ujung yang sesuai seri batu yang ada.",
+        "Pemain dengan 5–6 balak berhak minta shuffle ulang (otomatis di sini); melanjutkan berarti ronde sah.",
+      ],
+    },
   {
     title: "Akhir Ronde & Pemenang",
     items: [
@@ -56,16 +55,15 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Beradu kalah: 2× seluruh titik sisa untuk tim lawan.",
       "Tujuh balak / satu seri lengkap: langsung menang set dengan skor 101 (Apollo tidak berlaku).",
     ],
-  },
-  {
-    title: "Set & Penalti",
-    items: [
-      "Tim yang lebih dulu mencapai 101 poin memenangkan 1 set.",
-      "Apollo: menang 101–0 memenangkan 2 set sekaligus (tidak berlaku di ronde pertama).",
-      "Maksimal tujuh ronde per pertandingan; seri di ronde ke-7 dipecah dengan ronde tambahan.",
-      "Batas waktu 30 detik per giliran — kena penalti +11 poin untuk lawan.",
-    ],
-  },
+  },    {
+      title: "Set & Penalti",
+      items: [
+        "Tim yang lebih dulu mencapai 101 poin memenangkan 1 set.",
+        "Apollo: menang 101–0 memenangkan 2 set sekaligus (tidak berlaku di ronde pertama).",
+        "Set tidak dibatasi jumlah ronde — setelah Balak 6, kembali ke Balak Kosong hingga 101 tercapai.",
+        "Batas waktu 30 detik per giliran — kena penalti +11 poin untuk lawan.",
+      ],
+    },
 ];
 
 export default function Aturan() {

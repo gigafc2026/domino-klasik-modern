@@ -120,11 +120,14 @@ export function startRound(state: GameState): GameState {
     if (counts.some((c) => c >= 5)) continue; // 5–6 balak → shuffle diulang otomatis
     s.players = s.players.map((p, i) => ({ ...p, hand: hands[i] }));
     const starter = startingPlayerIdx(hands, round - 1);
+    const balakN = balakForRound(round - 1);
     s.turn = starter;
     s.turnStartedAt = Date.now();
     pushLog(
       s,
-      `Ronde ${round} dimulai — ${s.players[starter].name} memegang balak ${balakForRound(round - 1)} dan turun lebih dulu.`,
+      `Ronde ${round} dimulai — ${s.players[starter].name} memegang ${
+        balakN === 0 ? "balak kosong (0-0)" : `balak ${balakN} (${balakN}-${balakN})`
+      } dan turun lebih dulu.`,
       "info",
     );
     return s;
@@ -284,45 +287,8 @@ function endRound(s: GameState, res: RoundResult, apolloEligible: boolean): Game
   s.roundResult = res;
   s.phase = "roundEnd";
   finalizeSet(s, apolloEligible && s.round > 1);
-  // Kategori single: maksimal tujuh ronde — poin tertinggi menang bila 101 belum tercapai.
-  const stillPlaying = (s.phase as string) === "playing";
-  if (stillPlaying && s.round >= 7) {
-    const [a, b] = s.scores;
-    if (a !== b || s.round > 7) {
-      let winnerTeam: 0 | 1;
-      let detail: string;
-      if (a !== b) {
-        winnerTeam = a > b ? 0 : 1;
-        detail = `Tujuh ronde berakhir — menang dengan poin tertinggi ${Math.max(a, b)}`;
-      } else {
-        // Tiebreaker: sisa titik batu tersedikit, lalu jumlah batu tersedikit, lalu seri terkecil.
-        const pips = [
-          handPips(s.players[0].hand) + handPips(s.players[2].hand),
-          handPips(s.players[1].hand) + handPips(s.players[3].hand),
-        ];
-        const counts = [s.players[0].hand.length + s.players[2].hand.length, s.players[1].hand.length + s.players[3].hand.length];
-        const minSuit = [
-          Math.min(...[...s.players[0].hand, ...s.players[2].hand].map((t) => Math.min(t.a, t.b)), 7),
-          Math.min(...[...s.players[1].hand, ...s.players[3].hand].map((t) => Math.min(t.a, t.b)), 7),
-        ];
-        if (pips[0] !== pips[1]) {
-          winnerTeam = pips[0] < pips[1] ? 0 : 1;
-          detail = "Masih seri — diputus sisa titik batu tersedikit";
-        } else if (counts[0] !== counts[1]) {
-          winnerTeam = counts[0] < counts[1] ? 0 : 1;
-          detail = "Masih seri — diputus jumlah batu tersedikit";
-        } else {
-          winnerTeam = minSuit[0] <= minSuit[1] ? 0 : 1;
-          detail = "Masih seri — diputus jenis seri batu terkecil";
-        }
-      }
-      s.phase = "setEnd";
-      s.setResult = { apollo: false, winnerTeam, detail };
-      s.setsWon = [...s.setsWon] as [number, number];
-      s.setsWon[winnerTeam] += 1;
-      pushLog(s, detail, "end");
-    }
-  }
+  // Set tidak dibatasi jumlah ronde: setelah Balak 6, ronde berikutnya kembali
+  // memakai Balak Kosong (siklus berulang) hingga salah satu tim mencapai 101.
   return s;
 }
 
@@ -345,6 +311,7 @@ function finalizeSet(s: GameState, apolloEligible: boolean) {
 /** Lanjut ke ronde berikutnya; bila set sudah berakhir, mulai set baru (reset aturan ronde). */
 export function continueGame(state: GameState): GameState {
   if (state.phase === "setEnd") {
+    // Set baru: ronde kembali dari 1 (pembuka Balak Kosong) — reset aturan ronde.
     const fresh = createGame(state.players[0].name);
     return { ...fresh, setsWon: state.setsWon };
   }
