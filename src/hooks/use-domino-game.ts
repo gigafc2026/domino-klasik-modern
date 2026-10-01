@@ -13,6 +13,7 @@ import {
 import { Tile } from "@/lib/domino/engine";
 import {
   initAudio,
+  playCrowdRoar,
   playRoundEnd,
   playTilePlace,
   playTurnChime,
@@ -51,7 +52,10 @@ export function useDominoGame(playerName: string) {
       }
       if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
     }
-    if (state.phase === "roundEnd" && prev.phase === "playing") playRoundEnd();
+    if (state.phase === "roundEnd" && prev.phase === "playing") {
+      if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();
+      else playRoundEnd();
+    }
     if (state.phase === "setEnd" && prev.phase !== "setEnd") playVictory();
   }, [state]);
 

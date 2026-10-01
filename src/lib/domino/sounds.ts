@@ -95,6 +95,43 @@ export function playRoundEnd() {
   seq.forEach((f, i) => tone(c, { freq: f, at: i * 0.14, dur: 0.22, type: "triangle", gain: 0.14 }));
 }
 
+/** Sorak massa "ORRAADOOOO" — untuk habis dua ujung cocok (poin 2×). */
+export function playCrowdRoar() {
+  const c = ac();
+  if (!c) return;
+  // Gelombang sorak massa: noise dengan envelope naik-turun halus.
+  const swell = (at: number, dur: number, freq: number, gain: number) => {
+    const t0 = c.currentTime + at;
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((Math.PI * i) / len);
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = 0.8;
+    const g = c.createGain();
+    g.gain.setValueAtTime(gain, t0);
+    src.connect(f);
+    f.connect(g);
+    g.connect(c.destination);
+    src.start(t0);
+    src.stop(t0 + dur);
+  };
+  swell(0, 1.9, 850, 0.5); // sorak tengah
+  swell(0.05, 1.9, 300, 0.35); // gemuruh bawah
+  // Teriakan "OR-RAA-DOOO" (suara seperti komplotan penonton)
+  tone(c, { freq: 196, at: 0, dur: 0.16, type: "sawtooth", gain: 0.12 }); // "or"
+  tone(c, { freq: 294, at: 0.14, dur: 0.4, type: "sawtooth", gain: 0.16, slideTo: 349 }); // "RAA"
+  tone(c, { freq: 330, at: 0.52, dur: 0.9, type: "sawtooth", gain: 0.14, slideTo: 262 }); // "dooo"
+  tone(c, { freq: 659.25, at: 0.52, dur: 0.9, type: "sine", gain: 0.05 }); // harmonis di atas
+}
+
 /** Fanfare meriah saat set/permainan selesai. */
 export function playVictory() {
   const c = ac();
