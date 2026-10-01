@@ -13,6 +13,23 @@ import { api } from "../_generated/api";
  * (provider `Password` bawaan hanya memanggil `profile` secara sinkron).
  * Password di-hash dengan Scrypt (lucia) — sama dengan provider bawaan.
  */
+/**
+ * `retrieveAccount` melempar Error("InvalidAccountId") bila akun belum ada
+ * (bukan mengembalikan null), jadi harus ditangkap di sini.
+ */
+async function findAccount(ctx: any, email: string) {
+  try {
+    return await retrieveAccount(ctx, {
+      provider: "password",
+      account: { id: email },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.includes("InvalidAccountId")) return null;
+    throw err;
+  }
+}
+
 export const password = ConvexCredentials({
   id: "password",
   authorize: async (credentials, ctx) => {
@@ -40,7 +57,7 @@ export const password = ConvexCredentials({
 
       const [taken, existing] = await Promise.all([
         ctx.runQuery(api.users.usernameExists, { username }),
-        retrieveAccount(ctx, { provider: "password", account: { id: email } }),
+        findAccount(ctx, email),
       ]);
       if (taken) {
         throw new Error("Username sudah dipakai. Pilih username lain.");
@@ -60,12 +77,28 @@ export const password = ConvexCredentials({
     }
 
     if (flow === "signIn") {
-      const retrieved = await retrieveAccount(ctx, {
-        provider: "password",
-        account: { id: email, secret },
-      });
-      if (retrieved === null) throw new Error("Invalid credentials");
-      return { userId: retrieved.user._id };
+      try {
+        const retrieved = await retrieveAccount(ctx, {
+          provider: "password",
+          account: { id: email, secret },
+        });
+        if (retrieved === null) throw new Error("Invalid credentials");
+        return { userId: retrieved.user._id };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // Email tidak terdaftar / password salah / rate limit → pesan seragam.
+        if (
+          message.includes("InvalidAccountId") ||
+          message.includes("InvalidSecret") ||
+          message.includes("TooManyFailedAttempts")
+        ) {
+          if (message.includes("TooManyFailedAttempts")) {
+            throw new Error("Terlalu banyak percobaan. Coba lagi nanti.");
+          }
+          throw new Error("Invalid credentials");
+        }
+        throw err;
+      }
     }
 
     throw new Error("Alur tidak didukung.");
