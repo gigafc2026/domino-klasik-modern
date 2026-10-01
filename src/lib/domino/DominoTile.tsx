@@ -48,7 +48,7 @@ function Pips({ n }: { n: number }) {
     ],
   };
   return (
-    <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-[7%] p-[15%]">
+    <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-[5%] p-[12%]">
       {Array.from({ length: 9 }).map((_, i) => {
         const row = Math.floor(i / 3);
         const col = i % 3;
@@ -61,8 +61,8 @@ function Pips({ n }: { n: number }) {
             <span
               className="rounded-full"
               style={{
-                width: one ? "88%" : "68%",
-                height: one ? "88%" : "68%",
+                width: one ? "96%" : "86%",
+                height: one ? "96%" : "86%",
                 background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 32%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
                 boxShadow:
                   "inset 0 1.5px 2.5px rgba(0,0,0,0.55), inset 0 -1px 1px rgba(255,255,255,0.14), 0 1px 1px rgba(255,255,255,0.22)",
@@ -135,19 +135,13 @@ export function DominoTile({
           <div className="flex-1">
             <Pips n={tile.b} />
           </div>
-          {/* garis pembatas + pin kuningan + kilau permukaan */}
+          {/* garis pembatas + kilau permukaan */}
           <div className="pointer-events-none absolute inset-0">
             {horizontal ? (
-              <div className="absolute inset-y-[6%] left-1/2 w-[2px] -translate-x-1/2 rounded bg-black/20" />
+              <div className="absolute inset-y-[8%] left-1/2 w-[2px] -translate-x-1/2 rounded bg-black/20" />
             ) : (
-              <div className="absolute inset-x-[6%] top-1/2 h-[2px] -translate-y-1/2 rounded bg-black/20" />
+              <div className="absolute inset-x-[8%] top-1/2 h-[2px] -translate-y-1/2 rounded bg-black/20" />
             )}
-            <span
-              className="absolute left-1/2 top-1/2 size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_2px_rgba(0,0,0,0.65)]"
-              style={{
-                background: "radial-gradient(circle at 35% 30%, #f7ecc8 0%, #c9a84c 60%, #8a6d2a 100%)",
-              }}
-            />
             <div className="absolute inset-0 rounded-[7px] bg-gradient-to-b from-white/35 via-transparent to-black/10" />
           </div>
         </>
