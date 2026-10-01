@@ -12,13 +12,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useDominoGame } from "@/hooks/use-domino-game";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
-import { teamOf, TARGET_SCORE, balakForRound } from "@/lib/domino/engine";
+import { teamOf, TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
-import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronsLeft, ChevronsRight, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 type SeatPosition = "top" | "left" | "right";
+
+type SeatAccent = "red" | "blue";
 
 function Seat({
   name,
@@ -27,6 +30,7 @@ function Seat({
   active,
   position,
   team,
+  accent,
 }: {
   name: string;
   isBot: boolean;
@@ -34,18 +38,30 @@ function Seat({
   active: boolean;
   position: SeatPosition;
   team: 0 | 1;
+  accent: SeatAccent;
 }) {
   const vertical = position !== "top";
   return (
     <div
       className={cn(
-        "flex rounded-2xl border backdrop-blur-sm transition-all duration-200",
+        "relative flex rounded-2xl border backdrop-blur-sm transition-all duration-200",
         vertical ? "flex-row items-center gap-3 px-3 py-3" : "flex-col items-center gap-2 px-4 py-3",
         active
           ? "border-gold/60 bg-gold/10 shadow-[0_0_22px_rgba(214,175,55,0.3)]"
-          : "border-white/10 bg-black/25",
+          : accent === "red"
+            ? "border-rose-400/30 bg-rose-950/35 shadow-[0_0_14px_rgba(244,63,94,0.14)]"
+            : "border-sky-400/30 bg-sky-950/35 shadow-[0_0_14px_rgba(56,189,248,0.14)]",
       )}
     >
+      {/* permata sudut kursi: merah (kiri/kanan) atau biru (atas/bawah) */}
+      <span
+        className={cn(
+          "absolute -left-1.5 -top-1.5 size-2.5 rotate-45 rounded-[2px]",
+          accent === "red"
+            ? "bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.65)]"
+            : "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]",
+        )}
+      />
       <div className={cn("flex items-center gap-2.5", vertical && "flex-col text-center")}>
         <span
           className={cn(
@@ -96,6 +112,91 @@ export default function Meja() {
 
   const myTurnPlayable = new Set(myMoves.map((m) => `${m.tile.a}-${m.tile.b}`));
 
+  // ── Drag & drop batu ke ujung pilihan ────────────────────────────────
+  const [drag, setDrag] = useState<{ tile: Tile } | null>(null);
+  const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoverSide, setHoverSide] = useState<"left" | "right" | null>(null);
+  const dragSides = drag
+    ? myMoves.filter((m) => m.tile.a === drag.tile.a && m.tile.b === drag.tile.b).map((m) => m.side)
+    : [];
+  const openLeft = state.board.left[0]?.a ?? state.board.right[0]?.a;
+  const openRight =
+    state.board.right[state.board.right.length - 1]?.b ??
+    state.board.left[state.board.left.length - 1]?.b;
+
+  useEffect(() => {
+    if (!drag) return;
+    const onMove = (e: PointerEvent) => {
+      setGhostPos({ x: e.clientX, y: e.clientY });
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = el?.closest?.("[data-drop-side]");
+      setHoverSide(zone ? (zone.getAttribute("data-drop-side") as "left" | "right") : null);
+    };
+    const onUp = (e: PointerEvent) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = el?.closest?.("[data-drop-side]");
+      const side = zone ? (zone.getAttribute("data-drop-side") as "left" | "right") : null;
+      if (
+        side &&
+        myMoves.some((m) => m.tile.a === drag.tile.a && m.tile.b === drag.tile.b && m.side === side)
+      ) {
+        play(drag.tile, side);
+      }
+      setDrag(null);
+      setGhostPos(null);
+      setHoverSide(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [drag, myMoves, play]);
+
+  const startDrag = (t: Tile) => (e: ReactPointerEvent) => {
+    if (!isPlayerTurn || !myTurnPlayable.has(`${t.a}-${t.b}`)) return;
+    e.preventDefault();
+    setDrag({ tile: t });
+    setGhostPos({ x: e.clientX, y: e.clientY });
+  };
+
+  function DropZone({ side }: { side: "left" | "right" }) {
+    const value = side === "left" ? openLeft : openRight;
+    const legalHere = drag ? dragSides.includes(side) : isPlayerTurn && myMoves.length > 0;
+    const hot = !!drag && hoverSide === side && legalHere;
+    const dimmed = !!drag && !legalHere;
+    return (
+      <div
+        data-drop-side={side}
+        className={cn(
+          "absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-2xl border-2 border-dashed px-2.5 py-3 transition-all duration-150",
+          side === "left" ? "left-1.5" : "right-1.5",
+          hot
+            ? "scale-110 border-gold bg-gold/25 shadow-[0_0_22px_rgba(214,175,55,0.55)]"
+            : drag && legalHere
+              ? "border-gold/70 bg-gold/10"
+              : dimmed
+                ? "border-white/10 bg-black/30 opacity-30"
+                : legalHere
+                  ? "border-white/30 bg-black/30"
+                  : "border-white/10 bg-black/20 opacity-40",
+        )}
+      >
+        {side === "left" ? (
+          <ChevronsLeft className={cn("size-4", hot ? "text-gold" : "text-white/50")} />
+        ) : (
+          <ChevronsRight className={cn("size-4", hot ? "text-gold" : "text-white/50")} />
+        )}
+        <span className={cn("text-[11px] font-bold", hot ? "text-gold" : "text-white/70")}>
+          {value ?? "–"}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col bg-background">
       {/* Header meja */}
@@ -139,13 +240,13 @@ export default function Meja() {
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem />
           <div className="flex justify-center">
-            <Seat {...seatProps(state, 2)} position="top" team={teamOf(2)} />
+            <Seat {...seatProps(state, 2)} position="top" team={teamOf(2)} accent="blue" />
           </div>
           <CornerGem />
 
           {/* Baris tengah: lawan kiri — papan — lawan kanan */}
           <div className="flex items-center justify-start">
-            <Seat {...seatProps(state, 3)} position="left" team={teamOf(3)} />
+            <Seat {...seatProps(state, 3)} position="left" team={teamOf(3)} accent="red" />
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3">
@@ -181,6 +282,9 @@ export default function Meja() {
                     "inset 0 3px 34px rgba(0,0,0,0.55), inset 0 0 90px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(214,175,55,0.28)",
                 }}
               >
+                {/* Zona drop ujung kiri & kanan (drag & drop) */}
+                <DropZone side="left" />
+                <DropZone side="right" />
                 {/* jahitan emas keliling beludru */}
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 {/* kilau cahaya dari atas */}
@@ -225,20 +329,22 @@ export default function Meja() {
           </div>
 
           <div className="flex items-center justify-end">
-            <Seat {...seatProps(state, 1)} position="right" team={teamOf(1)} />
+            <Seat {...seatProps(state, 1)} position="right" team={teamOf(1)} accent="red" />
           </div>
 
           {/* Baris bawah: sudut — tangan pemain — sudut */}
           <CornerGem />
           <section>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">
-                Batu Anda ({me.hand.length})
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Partner: {partner.name} · Skor tim Anda: {state.scores[0]}
-              </p>
-            </div>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-foreground">
+              Batu Anda ({me.hand.length})
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {isPlayerTurn
+                ? "Seret batu ke zona ujung kiri/kanan · batu berbingkai emas bisa di kedua sisi"
+                : `Partner: ${partner.name} · Skor tim Anda: ${state.scores[0]}`}
+            </p>
+          </div>
             <div
               className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
               style={{
@@ -249,8 +355,14 @@ export default function Meja() {
                   "0 0 0 1px rgba(214,175,55,0.35), 0 10px 26px -10px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -6px 14px rgba(0,0,0,0.45)",
               }}
             >
+              {/* aksen biru sisi bawah (kursi pemain) */}
+              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-sky-400/50 shadow-[0_0_10px_rgba(56,189,248,0.5)]" />
+              <span className="pointer-events-none absolute -left-1 -top-1 size-2.5 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]" />
+              <span className="pointer-events-none absolute -right-1 -top-1 size-2.5 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]" />
               {me.hand.map((t, i) => {
                 const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
+                const sides = myMoves.filter((m) => m.tile.a === t.a && m.tile.b === t.b);
+                const bothSides = sides.length > 1;
                 return (
                   <DominoTile
                     key={`${t.a}-${t.b}-${i}`}
@@ -258,17 +370,15 @@ export default function Meja() {
                     orientation="horizontal"
                     playable={playable}
                     disabled={!isPlayerTurn}
+                    onPointerDown={startDrag(t)}
+                    className={cn(
+                      "touch-none",
+                      drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
+                      bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
+                    )}
                     onClick={
-                      isPlayerTurn && playable
-                        ? () => {
-                            const sides = myMoves.filter((m) => m.tile.a === t.a && m.tile.b === t.b);
-                            if (sides.length === 1) play(t, sides[0].side);
-                            else {
-                              // sisi ditentukan otomatis: kiri dulu bila cocok
-                              const left = sides.find((m) => m.side === "left");
-                              play(t, left ? "left" : sides[0].side);
-                            }
-                          }
+                      isPlayerTurn && playable && !bothSides
+                        ? () => play(t, sides[0].side)
                         : undefined
                     }
                   />
@@ -303,6 +413,16 @@ export default function Meja() {
           </div>
         </ScrollArea>
       </aside>
+
+      {/* Batu bayangan yang mengikuti kursor saat drag */}
+      {drag && ghostPos && (
+        <div
+          className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rotate-3 scale-110 opacity-90 drop-shadow-[0_12px_20px_rgba(0,0,0,0.65)]"
+          style={{ left: ghostPos.x, top: ghostPos.y }}
+        >
+          <DominoTile tile={drag.tile} />
+        </div>
+      )}
 
       {/* Dialog akhir ronde */}
       <Dialog open={state.phase === "roundEnd" || state.phase === "setEnd"}>

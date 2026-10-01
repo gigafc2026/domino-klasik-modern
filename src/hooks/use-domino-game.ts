@@ -11,13 +11,49 @@ import {
   playTile,
 } from "@/lib/domino/game";
 import { Tile } from "@/lib/domino/engine";
+import {
+  initAudio,
+  playRoundEnd,
+  playTilePlace,
+  playTurnChime,
+  playVictory,
+} from "@/lib/domino/sounds";
 
 export function useDominoGame(playerName: string) {
   const [state, setState] = useState<GameState>(() => createGame(playerName));
   const [secondsLeft, setSecondsLeft] = useState(30);
   const botTimer = useRef<number | null>(null);
+  const audioPrev = useRef<{ turn: number; phase: string; count: number } | null>(null);
 
   const isPlayerTurn = state.turn === 0 && state.phase === "playing";
+
+  // Aktifkan audio pada interaksi pertama (kebijakan autoplay browser).
+  useEffect(() => {
+    const h = () => initAudio();
+    window.addEventListener("pointerdown", h, { once: true });
+    window.addEventListener("keydown", h, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", h);
+      window.removeEventListener("keydown", h);
+    };
+  }, []);
+
+  // Efek suara: batu diletakkan, pergantian giliran, ronde berakhir, set selesai.
+  useEffect(() => {
+    const count = state.board.left.length + state.board.right.length;
+    const prev = audioPrev.current;
+    audioPrev.current = { turn: state.turn, phase: state.phase, count };
+    if (!prev) return;
+    if (state.phase === "playing") {
+      if (count !== prev.count) {
+        playTilePlace();
+        return;
+      }
+      if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
+    }
+    if (state.phase === "roundEnd" && prev.phase === "playing") playRoundEnd();
+    if (state.phase === "setEnd" && prev.phase !== "setEnd") playVictory();
+  }, [state]);
 
   // Timer giliran 30 detik (aturan penalti).
   useEffect(() => {

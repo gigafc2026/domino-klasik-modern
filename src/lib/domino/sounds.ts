@@ -1,0 +1,112 @@
+// Efek suara sintesis (Web Audio API) — tanpa aset eksternal.
+
+let ctx: AudioContext | null = null;
+
+function ac(): AudioContext | null {
+  try {
+    if (!ctx) {
+      const AC =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") void ctx.resume();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+/** Panggil pada interaksi pengguna pertama agar audio boleh berbunyi. */
+export function initAudio() {
+  ac();
+}
+
+type ToneOpts = {
+  freq: number;
+  at?: number;
+  dur: number;
+  type?: OscillatorType;
+  gain?: number;
+  slideTo?: number;
+};
+
+function tone(c: AudioContext, opts: ToneOpts) {
+  const t0 = c.currentTime + (opts.at ?? 0);
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = opts.type ?? "sine";
+  o.frequency.setValueAtTime(opts.freq, t0);
+  if (opts.slideTo) o.frequency.exponentialRampToValueAtTime(opts.slideTo, t0 + opts.dur);
+  const v = opts.gain ?? 0.15;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.dur);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(t0);
+  o.stop(t0 + opts.dur + 0.05);
+}
+
+function noiseBurst(c: AudioContext, at: number, dur: number, freq: number, gain: number) {
+  const t0 = c.currentTime + at;
+  const len = Math.max(1, Math.floor(c.sampleRate * dur));
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const f = c.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = freq;
+  f.Q.value = 1.2;
+  const g = c.createGain();
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f);
+  f.connect(g);
+  g.connect(c.destination);
+  src.start(t0);
+  src.stop(t0 + dur + 0.02);
+}
+
+/** Suara batu diletakkan di meja: "tek" kayu. */
+export function playTilePlace() {
+  const c = ac();
+  if (!c) return;
+  noiseBurst(c, 0, 0.05, 1600, 0.5);
+  tone(c, { freq: 190, slideTo: 95, dur: 0.09, type: "triangle", gain: 0.25 });
+}
+
+/** Suara pergantian kesempatan bermain: "ting" lembut. */
+export function playTurnChime() {
+  const c = ac();
+  if (!c) return;
+  tone(c, { freq: 880, dur: 0.12, type: "sine", gain: 0.1 });
+  tone(c, { freq: 1318.5, at: 0.06, dur: 0.14, type: "sine", gain: 0.07 });
+}
+
+/** Suara ronde berakhir: nada turun tiga kali. */
+export function playRoundEnd() {
+  const c = ac();
+  if (!c) return;
+  const seq = [659.25, 554.37, 440];
+  seq.forEach((f, i) => tone(c, { freq: f, at: i * 0.14, dur: 0.22, type: "triangle", gain: 0.14 }));
+}
+
+/** Fanfare meriah saat set/permainan selesai. */
+export function playVictory() {
+  const c = ac();
+  if (!c) return;
+  const arp = [523.25, 659.25, 783.99, 1046.5];
+  arp.forEach((f, i) => {
+    tone(c, { freq: f, at: i * 0.11, dur: 0.18, type: "square", gain: 0.09 });
+    tone(c, { freq: f * 2, at: i * 0.11, dur: 0.14, type: "sine", gain: 0.05 });
+  });
+  // Akor final C mayor
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+    tone(c, { freq: f, at: 0.5, dur: 0.7, type: "triangle", gain: 0.08 - i * 0.01 }),
+  );
+  noiseBurst(c, 0.5, 0.35, 5200, 0.12); // kilau "confetti"
+}

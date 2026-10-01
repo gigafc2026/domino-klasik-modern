@@ -1,3 +1,4 @@
+import { type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { type Tile } from "./engine";
 
@@ -79,6 +80,7 @@ export function DominoTile({
   orientation = "horizontal",
   className,
   onClick,
+  onPointerDown,
   disabled,
   playable,
   selected,
@@ -88,6 +90,7 @@ export function DominoTile({
   orientation?: "horizontal" | "vertical";
   className?: string;
   onClick?: () => void;
+  onPointerDown?: (e: ReactPointerEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   playable?: boolean;
   selected?: boolean;
@@ -98,6 +101,7 @@ export function DominoTile({
     <button
       type="button"
       onClick={onClick}
+      onPointerDown={onPointerDown}
       disabled={disabled || !onClick}
       className={cn(
         "group relative select-none rounded-[7px] border border-stone-500/60",
