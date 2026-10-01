@@ -144,6 +144,7 @@ export const view = query({
       passStreak: st.passStreak,
       turnStartedAt: st.turnStartedAt,
       lastCloser: st.lastCloser,
+      timeoutsThisTurn: st.timeoutsThisTurn ?? 0,
     });
 
     return {

@@ -13,6 +13,8 @@ import {
   isBalak,
   placeTile,
   playableTiles,
+  PENALTY_POINTS,
+  TARGET_SCORE,
   RoundEndKind,
   RoundResult,
   sevenBalaks,
@@ -48,6 +50,12 @@ export type GameState = {
   passStreak: number;
   turnStartedAt: number;
   lastCloser: number | null; // pemain terakhir yang menurunkan batu
+  /**
+   * Jumlah timeout dalam giliran yang sama.
+   * 0 → timeout pertama: lawan +11, timer reset 30 detik, giliran TETAP.
+   * 1 → timeout kedua: lawan langsung menang dengan 101 poin.
+   */
+  timeoutsThisTurn: number;
 };
 
 export const POINTS_MADE_OPPONENT_PASS = 7;
@@ -72,6 +80,7 @@ export function createGame(playerName: string): GameState {
     passStreak: 0,
     turnStartedAt: Date.now(),
     lastCloser: null,
+    timeoutsThisTurn: 0,
   };
   return startRound(state);
 }
@@ -91,6 +100,7 @@ export function startRound(state: GameState): GameState {
     roundResult: null,
     phase: "playing",
     lastCloser: null,
+    timeoutsThisTurn: 0,
     players: state.players.map((p) => ({ ...p, hand: [] })),
   };
 
@@ -200,6 +210,7 @@ export function playTile(
     board,
     passStreak: 0,
     lastCloser: idx,
+    timeoutsThisTurn: 0,
   };
   pushLog(s, `${player.name} menurunkan ${tile.a}-${tile.b}.`, "info");
 
@@ -213,7 +224,13 @@ export function playTile(
     if (hasLegalMove(ns, ns.turn)) break;
     const passer = ns.turn;
     pushLog(ns, `${ns.players[passer].name} pass (tidak punya batu cocok).`, "info");
-    ns = { ...ns, passStreak: ns.passStreak + 1, turn: (ns.turn + 1) % 4, turnStartedAt: Date.now() };
+    ns = {
+      ...ns,
+      passStreak: ns.passStreak + 1,
+      turn: (ns.turn + 1) % 4,
+      turnStartedAt: Date.now(),
+      timeoutsThisTurn: 0,
+    };
   }
   if (ns.passStreak >= 4) return finishByBeradu(ns);
   return ns;
@@ -227,6 +244,7 @@ export function passTurn(state: GameState, idx: number): GameState {
     passStreak: state.passStreak + 1,
     turn: (idx + 1) % 4,
     turnStartedAt: Date.now(),
+    timeoutsThisTurn: 0,
   };
   pushLog(s, `${state.players[idx].name} pass.`, "info");
   // Rantai pass otomatis untuk pemain berikutnya yang juga macet.
@@ -234,7 +252,13 @@ export function passTurn(state: GameState, idx: number): GameState {
     if (hasLegalMove(s, s.turn)) break;
     const passer = s.turn;
     pushLog(s, `${s.players[passer].name} pass (tidak punya batu cocok).`, "info");
-    s = { ...s, passStreak: s.passStreak + 1, turn: (s.turn + 1) % 4, turnStartedAt: Date.now() };
+    s = {
+      ...s,
+      passStreak: s.passStreak + 1,
+      turn: (s.turn + 1) % 4,
+      turnStartedAt: Date.now(),
+      timeoutsThisTurn: 0,
+    };
   }
   if (s.passStreak >= 4) return finishByBeradu(s);
   return s;
@@ -325,19 +349,47 @@ export function continueGame(state: GameState): GameState {
   return startRound({ ...state, phase: "playing" });
 }
 
-/** Penalti melewati 30 detik: tim lawan mendapat +11 poin, lalu giliran pindah. */
+/**
+ * Penalti melewati 30 detik berpikir:
+ *  - Timeout PERTAMA : tim lawan +11 poin, timer direset 30 detik,
+ *                      giliran TETAP pada pemain yang sama.
+ *  - Timeout KEDUA   : tim lawan langsung menang dengan 101 poin (set selesai).
+ */
 export function applyTimeoutPenalty(state: GameState): GameState {
   if (state.phase !== "playing") return state;
   const idx = state.turn;
   const team = (idx % 2) as 0 | 1;
   const opp = (1 - team) as 0 | 1;
-  let s: GameState = { ...state, scores: [...state.scores] as [number, number] };
-  s.scores[opp] += 11;
-  pushLog(s, `${state.players[idx].name} melebihi 30 detik — penalti 11 poin untuk tim lawan.`, "warn");
-  finalizeSet(s, true);
-  if (s.phase === "setEnd") return s;
-  // Lewati giliran pemain yang timeout agar penalti tidak terulang tanpa akhir.
-  s.turn = (idx + 1) % 4;
+  let s: GameState = {
+    ...state,
+    scores: [...state.scores] as [number, number],
+    timeoutsThisTurn: state.timeoutsThisTurn ?? 0,
+  };
+
+  if (s.timeoutsThisTurn === 0) {
+    // Timeout pertama: +11 untuk lawan, timer ulang dari awal, giliran tidak berpindah.
+    s.timeoutsThisTurn = 1;
+    s.scores[opp] += 11;
+    pushLog(
+      s,
+      `${state.players[idx].name} melebihi 30 detik — penalti ${PENALTY_POINTS} poin untuk tim lawan. Timer diulang 30 detik.`,
+      "warn",
+    );
+    finalizeSet(s, true);
+    if (s.phase === "setEnd") return s;
+    s.turnStartedAt = Date.now();
+    return s;
+  }
+
+  // Timeout kedua: lawan dianggap menang 101 poin.
+  s.timeoutsThisTurn = 2;
+  s.scores[opp] = Math.max(s.scores[opp], TARGET_SCORE);
+  pushLog(
+    s,
+    `${state.players[idx].name} melebihi 30 detik untuk kedua kalinya — tim lawan menang (101 poin).`,
+    "end",
+  );
+  finalizeSet(s, false);
   s.turnStartedAt = Date.now();
   return s;
 }

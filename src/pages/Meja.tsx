@@ -343,6 +343,9 @@ export default function Meja() {
                   ) : (
                     <span className="animate-pulse">{state.players[state.turn].name} berpikir…</span>
                   )}
+                  {state.timeoutsThisTurn > 0 && (
+                    <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
+                  )}
                 </div>
               )}
               {isPlayerTurn && (

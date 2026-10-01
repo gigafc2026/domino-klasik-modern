@@ -88,10 +88,18 @@ export function useDominoGame(playerName: string) {
   }, [state.turn, state.turnStartedAt, state.phase]);
 
   // Penalti bila waktu habis.
+  // Deps [secondsLeft, phase] saja: setelah penalti PERTAMA, turnStartedAt berubah
+  // dan timer ulang (secondsLeft 30) — efek tidak boleh jalan lagi di render yang sama.
+  const timeoutFired = useRef<number | null>(null);
   useEffect(() => {
     if (state.phase !== "playing" || secondsLeft > 0) return;
+    if (timeoutFired.current === state.turnStartedAt) return;
+    // Setelah penalti pertama turnStartedAt direset — baru boleh menembak lagi
+    // bila 30 detik benar-benar telah berjalan dari reset tersebut.
+    if (Date.now() - state.turnStartedAt < 29_000) return;
+    timeoutFired.current = state.turnStartedAt;
     setState((s) => applyTimeoutPenalty(s));
-  }, [secondsLeft, state.phase]);
+  }, [secondsLeft, state.phase, state.turnStartedAt]);
 
   // Bot berpikir 5 detik sebelum menjalankan batu.
   useEffect(() => {

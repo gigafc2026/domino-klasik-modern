@@ -618,6 +618,9 @@ export default function MejaOnline() {
                   ) : (
                     <span className="animate-pulse">{s.players[s.turn].name} berpikir…</span>
                   )}
+                  {s.timeoutsThisTurn > 0 && (
+                    <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
+                  )}
                 </div>
               )}
               {isMyTurn && !legal.length && (
