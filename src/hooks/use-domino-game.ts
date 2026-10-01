@@ -28,13 +28,16 @@ export function useDominoGame(playerName: string) {
   const audioPrev = useRef<{ turn: number; phase: string; count: number } | null>(null);
 
   // Intro animasi mengacak batu sebelum ronde dimulai (1,6 detik, suara shuffle).
+  // Timeout dijadwalkan di SETIAP run efek (aman StrictMode/double-invoke) agar
+  // shuffling selalu berakhir false dan overlay tidak pernah menutup meja terus-menerus.
   const [shuffling, setShuffling] = useState(true);
   const shufflePrev = useRef<number | null>(null);
   useEffect(() => {
-    if (shufflePrev.current !== null && shufflePrev.current === state.round) return;
-    shufflePrev.current = state.round;
     setShuffling(true);
-    playShuffle();
+    if (shufflePrev.current !== state.round) {
+      shufflePrev.current = state.round;
+      playShuffle();
+    }
     const t = window.setTimeout(() => setShuffling(false), 1600);
     return () => window.clearTimeout(t);
   }, [state.round]);
