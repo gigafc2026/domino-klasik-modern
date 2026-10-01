@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { type BoardState, type Tile, isBalak } from "./engine";
 import { DominoTile } from "./DominoTile";
 
@@ -137,12 +138,20 @@ export function layoutBoard(board: BoardState): {
   // simetris terhadap sumbu itu → balak (pusat di U/2) jatuh tepat di tengah kotak.
   const reachY = Math.max(U / 2 - minY, maxY - U / 2);
   // Origin dunia (0,0) = pusat horizontal balak pembuka; margin minimal U/2 keliling.
-  const boxW = Math.max(2 * reachX + U, 10 * U);
-  const boxH = Math.max(2 * reachY + U, 7 * U);
+  const boxW = Math.max(2 * reachX + U + 60, 10 * U + 60); // +60 ruang zona drop ujung
+  const boxH = Math.max(2 * reachY + U + 60, 7 * U + 60);
   return { places, chain, boxW, boxH };
 }
 
-export function BoardView({ board, highlightEnds }: { board: BoardState; highlightEnds?: boolean }) {
+export type DropZoneInfo = {
+  openLeft: number | null;
+  openRight: number | null;
+  legalLeft: boolean;
+  legalRight: boolean;
+  hoverSide: "left" | "right" | null;
+};
+
+export function BoardView({ board, highlightEnds, dropZone }: { board: BoardState; highlightEnds?: boolean; dropZone?: DropZoneInfo }) {
   const { places, chain, boxW, boxH } = layoutBoard(board);
   const total = chain.length;
 
@@ -197,6 +206,69 @@ export function BoardView({ board, highlightEnds }: { board: BoardState; highlig
               </div>
             );
           })}
+
+          {/* Zona drop tepat di sisi luar batu paling ujung (kiri & kanan rantai) */}
+          {dropZone &&
+            (["left", "right"] as const).map((side) => {
+              const i = side === "left" ? 0 : Math.max(0, total - 1);
+              // Papan kosong (pembukaan ronde): zona di posisi balak akan berada (pusat).
+              const p =
+                total > 0
+                  ? places[i]
+                  : { x: -U / 2, y: 0, w: U, h: 2 * U, vertical: true, swap: false };
+              const off = 46;
+              const ccx = p.x + p.w / 2;
+              const ccy = p.y + p.h / 2;
+              const cIdx = total > 0 ? board.left.length : 0;
+              let ax: number;
+              let ay: number;
+              if (i === cIdx) {
+                ax = side === "left" ? ccx - p.w / 2 - off : ccx + p.w / 2 + off;
+                ay = ccy;
+              } else if (side === "left") {
+                if (!p.vertical) {
+                  ax = p.y > 0 ? ccx + p.w / 2 + off : ccx - p.w / 2 - off;
+                  ay = ccy;
+                } else if (board.left.length === 5) {
+                  ax = ccx;
+                  ay = ccy + p.h / 2 + off;
+                } else {
+                  ax = ccx + p.w / 2 + off;
+                  ay = ccy;
+                }
+              } else {
+                if (!p.vertical) {
+                  ax = p.y < 0 ? ccx - p.w / 2 - off : ccx + p.w / 2 + off;
+                  ay = ccy;
+                } else if (i - cIdx === 5) {
+                  ax = ccx;
+                  ay = ccy - p.h / 2 - off;
+                } else {
+                  ax = ccx - p.w / 2 - off;
+                  ay = ccy;
+                }
+              }
+              const legal = side === "left" ? dropZone.legalLeft : dropZone.legalRight;
+              const hot = dropZone.hoverSide === side && legal;
+              const value = side === "left" ? dropZone.openLeft : dropZone.openRight;
+              return (
+                <div
+                  key={`dz-${side}`}
+                  data-drop-side={side}
+                  className={cn(
+                    "absolute z-20 flex items-center justify-center rounded-full border-2 border-dashed text-xs font-bold transition-all duration-150",
+                    hot
+                      ? "scale-125 border-gold bg-gold/35 text-gold shadow-[0_0_22px_rgba(214,175,55,0.6)]"
+                      : legal
+                        ? "border-amber-300/60 bg-amber-300/10 text-amber-200/90"
+                        : "border-white/15 bg-black/40 text-white/30 opacity-50",
+                  )}
+                  style={{ left: ax + ox - 23, top: ay + oy - 23, width: 46, height: 46 }}
+                >
+                  {value ?? "–"}
+                </div>
+              );
+            })}
         </div>
       </div>
 

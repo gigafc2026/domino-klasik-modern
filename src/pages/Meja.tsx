@@ -14,7 +14,7 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
 import { teamOf, TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
-import { ArrowLeft, ChevronsLeft, ChevronsRight, LogOut, Timer, Trophy } from "lucide-react";
+import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -93,10 +93,17 @@ function Seat({
   );
 }
 
-function CornerGem() {
+function CornerGem({ color }: { color: "red" | "blue" }) {
   return (
     <div className="flex items-center justify-center">
-      <span className="size-2 rotate-45 rounded-[2px] bg-gold/40 shadow-[0_0_8px_rgba(214,175,55,0.4)]" />
+      <span
+        className={cn(
+          "size-2 rotate-45 rounded-[2px]",
+          color === "red"
+            ? "bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)]"
+            : "bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]",
+        )}
+      />
     </div>
   );
 }
@@ -163,40 +170,6 @@ export default function Meja() {
     setGhostPos({ x: e.clientX, y: e.clientY });
   };
 
-  function DropZone({ side }: { side: "left" | "right" }) {
-    const value = side === "left" ? openLeft : openRight;
-    const legalHere = drag ? dragSides.includes(side) : isPlayerTurn && myMoves.length > 0;
-    const hot = !!drag && hoverSide === side && legalHere;
-    const dimmed = !!drag && !legalHere;
-    return (
-      <div
-        data-drop-side={side}
-        className={cn(
-          "absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-2xl border-2 border-dashed px-2.5 py-3 transition-all duration-150",
-          side === "left" ? "left-1.5" : "right-1.5",
-          hot
-            ? "scale-110 border-gold bg-gold/25 shadow-[0_0_22px_rgba(214,175,55,0.55)]"
-            : drag && legalHere
-              ? "border-gold/70 bg-gold/10"
-              : dimmed
-                ? "border-white/10 bg-black/30 opacity-30"
-                : legalHere
-                  ? "border-white/30 bg-black/30"
-                  : "border-white/10 bg-black/20 opacity-40",
-        )}
-      >
-        {side === "left" ? (
-          <ChevronsLeft className={cn("size-4", hot ? "text-gold" : "text-white/50")} />
-        ) : (
-          <ChevronsRight className={cn("size-4", hot ? "text-gold" : "text-white/50")} />
-        )}
-        <span className={cn("text-[11px] font-bold", hot ? "text-gold" : "text-white/70")}>
-          {value ?? "–"}
-        </span>
-      </div>
-    );
-  }
-
   return (
     <div className="relative flex min-h-screen flex-col bg-background">
       {/* Header meja */}
@@ -238,11 +211,11 @@ export default function Meja() {
       <main className="flex flex-1 items-center justify-center px-4 py-6">
         <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-3">
           {/* Baris atas: sudut — partner — sudut */}
-          <CornerGem />
+          <CornerGem color="blue" />
           <div className="flex justify-center">
             <Seat {...seatProps(state, 2)} position="top" team={teamOf(2)} accent="blue" />
           </div>
-          <CornerGem />
+          <CornerGem color="blue" />
 
           {/* Baris tengah: lawan kiri — papan — lawan kanan */}
           <div className="flex items-center justify-start">
@@ -273,6 +246,11 @@ export default function Meja() {
                   }}
                 />
               ))}
+              {/* aksen sisi meja: kiri & kanan MERAH (lawan), atas & bawah BIRU (tim) */}
+              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
+              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
               <div
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
                 style={{
@@ -282,9 +260,6 @@ export default function Meja() {
                     "inset 0 3px 34px rgba(0,0,0,0.55), inset 0 0 90px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(214,175,55,0.28)",
                 }}
               >
-                {/* Zona drop ujung kiri & kanan (drag & drop) */}
-                <DropZone side="left" />
-                <DropZone side="right" />
                 {/* jahitan emas keliling beludru */}
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 {/* kilau cahaya dari atas */}
@@ -296,7 +271,21 @@ export default function Meja() {
                   </span>
                 </div>
                 <div className="relative px-2 py-4">
-                  <BoardView board={state.board} highlightEnds={isPlayerTurn} />
+                  <BoardView
+                    board={state.board}
+                    highlightEnds={isPlayerTurn}
+                    dropZone={
+                      isPlayerTurn
+                        ? {
+                            openLeft,
+                            openRight,
+                            legalLeft: myMoves.some((m) => m.side === "left"),
+                            legalRight: myMoves.some((m) => m.side === "right"),
+                            hoverSide: drag ? hoverSide : null,
+                          }
+                        : undefined
+                    }
+                  />
                 </div>
               </div>
             </div>
@@ -333,7 +322,7 @@ export default function Meja() {
           </div>
 
           {/* Baris bawah: sudut — tangan pemain — sudut */}
-          <CornerGem />
+          <CornerGem color="blue" />
           <section>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-foreground">
@@ -357,18 +346,16 @@ export default function Meja() {
             >
               {/* aksen biru sisi bawah (kursi pemain) */}
               <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-sky-400/50 shadow-[0_0_10px_rgba(56,189,248,0.5)]" />
-              <span className="pointer-events-none absolute -left-1 -top-1 size-2.5 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]" />
-              <span className="pointer-events-none absolute -right-1 -top-1 size-2.5 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]" />
               {me.hand.map((t, i) => {
                 const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
                 const sides = myMoves.filter((m) => m.tile.a === t.a && m.tile.b === t.b);
                 const bothSides = sides.length > 1;
                 return (
-                  <DominoTile
-                    key={`${t.a}-${t.b}-${i}`}
-                    tile={t}
-                    orientation="horizontal"
-                    playable={playable}
+                <DominoTile
+                  key={`${t.a}-${t.b}-${i}`}
+                  tile={t}
+                  orientation="vertical"
+                  playable={playable}
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
@@ -386,7 +373,7 @@ export default function Meja() {
               })}
             </div>
           </section>
-          <CornerGem />
+          <CornerGem color="blue" />
         </div>
       </main>
 
