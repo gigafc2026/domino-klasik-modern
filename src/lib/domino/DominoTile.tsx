@@ -2,9 +2,9 @@ import { type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { type Tile } from "./engine";
 
-/** Warna pip standar gaple: merah untuk 1 & 4, hitam untuk 2/3/5, 6 campur. */
-const PIP_RED = { light: "#e0604f", base: "#b3271f", dark: "#701008" };
-const PIP_BLACK = { light: "#4a4e58", base: "#1b1c21", dark: "#000000" };
+/** Warna pip standar gaple — versi lebih terang/cerah: merah untuk 1 & 4, hitam untuk 2/3/5, 6 campur. */
+const PIP_RED = { light: "#ff8f7a", base: "#e8483b", dark: "#a8211a" };
+const PIP_BLACK = { light: "#7c8494", base: "#2e323c", dark: "#0d0e12" };
 
 function pipColor(n: number, row: number) {
   if (n === 6) return row === 0 ? PIP_RED : PIP_BLACK; // 6: baris atas merah, bawah hitam
@@ -63,9 +63,9 @@ function Pips({ n }: { n: number }) {
               style={{
                 width: one ? "96%" : "86%",
                 height: one ? "96%" : "86%",
-                background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 32%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
+                background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 34%), radial-gradient(circle at 50% 58%, ${c.light} 0%, ${c.base} 52%, ${c.dark} 100%)`,
                 boxShadow:
-                  "inset 0 1.5px 2.5px rgba(0,0,0,0.55), inset 0 -1px 1px rgba(255,255,255,0.14), 0 1px 1px rgba(255,255,255,0.22)",
+                  "inset 0 1.5px 2.5px rgba(0,0,0,0.42), inset 0 -1px 1px rgba(255,255,255,0.3), 0 1px 1px rgba(255,255,255,0.35)",
               }}
             />
           </span>
@@ -104,9 +104,9 @@ export function DominoTile({
       onPointerDown={onPointerDown}
       disabled={disabled || !onClick}
       className={cn(
-        "group relative select-none rounded-[7px] border border-stone-500/60",
-        "bg-gradient-to-br from-[#fdfaf1] via-[#f1e9d4] to-[#d8ccab]",
-        "shadow-[0_3px_7px_rgba(0,0,0,0.5),0_1px_2px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-2px_4px_rgba(0,0,0,0.14)]",
+        "group relative select-none rounded-[7px] border border-stone-400/60",
+        "bg-gradient-to-br from-[#fffef8] via-[#faf3e0] to-[#e8dcc0]",
+        "shadow-[0_3px_7px_rgba(0,0,0,0.42),0_1px_2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-2px_4px_rgba(0,0,0,0.08)]",
         "transition-all duration-150",
         horizontal ? "flex h-10 w-20 items-stretch" : "flex h-20 w-10 flex-col items-stretch",
         onClick && !disabled && "hover:-translate-y-1 hover:shadow-[0_9px_20px_rgba(0,0,0,0.5)]",
@@ -129,7 +129,7 @@ export function DominoTile({
         </div>
       ) : (
         <>
-          <div className={cn("flex-1", horizontal ? "border-r border-black/15" : "border-b border-black/15")}>
+          <div className={cn("flex-1", horizontal ? "border-r border-black/10" : "border-b border-black/10")}>
             <Pips n={tile.a} />
           </div>
           <div className="flex-1">
@@ -138,11 +138,11 @@ export function DominoTile({
           {/* garis pembatas + kilau permukaan */}
           <div className="pointer-events-none absolute inset-0">
             {horizontal ? (
-              <div className="absolute inset-y-[8%] left-1/2 w-[2px] -translate-x-1/2 rounded bg-black/20" />
+              <div className="absolute inset-y-[8%] left-1/2 w-[2px] -translate-x-1/2 rounded bg-black/15" />
             ) : (
-              <div className="absolute inset-x-[8%] top-1/2 h-[2px] -translate-y-1/2 rounded bg-black/20" />
+              <div className="absolute inset-x-[8%] top-1/2 h-[2px] -translate-y-1/2 rounded bg-black/15" />
             )}
-            <div className="absolute inset-0 rounded-[7px] bg-gradient-to-b from-white/35 via-transparent to-black/10" />
+            <div className="absolute inset-0 rounded-[7px] bg-gradient-to-b from-white/55 via-white/10 to-black/5" />
           </div>
         </>
       )}

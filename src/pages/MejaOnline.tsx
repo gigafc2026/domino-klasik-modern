@@ -69,8 +69,21 @@ export default function MejaOnline() {
   const openRooms = useQuery(api.practice.listOpen, roomCode ? "skip" : {}) as
     | { code: string; names: (string | null)[] }[]
     | undefined;
+  const isAdmin = user?.role === "admin";
 
   const state = room?.state ?? null;
+
+  // Tautan ?kode= dari admin: gabung otomatis bila masih ada kursi kosong.
+  const autoJoinTried = useRef(false);
+  useEffect(() => {
+    if (!roomCode || !room || autoJoinTried.current) return;
+    if (room.status !== "waiting" || room.mySlot !== -1) return;
+    autoJoinTried.current = true;
+    joinRoom({ code: roomCode }).catch((e) => {
+      toast.error(e instanceof Error ? e.message : "Gagal gabung ruang");
+      setRoomCode(null);
+    });
+  }, [roomCode, room, joinRoom]);
 
   // ── Suara: aktifkan + deteksi perubahan ──────────────────────────────
   const audioPrev = useRef<{ turn: number; phase: string; count: number } | null>(null);
@@ -274,7 +287,7 @@ export default function MejaOnline() {
                   )}
                   {openRooms?.length === 0 && (
                     <p className="text-xs text-muted-foreground">
-                      Belum ada ruang menunggu — buat ruang baru.
+                      Belum ada ruang menunggu — tunggu admin membuat ruang.
                     </p>
                   )}
                   {openRooms?.map((r) => (
@@ -304,25 +317,34 @@ export default function MejaOnline() {
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2">
                   <Crown className="size-5 text-gold" />
-                  <h2 className="font-semibold">Buat ruang</h2>
+                  <h2 className="font-semibold">{isAdmin ? "Buat ruang" : "Ruang dibuat admin"}</h2>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  Dapat kode 4 karakter untuk dibagikan. Slot kosong diisi bot saat mulai — meja 2v2
-                  selalu penuh.
-                </p>
-                <Button
-                  className="mt-4 w-full bg-gold text-emerald-950 hover:bg-gold/90"
-                  onClick={async () => {
-                    try {
-                      const code = await createRoom({});
-                      setRoomCode(code);
-                    } catch (e) {
-                      toast.error(e instanceof Error ? e.message : "Gagal buat ruang");
-                    }
-                  }}
-                >
-                  Buat ruang latihan
-                </Button>
+                {isAdmin ? (
+                  <>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      Dapat kode 4 karakter untuk dibagikan. Slot kosong diisi bot saat mulai — meja 2v2
+                      selalu penuh.
+                    </p>
+                    <Button
+                      className="mt-4 w-full bg-gold text-emerald-950 hover:bg-gold/90"
+                      onClick={async () => {
+                        try {
+                          const code = await createRoom({});
+                          setRoomCode(code);
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "Gagal buat ruang");
+                        }
+                      }}
+                    >
+                      Buat ruang latihan
+                    </Button>
+                  </>
+                ) : (
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    Mode user vs user memakai ruang yang dibuat admin. Pilih ruang dari daftar di
+                    kiri atau masukkan kode undangan untuk bergabung.
+                  </p>
+                )}
               </CardContent>
             </Card>
           </div>

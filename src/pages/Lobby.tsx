@@ -148,7 +148,7 @@ export default function Lobby() {
                   <Button size="lg" className="gap-2 bg-gold text-emerald-950 hover:bg-gold/90" onClick={() => navigate("/latihan-online")}>
                     <Users className="size-4" /> Latihan dengan pemain lain
                   </Button>
-                  <span className="text-xs text-white/60">Buat ruang atau gabung lewat kode · slot kosong jadi bot</span>
+                  <span className="text-xs text-white/60">Gabung ruang buatan admin lewat kode · slot kosong jadi bot</span>
                 </div>
               </TabsContent>
             </Tabs>

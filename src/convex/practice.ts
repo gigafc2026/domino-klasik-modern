@@ -28,8 +28,14 @@ type Stored = {
   playerIds: (string | null)[];
   botSlots: number[];
   state?: string;
+  createdBy?: string | null;
   updatedAt: number;
 };
+
+async function isAdmin(ctx: any, userId: string): Promise<boolean> {
+  const u = (await ctx.db.get(userId)) as { role?: string } | null;
+  return u?.role === "admin";
+}
 
 async function userName(ctx: any, id: string): Promise<string | null> {
   const u = (await ctx.db.get(id)) as { name?: string } | null;
@@ -153,19 +159,20 @@ export const view = query({
 
 // ── Mutations ───────────────────────────────────────────────────────────────
 
-/** Buat ruang latihan online (kosong menunggu pemain lain). */
+/**
+ * Buat ruang mode user vs user — KHUSUS ADMIN.
+ * Pemain biasa hanya bisa mengikuti ruang yang telah dibuat admin.
+ */
 export const createRoom = mutation({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
-    // Satu ruang aktif per pemain.
-    const all = await ctx.db.query("practiceRooms").collect();
-    const mine = all.find(
-      (r: Stored) =>
-        r.playerIds.includes(userId) && (r.status === "waiting" || r.status === "playing"),
-    );
-    if (mine) return mine.code;
+    if (!(await isAdmin(ctx, userId))) {
+      throw new Error(
+        "Hanya admin yang dapat membuat ruang. Silakan gabung ruang yang tersedia.",
+      );
+    }
     let code = newCode();
     for (let i = 0; i < 8; i++) {
       const taken = await ctx.db
@@ -180,10 +187,38 @@ export const createRoom = mutation({
       status: "waiting",
       playerIds: [userId, null, null, null],
       botSlots: [],
+      createdBy: userId,
       updatedAt: Date.now(),
     });
     await ctx.db.patch(id, { updatedAt: Date.now() });
     return code;
+  },
+});
+
+/** Semua ruang (khusus admin) — untuk dashboard. */
+export const listAll = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null || !(await isAdmin(ctx, userId))) return [];
+    const docs = await ctx.db.query("practiceRooms").order("desc").collect();
+    return Promise.all(docs.map((d: Stored) => roomSummary(ctx, d)));
+  },
+});
+
+/** Hapus ruang (khusus admin). */
+export const removeRoom = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    if (!(await isAdmin(ctx, userId)))
+      throw new Error("Hanya admin yang dapat menghapus ruang");
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (doc) await ctx.db.delete(doc._id);
   },
 });
 
@@ -222,8 +257,15 @@ export const leaveRoom = mutation({
     if (!doc) return;
     const playerIds = doc.playerIds.map((p) => (p === userId ? null : p));
     const anyLeft = playerIds.some((p) => p !== null);
-    if (!anyLeft) await ctx.db.delete(doc._id);
-    else if (doc.status === "waiting")
+    if (!anyLeft) {
+      // Ruang buatan admin bertahan agar bisa dipakai pemain lain;
+      // ruang biasa dihapus saat kosong.
+      if (!doc.createdBy) {
+        await ctx.db.delete(doc._id);
+        return;
+      }
+    }
+    if (doc.status === "waiting")
       await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
     // Saat playing, slot dibiarkan kosong (dapat diisi bot oleh pemain tersisa).
   },

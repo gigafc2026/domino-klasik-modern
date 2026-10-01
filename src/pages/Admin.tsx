@@ -33,6 +33,7 @@ import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useAuth } from "@/hooks/use-auth";
 import {
   ArrowLeft,
+  Copy,
   Newspaper,
   Plus,
   ShieldCheck,
@@ -84,6 +85,9 @@ export default function Admin() {
   const updateTournament = useMutation(api.tournaments.update);
   const removeTournament = useMutation(api.tournaments.remove);
   const setWinner = useMutation(api.tournaments.setWinner);
+  const rooms = useQuery(api.practice.listAll, {});
+  const createRoom = useMutation(api.practice.createRoom);
+  const removeRoom = useMutation(api.practice.removeRoom);
 
   const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
   const [newsDialog, setNewsDialog] = useState(false);
@@ -219,6 +223,9 @@ export default function Admin() {
               </TabsTrigger>
               <TabsTrigger value="news" className="gap-1.5">
                 <Newspaper className="size-3.5" /> Berita
+              </TabsTrigger>
+              <TabsTrigger value="rooms" className="gap-1.5">
+                <Users className="size-3.5" /> Ruang Main
               </TabsTrigger>
             </TabsList>
 
@@ -505,6 +512,112 @@ export default function Admin() {
                                   try {
                                     await deleteNews({ id: n._id });
                                     toast.success("Berita dihapus");
+                                  } catch (e) {
+                                    toast.error(e instanceof Error ? e.message : "Gagal");
+                                  }
+                                }}
+                              >
+                                <Trash2 className="size-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* ── Ruang Main (mode user vs user) ── */}
+            <TabsContent value="rooms">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Pemain hanya bisa mengikuti ruang yang dibuat di sini. Bagikan kode atau tautan
+                  undangan ke pemain.
+                </p>
+                <Button
+                  className="gap-1.5"
+                  onClick={async () => {
+                    try {
+                      const code = await createRoom({});
+                      toast.success(`Ruang ${code} dibuat`);
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Gagal membuat ruang");
+                    }
+                  }}
+                >
+                  <Plus className="size-4" /> Buat ruang
+                </Button>
+              </div>
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-28">Kode</TableHead>
+                        <TableHead className="w-28">Status</TableHead>
+                        <TableHead>Pemain</TableHead>
+                        <TableHead className="w-40"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rooms === undefined && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
+                            Memuat…
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {rooms?.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
+                            Belum ada ruang. Klik “Buat ruang” untuk memulai.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {rooms?.map((r) => (
+                        <TableRow key={r._id}>
+                          <TableCell className="font-mono font-bold tracking-[0.2em]">{r.code}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={r.status === "playing" ? "secondary" : r.status === "waiting" ? "outline" : "destructive"}
+                              className="text-[10px]"
+                            >
+                              {r.status === "playing" ? "Bermain" : r.status === "waiting" ? "Menunggu" : "Selesai"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {r.names.filter(Boolean).length}/4
+                            {r.names.filter(Boolean).length > 0 && (
+                              <span className="ml-2">{r.names.filter(Boolean).join(", ")}</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Salin tautan undangan"
+                                onClick={async () => {
+                                  const link = `${window.location.origin}/latihan-online?kode=${r.code}`;
+                                  try {
+                                    await navigator.clipboard.writeText(link);
+                                    toast.success(`Tautan ruang ${r.code} disalin`);
+                                  } catch {
+                                    toast.info(link);
+                                  }
+                                }}
+                              >
+                                <Copy className="size-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={async () => {
+                                  try {
+                                    await removeRoom({ code: r.code });
+                                    toast.success(`Ruang ${r.code} dihapus`);
                                   } catch (e) {
                                     toast.error(e instanceof Error ? e.message : "Gagal");
                                   }

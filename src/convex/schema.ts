@@ -96,6 +96,7 @@ const schema = defineSchema(
       status: v.union(v.literal("waiting"), v.literal("playing"), v.literal("finished")),
       playerIds: v.array(v.union(v.id("users"), v.null())), // len 4: 0 bawah, 1 kanan, 2 atas, 3 kiri
       botSlots: v.array(v.number()), // slot yang diisi bot (latihan campuran)
+      createdBy: v.optional(v.id("users")), // admin pembuat ruang (mode user vs user)
       state: v.optional(v.string()), // JSON GameState
       updatedAt: v.number(),
     })
