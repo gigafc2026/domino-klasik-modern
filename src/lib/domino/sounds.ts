@@ -130,17 +130,15 @@ export function playTurnChime() {
   tone(c, { freq: 1318.51, at: 0.13, dur: 0.13, type: "square", gain: 0.2 });
 }
 
-/** Suara saat pemain/bot MELEWATI giliran: vokal jelas "Leeewwaatt". */
+/** Suara saat pemain/bot MELEWATI giliran: vokal jelas "Leewaat". */
 export function playPass() {
   const c = ac();
   if (!c) return;
-  // "Leeee" — vokal /i/ panjang (F1 rendah, F2 tinggi).
-  vowel(c, 0, 0.5, 300, 2150, 0.36, 134);
-  // "wwaaa" — gelincir /w/ (formant /u/) menuju /a/ panjang.
-  vowel(c, 0.42, 0.7, 330, 720, 0.42, 116, { f1: 780, f2: 1180 });
-  // Hentakan akhir "tt" — plosif jelas menutup kata.
-  noiseBurst(c, 1.1, 0.055, 3300, 0.4);
-  tone(c, { freq: 160, at: 1.1, dur: 0.05, type: "square", gain: 0.14 });
+  // "Lee" — vokal /i/ pendek.
+  vowel(c, 0, 0.3, 300, 2150, 0.36, 134);
+  // "waat" — gelincir /w/ (formant /u/) menuju /a/, ditutup plosif.
+  vowel(c, 0.24, 0.42, 340, 720, 0.42, 116, { f1: 790, f2: 1180 });
+  noiseBurst(c, 0.64, 0.05, 3300, 0.4);
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */

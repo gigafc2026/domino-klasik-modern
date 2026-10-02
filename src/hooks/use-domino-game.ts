@@ -63,9 +63,14 @@ export function useDominoGame(playerName: string) {
     audioPrev.current = { turn: state.turn, phase: state.phase, count, passStreak: state.passStreak };
     if (!prev) return;
     if (state.phase === "playing") {
-      if (count !== prev.count) playTilePlace();
-      if (state.passStreak > prev.passStreak) playPass();
-      else if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
+      const placed = count !== prev.count;
+      const turnChanged = prev.phase === "playing" && prev.turn !== state.turn;
+      // Lewat = giliran berpindah tanpa batu baru, atau passStreak bertambah.
+      const passed = state.passStreak > prev.passStreak || (turnChanged && !placed);
+      if (placed) playTilePlace();
+      // Saat lewat: hanya "Leewaat" (tanpa beep pergantian) agar jelas terdengar.
+      if (passed) playPass();
+      else if (turnChanged) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {
       if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();

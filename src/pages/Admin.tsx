@@ -34,10 +34,17 @@ import { useAuth } from "@/hooks/use-auth";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { DominoThemeProvider } from "@/lib/domino/theme-context";
 import { DEFAULT_THEME_ID, THEMES, feltStyle, getTheme, woodStyle } from "@/lib/domino/themes";
+import {
+  DEFAULT_LOBBY_THEME_ID,
+  LOBBY_THEMES,
+  getLobbyTheme,
+  lobbyHeroStyle,
+} from "@/lib/domino/lobby-themes";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
   Copy,
+  LayoutDashboard,
   Newspaper,
   Palette,
   Plus,
@@ -95,6 +102,8 @@ export default function Admin() {
   const removeRoom = useMutation(api.practice.removeRoom);
   const appearance = useQuery(api.settings.getAppearance, {});
   const setAppearance = useMutation(api.settings.setAppearance);
+  const lobbyAppearance = useQuery(api.settings.getLobbyAppearance, {});
+  const setLobbyAppearance = useMutation(api.settings.setLobbyAppearance);
 
   const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
   const [newsDialog, setNewsDialog] = useState(false);
@@ -169,6 +178,7 @@ export default function Admin() {
 
   const isAdmin = user?.role === "admin";
   const activeThemeId = appearance?.theme ?? DEFAULT_THEME_ID;
+  const activeLobbyThemeId = lobbyAppearance?.theme ?? DEFAULT_LOBBY_THEME_ID;
 
   return (
     <div className="min-h-screen bg-background">
@@ -239,6 +249,9 @@ export default function Admin() {
               </TabsTrigger>
               <TabsTrigger value="tampilan" className="gap-1.5">
                 <Palette className="size-3.5" /> Tampilan
+              </TabsTrigger>
+              <TabsTrigger value="tampilan-lobby" className="gap-1.5">
+                <LayoutDashboard className="size-3.5" /> Tampilan Lobby
               </TabsTrigger>
             </TabsList>
 
@@ -750,6 +763,79 @@ export default function Admin() {
                         </CardContent>
                       </Card>
                     </DominoThemeProvider>
+                  );
+                })}
+              </div>
+            </TabsContent>
+
+            {/* ── Tampilan Lobby (terpisah dari meja & batu) ── */}
+            <TabsContent value="tampilan-lobby">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Pilih tema halaman <b>lobby</b>. Terpisah dari tema meja dan batu domino — hanya
+                  memengaruhi warna latar lobby.
+                </p>
+                <Badge variant="secondary" className="text-[10px]">
+                  Aktif: {getLobbyTheme(activeLobbyThemeId).name}
+                </Badge>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {LOBBY_THEMES.map((t) => {
+                  const active = t.id === activeLobbyThemeId;
+                  return (
+                    <Card
+                      key={t.id}
+                      className={cn("overflow-hidden shadow-soft", active && "ring-2 ring-primary")}
+                    >
+                      <CardContent className="pt-6">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 className="font-semibold">{t.name}</h3>
+                            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                              {t.tagline}
+                            </p>
+                          </div>
+                          {active && (
+                            <Badge variant="secondary" className="shrink-0 text-[10px]">
+                              Aktif
+                            </Badge>
+                          )}
+                        </div>
+                        {/* pratinjau gradien hero lobby */}
+                        <div
+                          className="mt-4 flex h-24 items-end justify-end rounded-xl p-2"
+                          style={lobbyHeroStyle(t)}
+                        >
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                            style={{ background: t.accent, color: "#1a1a1a" }}
+                          >
+                            Aksen
+                          </span>
+                        </div>
+                        <Button
+                          className="mt-4 w-full gap-1.5"
+                          variant={active ? "secondary" : "default"}
+                          disabled={active || busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            try {
+                              await setLobbyAppearance({ theme: t.id });
+                              toast.success(`Tema lobby “${t.name}” diterapkan`);
+                            } catch (e) {
+                              toast.error(
+                                e instanceof Error ? e.message : "Gagal menerapkan tema lobby",
+                              );
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                        >
+                          <LayoutDashboard className="size-4" />
+                          {active ? "Sedang dipakai" : "Terapkan"}
+                        </Button>
+                      </CardContent>
+                    </Card>
                   );
                 })}
               </div>
