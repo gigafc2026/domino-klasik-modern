@@ -74,7 +74,10 @@ export function useDominoGame(playerName: string) {
       if (passes === 0 && turnChanged) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {
-      if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();
+      const special =
+        state.roundResult?.kind === "habis_dua_ujung" ||
+        state.roundResult?.kind === "habis_balak_sempurna";
+      if (special) playCrowdRoar(); // sorak + teriakan "Orado!" (orang tua)
       else playRoundEnd();
     }
     if (state.phase === "setEnd" && prev.phase !== "setEnd") playVictory();
