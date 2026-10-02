@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { type BoardState, type Tile, isBalak } from "./engine";
 import { DominoTile } from "./DominoTile";
@@ -150,9 +151,47 @@ export type DropZoneInfo = {
   hoverSide: "left" | "right" | null;
 };
 
+/**
+ * Ukuran lebar kontainer papan (px), di-update oleh ResizeObserver.
+ * Dipakai agar papan ikut mengecil/membesar mengikuti lebar browser
+ * (HP, tablet, desktop) tanpa pengguna harus menggeser layar sendiri.
+ */
+function useAvailableWidth<T extends HTMLElement>(key: unknown) {
+  const ref = useRef<T | null>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [key]);
+
+  return [ref, width] as const;
+}
+
 export function BoardView({ board, highlightEnds, dropZone }: { board: BoardState; highlightEnds?: boolean; dropZone?: DropZoneInfo }) {
   const { places, chain, boxW, boxH } = layoutBoard(board);
   const total = chain.length;
+
+  // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
+  const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
+  const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
+  const scale = availW > 0 ? Math.min(1, availW / fitW) : 1;
+  const offsetX = availW > 0 ? Math.max(0, (availW - boxW * scale) / 2) : 0;
+  const stageStyle = {
+    width: boxW,
+    height: boxH,
+    transform: `translateX(${offsetX}px) scale(${scale})`,
+    transformOrigin: "0 0",
+  } as const;
 
   const openLeft = board.left[0]?.a ?? board.right[0]?.a;
   const openRight = board.right[board.right.length - 1]?.b ?? board.left[board.left.length - 1]?.b;
@@ -162,8 +201,12 @@ export function BoardView({ board, highlightEnds, dropZone }: { board: BoardStat
     // beludru meja tidak berubah tinggi saat balak pembuka pertama diturunkan.
     return (
       <div className="flex w-full flex-col items-center">
-        <div className="w-full overflow-x-auto overflow-y-hidden pb-1">
-          <div className="relative mx-auto" style={{ width: boxW, height: boxH }}>
+        <div
+          ref={hostRef}
+          className="relative w-full"
+          style={{ height: Math.round(boxH * scale) }}
+        >
+          <div className="absolute left-0 top-0" style={stageStyle}>
             <div className="absolute inset-0 flex items-center justify-center rounded-xl border border-dashed border-white/25 text-sm text-white/60">
               Meja masih kosong — turunkan balak pembuka
             </div>
@@ -178,8 +221,12 @@ export function BoardView({ board, highlightEnds, dropZone }: { board: BoardStat
 
   return (
     <div className="flex w-full flex-col items-center">
-      <div className="w-full overflow-x-auto overflow-y-hidden pb-1">
-        <div className="relative mx-auto" style={{ width: boxW, height: boxH }}>
+      <div
+        ref={hostRef}
+        className="relative w-full"
+        style={{ height: Math.round(boxH * scale) }}
+      >
+        <div className="absolute left-0 top-0" style={stageStyle}>
           {chain.map((t, i) => {
             const p = places[i];
             const isEnd = i === 0 || i === total - 1;

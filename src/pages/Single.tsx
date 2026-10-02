@@ -51,7 +51,7 @@ export function SingleSeat({
   return (
     <div
       className={cn(
-        "relative flex rounded-2xl border backdrop-blur-sm transition-all duration-200",
+        "relative flex max-w-full rounded-2xl border backdrop-blur-sm transition-all duration-200",
         vertical ? "flex-row items-center gap-2.5 px-2.5 py-2.5" : "flex-col items-center gap-2 px-4 py-2.5",
         active
           ? "border-gold/70 bg-gold/15 shadow-[0_0_26px_rgba(214,175,55,0.45)]"
@@ -63,7 +63,7 @@ export function SingleSeat({
           GILIRAN{typeof secondsLeft === "number" ? ` · ${secondsLeft}s` : ""}
         </span>
       )}
-      <div className={cn("flex items-center gap-2.5", vertical && "flex-col text-center")}>
+      <div className={cn("flex min-w-0 items-center gap-2.5", vertical && "flex-col text-center")}>
         <span
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1",
@@ -75,7 +75,7 @@ export function SingleSeat({
           {isBot ? "B" : "A"}
         </span>
         <div className={vertical ? "space-y-0.5" : "text-left"}>
-          <div className="flex items-center gap-1 text-xs font-semibold text-white/90">
+          <div className="flex max-w-[7rem] items-center gap-1 truncate text-xs font-semibold text-white/90">
             {name}
             {isLeader && <Crown className="size-3 text-gold" />}
           </div>
@@ -255,7 +255,7 @@ export default function Single() {
   return (
     <div className="relative flex min-h-screen flex-col bg-background">
       {/* Header meja */}
-      <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -315,11 +315,11 @@ export default function Single() {
       </div>
 
       {/* Meja persegi: 4 sisi, 4 pemain FFA */}
-      <main className="flex flex-1 items-center justify-center px-4 py-3">
-        <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-2">
+      <main className="flex flex-1 items-center justify-center px-2 py-3 md:px-4 md:py-3">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
           {/* Baris atas */}
-          <span className="size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)]" />
-          <div className="flex justify-center">
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
+          <div className="col-span-2 flex justify-center md:col-span-1">
             <SingleSeat
               {...seatProps(state, 2)}
               position="top"
@@ -329,7 +329,7 @@ export default function Single() {
               secondsLeft={state.turn === 2 && state.phase === "playing" ? secondsLeft : undefined}
             />
           </div>
-          <span className="size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)]" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
 
           {/* Baris tengah: kiri — papan — kanan */}
           <div className="flex items-center justify-start">
@@ -343,7 +343,7 @@ export default function Single() {
             />
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-2">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-2 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau */}
             <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
@@ -434,8 +434,8 @@ export default function Single() {
           </div>
 
           {/* Baris bawah: tangan pemain */}
-          <span className="size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)]" />
-          <section>
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
+          <section className="col-span-2 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
@@ -481,7 +481,7 @@ export default function Single() {
               })}
             </div>
           </section>
-          <span className="size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)]" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
         </div>
       </main>
 

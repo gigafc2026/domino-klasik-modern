@@ -249,7 +249,7 @@ export default function MejaOnline() {
   if (!roomCode) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
               <ArrowLeft className="size-4" />
@@ -386,7 +386,7 @@ export default function MejaOnline() {
     const names = room?.names ?? [null, null, null, null];
     return (
       <div className="min-h-screen bg-background">
-        <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={invalidate}>
               <ArrowLeft className="size-4" />
@@ -558,7 +558,7 @@ export default function MejaOnline() {
 
   return (
     <div className="relative flex min-h-screen flex-col bg-background">
-      <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={invalidate}>
             <ArrowLeft className="size-4" />
@@ -596,10 +596,10 @@ export default function MejaOnline() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-6">
-        <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-3">
-          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
-          <div className="flex justify-center">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 md:px-4 md:py-6">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
+          <div className="col-span-2 flex justify-center md:col-span-1">
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(2)].name}
@@ -628,7 +628,7 @@ export default function MejaOnline() {
               />
             )}
           </div>
-          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
 
           <div className="flex items-center justify-start">
             {isSingle ? (
@@ -660,7 +660,7 @@ export default function MejaOnline() {
             )}
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-3">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-3 md:col-span-1">
             <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
               <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
@@ -737,8 +737,8 @@ export default function MejaOnline() {
             )}
           </div>
 
-          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
-          <section>
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
+          <section className="col-span-2 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
@@ -784,7 +784,7 @@ export default function MejaOnline() {
               })}
             </div>
           </section>
-          <span className="size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
         </div>
       </main>
 

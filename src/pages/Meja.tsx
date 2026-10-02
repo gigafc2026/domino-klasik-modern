@@ -52,7 +52,7 @@ export function Seat({
   return (
     <div
       className={cn(
-        "relative flex rounded-2xl border backdrop-blur-sm transition-all duration-200",
+        "relative flex max-w-full rounded-2xl border backdrop-blur-sm transition-all duration-200",
         vertical ? "flex-row items-center gap-3 px-3 py-3" : "flex-col items-center gap-2 px-4 py-3",
         active
           ? "border-gold/70 bg-gold/15 shadow-[0_0_26px_rgba(214,175,55,0.45)]"
@@ -75,7 +75,7 @@ export function Seat({
             : "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]",
         )}
       />
-      <div className={cn("flex items-center gap-2.5", vertical && "flex-col text-center")}>
+      <div className={cn("flex min-w-0 items-center gap-2.5", vertical && "flex-col text-center")}>
         <span
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1",
@@ -87,7 +87,7 @@ export function Seat({
           {isBot ? "B" : "A"}
         </span>
         <div className={vertical ? "space-y-0.5" : "text-left"}>
-          <div className="text-xs font-semibold text-white/90">{name}</div>
+          <div className="text-xs font-semibold text-white/90 max-w-[7rem] truncate">{name}</div>
           <div className="text-[10px] text-white/50">{tileCount} batu</div>
         </div>
       </div>
@@ -117,7 +117,7 @@ export function Seat({
 
 function CornerGem({ color }: { color: "red" | "blue" }) {
   return (
-    <div className="flex items-center justify-center">
+    <div className="hidden items-center justify-center md:flex">
       <span
         className={cn(
           "size-2 rotate-45 rounded-[2px]",
@@ -198,7 +198,7 @@ export default function Meja() {
   return (
     <div className="relative flex min-h-screen flex-col bg-background">
       {/* Header meja */}
-      <header className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -233,11 +233,11 @@ export default function Meja() {
       </header>
 
       {/* Meja persegi: 4 sisi, 4 pemain */}
-      <main className="flex flex-1 items-center justify-center px-4 py-6">
-        <div className="grid w-full max-w-6xl grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] grid-rows-[auto_1fr_auto] gap-3">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 md:px-4 md:py-6">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="blue" />
-          <div className="flex justify-center">
+          <div className="col-span-2 flex justify-center md:col-span-1">
             <Seat
               {...seatProps(state, 2)}
               position="top"
@@ -261,7 +261,7 @@ export default function Meja() {
             />
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-3">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-3 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau bertekstur */}
             <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               {/* baut kuningan di empat sudut bingkai */}
@@ -357,7 +357,7 @@ export default function Meja() {
 
           {/* Baris bawah: sudut — tangan pemain — sudut */}
           <CornerGem color="blue" />
-          <section>
+          <section className="col-span-2 md:col-span-1">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-foreground">
