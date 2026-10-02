@@ -60,7 +60,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       items: [
         "Tim yang lebih dulu mencapai 101 poin memenangkan 1 set.",
         "Apollo: menang 101–0 memenangkan 2 set sekaligus (tidak berlaku di ronde pertama).",
-        "Set tidak dibatasi jumlah ronde — setelah Balak 6, kembali ke Balak Kosong hingga 101 tercapai.",      "Batas waktu 30 detik per giliran — kena penalti +11 poin untuk lawan.",
+        "Set tidak dibatasi jumlah ronde — setelah Balak 6, kembali ke Balak Kosong hingga 101 tercapai.",      "Batas waktu 30 detik per giliran — mode 2v2: kena penalti +11 poin untuk tim lawan.",
     ],
   },
   {
@@ -75,6 +75,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Habis balak sempurna: titik sisa lawan + 50 bonus.",
       "Beradu menang: pemenang ambil semua titik sisa di meja (termasuk batu sendiri).",
       "Beradu seri: pemegang seri (selain penutup) — bila 1 penerima: ½ semua titik sisa; bila banyak: +11 masing-masing.",
+      "Batas waktu 30 detik: TANPA penalti poin — kartu rekomendasi mode bot dikeluarkan, lalu giliran dilanjutkan ke pemain berikutnya.",
     ],
   },
 ];

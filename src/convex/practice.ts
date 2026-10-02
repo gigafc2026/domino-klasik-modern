@@ -200,6 +200,7 @@ export const view = query({
       turnStartedAt: st.turnStartedAt,
       lastCloser: st.lastCloser,
       timeoutsThisTurn: st.timeoutsThisTurn ?? 0,
+      timeoutRec: st.timeoutRec ?? null,
     });
 
     return {
@@ -552,7 +553,9 @@ export const nextRound = mutation({
   },
 });
 
-/** Penalti timeout (dipanggil klien pemain yang giliran saat waktu habis). */
+/** Lewat batas waktu 30 detik (dipanggil klien pemain yang giliran saat waktu habis).
+ * Mode single: TANPA penalti poin — kartu rekomendasi bot + giliran lanjut.
+ * Mode ganda: penalti +11 ke tim lawan (lihat game.ts). */
 export const timeoutMove = mutation({
   args: { code: v.string() },
   handler: async (ctx, { code }) => {

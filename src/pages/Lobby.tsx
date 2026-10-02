@@ -807,8 +807,9 @@ export default function Lobby() {
           <ShieldCheck className="mx-auto size-6 text-primary" />
           <h3 className="mt-2 font-semibold">Aturan klasik ditegakkan otomatis</h3>
           <p className="mx-auto mt-1 max-w-lg text-xs leading-5 text-muted-foreground">
-            Balak pembuka wajib, 5–6 balak otomatis di-shuffle ulang, pass palsu diblokir, dan penalti 30 detik
-            (+11 poin) diberlakukan sistem. Pendaftaran turnamen selalu gratis.
+            Balak pembuka wajib, 5–6 balak otomatis di-shuffle ulang, pass palsu diblokir, dan batas waktu 30
+            detik ditegakkan sistem: +11 poin untuk tim lawan di mode 2v2, serta kartu rekomendasi bot tanpa
+            penalti poin di mode single. Pendaftaran turnamen selalu gratis.
           </p>
         </section>
       </main>

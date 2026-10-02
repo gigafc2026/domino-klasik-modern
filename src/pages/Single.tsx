@@ -15,9 +15,9 @@ import { BoardView } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
-import type { SingleState } from "@/lib/domino/single";
+import type { SingleState, SingleTimeoutRec } from "@/lib/domino/single";
 import { useAuth } from "@/hooks/use-auth";
-import { ArrowLeft, Crown, LogOut, Timer, Trophy } from "lucide-react";
+import { ArrowLeft, Bot, Crown, LogOut, Timer, Trophy, X } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -185,6 +185,80 @@ export function RemainingSingle({ state }: { state: SingleState }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Kartu rekomendasi mode bot — dikeluarkan saat pemain melewati batas waktu
+ * 30 detik di mode single. Tanpa penalti poin, giliran tetap dilanjutkan.
+ * Dipakai bersama oleh meja single lokal (halaman ini) dan online (MejaOnline).
+ */
+export function BotRecommendationCard({
+  rec,
+  names,
+}: {
+  rec: SingleTimeoutRec | null;
+  names: string[];
+}) {
+  const [hidden, setHidden] = useState<SingleTimeoutRec | null>(null);
+  useEffect(() => {
+    if (!rec) return;
+    const t = window.setTimeout(() => setHidden(rec), 12_000);
+    return () => window.clearTimeout(t);
+  }, [rec]);
+  if (!rec || rec === hidden) return null;
+
+  const who = names[rec.playerIdx] ?? "Pemain";
+  const next = names[(rec.playerIdx + 1) % 4] ?? "pemain berikutnya";
+  const side = rec.move?.side === "left" ? "kiri" : "kanan";
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[45] flex justify-center px-3 sm:justify-end">
+      <div className="pointer-events-auto w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300 rounded-2xl border border-gold/50 bg-card/95 p-3 shadow-[0_18px_44px_rgba(0,0,0,0.55)] backdrop-blur">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold ring-1 ring-gold/40">
+            <Bot className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-bold tracking-wide text-gold">
+                  Rekomendasi Mode Bot
+                </p>
+                <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+                  <b className="text-foreground">{who}</b> melewati batas waktu 30 detik — tanpa
+                  penalti poin. Giliran dilanjutkan ke <b className="text-foreground">{next}</b>.
+                </p>
+              </div>
+              <button
+                aria-label="Tutup rekomendasi"
+                onClick={() => setHidden(rec)}
+                className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+            <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-emerald-400/25 bg-emerald-950/40 px-2.5 py-2">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                Saran bot
+              </span>
+              {rec.move ? (
+                <>
+                  <DominoTile tile={rec.move.tile} orientation="horizontal" className="h-6 w-11" />
+                  <span className="text-xs text-white/85">
+                    turunkan ke ujung <b className="text-gold">{side}</b>
+                  </span>
+                </>
+              ) : (
+                <span className="text-xs text-white/85">
+                  tidak ada batu cocok — sebaiknya <b className="text-gold">Lewat (Pass)</b>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -410,7 +484,7 @@ export default function Single() {
                     <span className="animate-pulse">{state.players[state.turn].name} berpikir…</span>
                   )}
                   {state.timeoutsThisTurn > 0 && (
-                    <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
+                    <span className="font-semibold text-amber-400">· lewat waktu — tanpa penalti</span>
                   )}
                 </div>
               )}
@@ -508,6 +582,9 @@ export default function Single() {
           </div>
         </ScrollArea>
       </aside>
+
+      {/* Kartu rekomendasi mode bot — muncul saat lewat batas waktu 30 detik */}
+      <BotRecommendationCard rec={state.timeoutRec} names={state.players.map((p) => p.name)} />
 
       {/* Intro animasi mengacak batu */}
       {shuffling && (

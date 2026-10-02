@@ -77,7 +77,7 @@ export function useSingleGame(playerName: string) {
     if (state.phase === "gameEnd" && prev.phase !== "gameEnd") playVictory();
   }, [state]);
 
-  // Timer giliran 30 detik (aturan penalti).
+  // Timer giliran 30 detik (batas waktu).
   useEffect(() => {
     if (state.phase !== "playing") return;
     setSecondsLeft(30);
@@ -89,7 +89,7 @@ export function useSingleGame(playerName: string) {
     return () => window.clearInterval(interval);
   }, [state.turn, state.turnStartedAt, state.phase]);
 
-  // Penalti bila waktu habis.
+  // Lewat batas waktu → kartu rekomendasi mode bot + giliran dilanjutkan (tanpa penalti).
   const timeoutFired = useRef<number | null>(null);
   useEffect(() => {
     if (state.phase !== "playing" || secondsLeft > 0) return;

@@ -20,7 +20,7 @@ import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { Seat, RemainingHands, TeamScoreboard } from "@/pages/Meja";
-import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
+import { SingleSeat, Standings, RemainingSingle, BotRecommendationCard } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { GameState } from "@/lib/domino/game";
 import type { SingleState } from "@/lib/domino/single";
@@ -172,6 +172,14 @@ export default function MejaOnline() {
     };
   }, [roomCode, state, room?.status, botStep]);
 
+  // ── Tick 1 detik: hitung mundur & deteksi timeout tetap jalan walau tidak
+  // ada update server (Convex hanya push saat dokumen berubah).
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
   // ── Penalti timeout giliran saya ─────────────────────────────────────
   const timeoutFired = useRef<number | null>(null);
   useEffect(() => {
@@ -183,7 +191,7 @@ export default function MejaOnline() {
     if (timeoutFired.current === state.turnStartedAt) return;
     timeoutFired.current = state.turnStartedAt;
     void timeoutMove({ code: roomCode });
-  }, [roomCode, state, room?.mySlot, timeoutMove]);
+  }, [roomCode, state, room?.mySlot, timeoutMove, tick]);
 
   // ── Drag & drop ──────────────────────────────────────────────────────
   const mySlot = room?.mySlot ?? 0;
@@ -732,9 +740,14 @@ export default function MejaOnline() {
                   ) : (
                     <span className="animate-pulse">{s.players[s.turn].name} berpikir…</span>
                   )}
-                  {s.timeoutsThisTurn > 0 && (
-                    <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
-                  )}
+                  {s.timeoutsThisTurn > 0 &&
+                    (isSingle ? (
+                      <span className="font-semibold text-amber-400">
+                        · lewat waktu — tanpa penalti
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
+                    ))}
                 </div>
               )}
               {isMyTurn && !legal.length && (
@@ -848,6 +861,14 @@ export default function MejaOnline() {
           </div>
         </ScrollArea>
       </aside>
+
+      {/* Kartu rekomendasi mode bot — mode single, saat lewat batas waktu 30 detik */}
+      {isSingle && (
+        <BotRecommendationCard
+          rec={(s as SingleState).timeoutRec ?? null}
+          names={(s as SingleState).players.map((p) => p.name)}
+        />
+      )}
 
       {drag && ghostPos && (
         <div
