@@ -15,6 +15,7 @@ import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { teamOf, TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
+import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
@@ -153,6 +154,9 @@ export default function Meja() {
   const theme = useDominoTheme();
   const me = state.players[0];
   const partner = state.players[2];
+  // Jeda 1.5 detik: batu terakhir harus terlihat jelas sebelum skor ronde muncul.
+  const roundEnded = state.phase === "roundEnd" || state.phase === "setEnd";
+  const showScore = useRoundEndDelay(roundEnded);
 
   const myTurnPlayable = new Set(myMoves.map((m) => `${m.tile.a}-${m.tile.b}`));
   const revealHands = state.phase !== "playing"; // ronde berakhir: buka semua batu tersisa
@@ -311,6 +315,7 @@ export default function Meja() {
                   <BoardView
                     board={state.board}
                     highlightEnds={isPlayerTurn}
+                    highlightLast={roundEnded}
                     dropZone={
                       isPlayerTurn
                         ? {
@@ -472,7 +477,7 @@ export default function Meja() {
       )}
 
       {/* Dialog akhir ronde */}
-      <Dialog open={state.phase === "roundEnd" || state.phase === "setEnd"}>
+      <Dialog open={showScore}>
         <DialogContent className="sm:max-w-md">
           {state.phase === "setEnd" && state.setResult ? (
             <>

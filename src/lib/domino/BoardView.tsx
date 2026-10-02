@@ -177,9 +177,21 @@ function useAvailableWidth<T extends HTMLElement>(key: unknown) {
   return [ref, width] as const;
 }
 
-export function BoardView({ board, highlightEnds, dropZone }: { board: BoardState; highlightEnds?: boolean; dropZone?: DropZoneInfo }) {
+export function BoardView({
+  board,
+  highlightEnds,
+  highlightLast,
+  dropZone,
+}: {
+  board: BoardState;
+  highlightEnds?: boolean;
+  /** Sorot tegas batu terakhir yang diturunkan (saat ronde berakhir). */
+  highlightLast?: boolean;
+  dropZone?: DropZoneInfo;
+}) {
   const { places, chain, boxW, boxH } = layoutBoard(board);
   const total = chain.length;
+  const lastIdx = board.lastSide === "left" ? 0 : total - 1;
 
   // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
   const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
@@ -230,19 +242,25 @@ export function BoardView({ board, highlightEnds, dropZone }: { board: BoardStat
           {chain.map((t, i) => {
             const p = places[i];
             const isEnd = i === 0 || i === total - 1;
+            const isLast = !!highlightLast && i === lastIdx;
+            const glow = (isEnd && !!highlightEnds) || isLast;
+            const pad = glow ? 2 : 0;
             const shown: Tile = p.swap && t.a !== t.b ? { a: t.b, b: t.a } : t;
             return (
               <div
                 key={i}
                 className={[
                   "absolute flex items-center justify-center rounded-md transition-all",
-                  isEnd && highlightEnds ? "bg-gold/20 p-0.5 shadow-[0_0_14px_rgba(214,175,55,0.4)]" : "",
+                  glow ? "bg-gold/20 p-0.5 shadow-[0_0_14px_rgba(214,175,55,0.4)]" : "",
+                  isLast
+                    ? "z-10 bg-gold/30 ring-2 ring-gold shadow-[0_0_26px_rgba(214,175,55,0.9)]"
+                    : "",
                 ].join(" ")}
                 style={{
-                  left: p.x + ox - (isEnd && highlightEnds ? 2 : 0),
-                  top: p.y + oy - (isEnd && highlightEnds ? 2 : 0),
-                  width: p.w + (isEnd && highlightEnds ? 4 : 0),
-                  height: p.h + (isEnd && highlightEnds ? 4 : 0),
+                  left: p.x + ox - pad,
+                  top: p.y + oy - pad,
+                  width: p.w + pad * 2,
+                  height: p.h + pad * 2,
                 }}
                 title={
                   i === 0

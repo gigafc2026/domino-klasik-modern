@@ -17,6 +17,7 @@ import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import type { SingleState } from "@/lib/domino/single";
 import { useAuth } from "@/hooks/use-auth";
+import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
 import { ArrowLeft, Crown, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
@@ -207,6 +208,9 @@ export default function Single() {
   const game = useSingleGame(playerName);
   const { state, isPlayerTurn, secondsLeft, myMoves, play, pass, nextRound, restart, shuffling } = game;
   const me = state.players[0];
+  // Jeda 1.5 detik: batu terakhir harus terlihat jelas sebelum skor ronde muncul.
+  const roundEnded = state.phase === "roundEnd" || state.phase === "gameEnd";
+  const showScore = useRoundEndDelay(roundEnded);
 
   const leaderScore = Math.max(...state.scores);
   const myRank = [0, 1, 2, 3].filter((i) => state.scores[i] > state.scores[0]).length + 1;
@@ -382,6 +386,7 @@ export default function Single() {
                   <BoardView
                     board={state.board}
                     highlightEnds={isPlayerTurn}
+                    highlightLast={roundEnded}
                     dropZone={
                       isPlayerTurn
                         ? {
@@ -540,7 +545,7 @@ export default function Single() {
       )}
 
       {/* Dialog akhir ronde / akhir game */}
-      <Dialog open={state.phase === "roundEnd" || state.phase === "gameEnd"}>
+      <Dialog open={showScore}>
         <DialogContent className="sm:max-w-lg">
           {state.phase === "gameEnd" && state.gameEnd ? (
             <>

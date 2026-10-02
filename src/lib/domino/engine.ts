@@ -45,7 +45,12 @@ export const canPlay = (t: Tile, ends: [number, number] | null) =>
 // ── Struktur papan ─────────────────────────────────────────────────────────
 
 export type PlacedTile = { tile: Tile; playerIdx: number; turn: number; double: boolean };
-export type BoardState = { left: Tile[]; right: Tile[] };
+export type BoardState = {
+  left: Tile[];
+  right: Tile[];
+  /** sisi tempat batu TERAKHIR diturunkan (untuk sorot batu penutup ronde) */
+  lastSide?: "left" | "right";
+};
 
 export function emptyBoard(): BoardState {
   return { left: [], right: [] };
@@ -62,18 +67,18 @@ export function boardEnds(board: BoardState): [number, number] | null {
 export function placeTile(board: BoardState, tile: Tile, side: "left" | "right"): BoardState {
   if (board.left.length === 0 && board.right.length === 0) {
     // Batu pertama (balak pembuka) diletakkan lurus menghadap partner.
-    return { left: [], right: [tile] };
+    return { left: [], right: [tile], lastSide: "right" as const };
   }
   if (side === "left") {
     // Ujung kiri terbuka: sisi a dari batu terkiri, atau sisi a batu pertama bila rantai kiri kosong.
     const open = board.left.length > 0 ? board.left[0].a : board.right[0].a;
     const t = tile.b === open ? tile : { a: tile.b, b: tile.a };
-    return { left: [t, ...board.left], right: board.right };
+    return { left: [t, ...board.left], right: board.right, lastSide: "left" as const };
   }
   const lastRight = board.right[board.right.length - 1];
   const open = lastRight ? lastRight.b : board.left[board.left.length - 1].b;
   const t = tile.a === open ? tile : { a: tile.b, b: tile.a };
-  return { left: board.left, right: [...board.right, t] };
+  return { left: board.left, right: [...board.right, t], lastSide: "right" as const };
 }
 
 /** Batu pertama yang diletakkan harus balak wajib ronde tsb. */

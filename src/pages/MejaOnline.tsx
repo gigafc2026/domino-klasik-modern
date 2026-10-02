@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
 import { useAuth } from "@/hooks/use-auth";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
@@ -94,6 +95,11 @@ export default function MejaOnline() {
 
   const state = room?.state ?? null;
   const isSingle = room?.mode === "single";
+  // Jeda 1.5 detik: batu terakhir harus terlihat jelas sebelum skor ronde muncul.
+  const roundEnded =
+    state !== null &&
+    (state.phase === "roundEnd" || state.phase === "setEnd" || state.phase === "gameEnd");
+  const showScore = useRoundEndDelay(roundEnded);
 
   // Tautan ?kode= dari admin: gabung otomatis bila masih ada kursi kosong.
   const autoJoinTried = useRef(false);
@@ -760,7 +766,7 @@ export default function MejaOnline() {
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
                 <div className="relative px-2 py-4">
-                  <BoardView board={s.board} highlightEnds={isMyTurn} dropZone={dropZone} />
+                  <BoardView board={s.board} highlightEnds={isMyTurn} highlightLast={roundEnded} dropZone={dropZone} />
                 </div>
               </div>
             </div>
@@ -897,7 +903,7 @@ export default function MejaOnline() {
         </div>
       )}
 
-      <Dialog open={s.phase === "roundEnd" || s.phase === "setEnd" || s.phase === "gameEnd"}>
+      <Dialog open={showScore}>
         <DialogContent className="sm:max-w-lg">
           {isSingle ? (
             (s as SingleState).phase === "gameEnd" && (s as SingleState).gameEnd ? (
