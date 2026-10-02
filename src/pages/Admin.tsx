@@ -1082,7 +1082,11 @@ export default function Admin() {
                 />
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">Pendaftaran turnamen selalu gratis untuk pemain.</p>
+            <p className="text-xs text-muted-foreground">
+              Pendaftaran turnamen selalu gratis untuk pemain. Turnamen otomatis
+              berstatus <b>Berlangsung</b> (pendaftaran ditutup) saat <b>Waktu mulai</b>{" "}
+              tiba — tidak perlu dibuka manual.
+            </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setTDialog(false)}>

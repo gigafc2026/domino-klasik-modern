@@ -1,6 +1,16 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
+
+/**
+ * Jadwalkan otomatis-mulai tepat pada `startsAt`.
+ * Job ini idempotent: kalau jadwal digeser admin, ia menata ulang dirinya;
+ * kalau status sudah bukan "open", ia batal sendiri.
+ */
+async function scheduleAutoStart(ctx: any, id: any, startsAt: number): Promise<void> {
+  await ctx.scheduler.runAt(Math.max(startsAt, Date.now()), internal.tournaments.autoStartTournament, { id });
+}
 
 /** Khusus admin — untuk aksi pengujian seperti menambah bot turnamen. */
 async function requireAdmin(ctx: any): Promise<void> {
@@ -43,12 +53,15 @@ export const create = mutation({
   handler: async (ctx, { type, ...args }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
-    return await ctx.db.insert("tournaments", {
+    const id = await ctx.db.insert("tournaments", {
       ...args,
       type: type ?? "single",
       status: "open",
       createdAt: Date.now(),
     });
+    // Mulai otomatis saat jadwal tiba — tanpa menunggu admin membuka panel.
+    await scheduleAutoStart(ctx, id, args.startsAt);
+    return id;
   },
 });
 
@@ -73,6 +86,47 @@ export const update = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
     await ctx.db.patch(id, { ...rest, type: type ?? "single" });
+    // (Re)jadwalkan auto-start hanya selama pendaftaran masih terbuka.
+    if (rest.status === "open") await scheduleAutoStart(ctx, id, rest.startsAt);
+  },
+});
+
+/**
+ * Dijalankan Convex scheduler tepat pada `startsAt`.
+ * Idempotent & aman terhadap perubahan jadwal:
+ * - status sudah "ongoing"/"completed" → batal;
+ * - jadwal digeser ke masa depan → tata ulang diri ke jadwal baru;
+ * - jadwal tercapai → tutup pendaftaran & mulai turnamen.
+ */
+export const autoStartTournament = internalMutation({
+  args: { id: v.id("tournaments") },
+  handler: async (ctx, { id }) => {
+    const t = await ctx.db.get(id);
+    if (!t || t.status !== "open") return;
+    const now = Date.now();
+    if (t.startsAt > now) {
+      await scheduleAutoStart(ctx, id, t.startsAt);
+      return;
+    }
+    await ctx.db.patch(id, { status: "ongoing" });
+  },
+});
+
+/**
+ * Jaring pengaman server-side: buka pendaftaran turnamen yang lewat jadwal
+ * (data lama/seed yang tidak punya job terjadwal). Dipanggil cron tiap menit.
+ */
+export const sweepOverdue = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const open = await ctx.db
+      .query("tournaments")
+      .withIndex("by_status", (q) => q.eq("status", "open"))
+      .collect();
+    for (const t of open) {
+      if (t.startsAt <= now) await ctx.db.patch(t._id, { status: "ongoing" });
+    }
   },
 });
 

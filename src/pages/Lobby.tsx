@@ -618,6 +618,13 @@ export default function Lobby() {
               const isCaptain = myTeam?.isCaptain ?? false;
               const teamReady = myTeam != null && isCaptain && myTeam.memberCount >= 2;
 
+              const open = t.status === "open";
+              const closedLabel =
+                t.status === "ongoing" ? "Turnamen berlangsung" : "Turnamen selesai";
+              const closedHint =
+                t.status === "ongoing"
+                  ? "Pendaftaran ditutup — turnamen mulai otomatis sesuai jadwal."
+                  : "Turnamen sudah selesai.";
               let label: string;
               let hint: string | null = null;
               let disabled: boolean;
@@ -628,6 +635,11 @@ export default function Lobby() {
                   disabled = busy === t._id;
                   onClick = () => handleUnregister(t._id);
                   if (!isCaptain) hint = "Hanya kapten yang dapat membatalkan pendaftaran.";
+                } else if (!open) {
+                  label = closedLabel;
+                  hint = closedHint;
+                  disabled = true;
+                  onClick = () => {};
                 } else {
                   label = "Daftarkan tim";
                   disabled = busy === t._id || full || !teamReady;
@@ -640,6 +652,11 @@ export default function Lobby() {
                   else if (myTeam.memberCount < 2)
                     hint = "Tim belum lengkap — butuh 2 orang anggota.";
                 }
+              } else if (!open && !registered) {
+                label = closedLabel;
+                hint = closedHint;
+                disabled = true;
+                onClick = () => {};
               } else {
                 label = registered ? "Batal daftar" : full ? "Kuota penuh" : "Daftar gratis";
                 disabled = busy === t._id || (full && !registered);
