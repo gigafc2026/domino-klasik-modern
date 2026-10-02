@@ -148,10 +148,10 @@ export default function Lobby() {
             <Tabs defaultValue="bot" className="mt-6 w-full max-w-md">
               <TabsList className="grid w-full grid-cols-3 bg-black/30">
                 <TabsTrigger value="bot" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
-                  <Bot className="size-4" /> vs Bot
+                  <Bot className="size-4" /> vs Bot <span className="text-xs font-normal text-emerald-950/70">(2v2)</span>
                 </TabsTrigger>
                 <TabsTrigger value="single" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
-                  <Trophy className="size-4" /> Single
+                  <Trophy className="size-4" /> vs Bot <span className="text-xs font-normal text-emerald-950/70">(1v3)</span>
                 </TabsTrigger>
                 <TabsTrigger value="online" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
                   <Globe className="size-4" /> Online
