@@ -144,15 +144,94 @@ export function playTick(secondsLeft: number) {
   tone(c, { freq: freq * 2, dur: 0.07, type: "sine", gain: 0.1 }); // harmonik biar jelas
 }
 
-/** Suara saat pemain/bot MELEWATI giliran: vokal jelas "Leewaat". */
-export function playPass() {
+/** Pilihan suara manusia yang mengucapkan "Lewat" (dipilih pemain). */
+export type PassVoice = "pria" | "wanita" | "anak" | "tua" | "serak";
+
+export const PASS_VOICES: { id: PassVoice; label: string; hint: string }[] = [
+  { id: "pria", label: "Pria", hint: "Jelas & tenang — suara bawaan" },
+  { id: "wanita", label: "Wanita", hint: "Tinggi & tegas" },
+  { id: "anak", label: "Anak", hint: "Cepat & ceria" },
+  { id: "tua", label: "Tua", hint: "Berat, lambat & berat napas" },
+  { id: "serak", label: "Serak", hint: "Rapuh & sedikit berbisik" },
+];
+
+const PASS_VOICE_KEY = "orao.passVoice";
+let passVoiceCache: PassVoice | null = null;
+
+/** Suara "Lewat" yang sedang dipakai (tersimpan di localStorage). */
+export function getPassVoice(): PassVoice {
+  if (passVoiceCache) return passVoiceCache;
+  try {
+    const raw = window.localStorage.getItem(PASS_VOICE_KEY);
+    if (raw && PASS_VOICES.some((v) => v.id === raw)) passVoiceCache = raw as PassVoice;
+  } catch {
+    /* localStorage bisa tidak tersedia — pakai bawaan */
+  }
+  return passVoiceCache ?? "pria";
+}
+
+/** Pilih & simpan suara "Lewat". */
+export function setPassVoice(v: PassVoice) {
+  passVoiceCache = v;
+  try {
+    window.localStorage.setItem(PASS_VOICE_KEY, v);
+  } catch {
+    /* abaikan */
+  }
+}
+
+/** Ucapan "Lewat" dengan karakter suara manusia yang dipilih. */
+function speakLewat(c: AudioContext, v: PassVoice) {
+  switch (v) {
+    case "wanita": {
+      // "Le" — nada tinggi, formant terang.
+      vowel(c, 0, 0.26, 400, 2150, 0.3, 214);
+      // "waaat" — /u/ menuju /a/, sedikit melandai di akhir.
+      vowel(c, 0.22, 0.46, 330, 780, 0.34, 206, { f1: 880, f2: 1320 });
+      noiseBurst(c, 0.7, 0.05, 3600, 0.34);
+      break;
+    }
+    case "anak": {
+      // Pendek, cepat, nada anak-anak.
+      vowel(c, 0, 0.2, 430, 2350, 0.3, 285);
+      vowel(c, 0.17, 0.34, 350, 850, 0.34, 275, { f1: 950, f2: 1450 });
+      noiseBurst(c, 0.48, 0.04, 4200, 0.3);
+      break;
+    }
+    case "tua": {
+      // Lambat, berat, diiringi napas tua.
+      vowel(c, 0, 0.36, 380, 1750, 0.3, 96);
+      vowel(c, 0.32, 0.56, 300, 700, 0.34, 88, { f1: 760, f2: 1150 });
+      noiseBurst(c, 0.34, 0.34, 700, 0.06);
+      noiseBurst(c, 0.9, 0.06, 2600, 0.3);
+      break;
+    }
+    case "serak": {
+      // Rapuh — vokal rendah disertai desis napas.
+      vowel(c, 0, 0.3, 360, 1900, 0.26, 128);
+      noiseBurst(c, 0.02, 0.26, 1800, 0.14);
+      vowel(c, 0.26, 0.48, 320, 740, 0.3, 118, { f1: 820, f2: 1240 });
+      noiseBurst(c, 0.3, 0.42, 1400, 0.12);
+      noiseBurst(c, 0.76, 0.05, 3000, 0.34);
+      break;
+    }
+    default: {
+      // Pria — jelas & tenang (suara bawaan, sama dengan versi lama).
+      vowel(c, 0, 0.3, 300, 2150, 0.36, 134);
+      vowel(c, 0.24, 0.42, 340, 720, 0.42, 116, { f1: 790, f2: 1180 });
+      noiseBurst(c, 0.64, 0.05, 3300, 0.4);
+    }
+  }
+}
+
+/**
+ * Suara saat pemain/bot MELEWATI giliran: vokal jelas "Lewat".
+ * `voice` opsional — tanpa argumen memakai suara yang dipilih pemain.
+ */
+export function playPass(voice?: PassVoice) {
   const c = ac();
   if (!c) return;
-  // "Lee" — vokal /i/ pendek.
-  vowel(c, 0, 0.3, 300, 2150, 0.36, 134);
-  // "waat" — gelincir /w/ (formant /u/) menuju /a/, ditutup plosif.
-  vowel(c, 0.24, 0.42, 340, 720, 0.42, 116, { f1: 790, f2: 1180 });
-  noiseBurst(c, 0.64, 0.05, 3300, 0.4);
+  speakLewat(c, voice ?? getPassVoice());
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */

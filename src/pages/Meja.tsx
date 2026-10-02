@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useDominoGame } from "@/hooks/use-domino-game";
+import { PassVoicePicker } from "@/components/PassVoicePicker";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
@@ -215,6 +216,7 @@ export default function Meja() {
             <Trophy className="size-3.5" />
             Set {state.setsWon[0]}–{state.setsWon[1]}
           </Badge>
+          <PassVoicePicker />
           <Button variant="outline" size="sm" onClick={restart}>
             Ulangi set
           </Button>

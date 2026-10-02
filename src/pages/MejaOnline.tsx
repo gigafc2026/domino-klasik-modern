@@ -21,6 +21,7 @@ import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { Seat, RemainingHands, TeamScoreboard } from "@/pages/Meja";
 import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
+import { PassVoicePicker } from "@/components/PassVoicePicker";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { GameState } from "@/lib/domino/game";
 import type { SingleState } from "@/lib/domino/single";
@@ -645,6 +646,7 @@ export default function MejaOnline() {
               </>
             )}
           </Badge>
+          <PassVoicePicker />
           <Button
             variant="ghost"
             size="icon"
