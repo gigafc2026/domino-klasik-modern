@@ -71,7 +71,10 @@ function noiseBurst(c: AudioContext, at: number, dur: number, freq: number, gain
   src.stop(t0 + dur + 0.02);
 }
 
-/** Nada vokal mirip suara manusia: sawtooth yang difilter dua formant. */
+/**
+ * Nada vokal mirip suara manusia: sawtooth yang difilter dua formant.
+ * `glide` menggelincirkan kedua formant selama durasi (untuk diftong /w/→/a/ dsb).
+ */
 function vowel(
   c: AudioContext,
   at: number,
@@ -80,20 +83,23 @@ function vowel(
   f2: number,
   gain: number,
   base = 118,
+  glide?: { f1: number; f2: number },
 ) {
   const t0 = c.currentTime + at;
   const o = c.createOscillator();
   o.type = "sawtooth";
   o.frequency.setValueAtTime(base, t0);
+  if (glide) o.frequency.linearRampToValueAtTime(base * 1.06, t0 + dur);
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.03);
-  g.gain.setValueAtTime(gain, t0 + Math.max(0.04, dur - 0.06));
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.04);
+  g.gain.setValueAtTime(gain, t0 + Math.max(0.05, dur - 0.08));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  const formant = (freq: number, q: number, vol: number) => {
+  const formant = (freq: number, q: number, vol: number, to?: number) => {
     const f = c.createBiquadFilter();
     f.type = "bandpass";
-    f.frequency.value = freq;
+    f.frequency.setValueAtTime(freq, t0);
+    if (to) f.frequency.linearRampToValueAtTime(to, t0 + dur);
     f.Q.value = q;
     const fg = c.createGain();
     fg.gain.value = vol;
@@ -101,8 +107,8 @@ function vowel(
     f.connect(fg);
     fg.connect(g);
   };
-  formant(f1, 9, 1);
-  formant(f2, 11, 0.55);
+  formant(f1, 9, 1, glide?.f1);
+  formant(f2, 11, 0.55, glide?.f2);
   g.connect(c.destination);
   o.start(t0);
   o.stop(t0 + dur + 0.04);
@@ -124,13 +130,17 @@ export function playTurnChime() {
   tone(c, { freq: 1318.51, at: 0.13, dur: 0.13, type: "square", gain: 0.2 });
 }
 
-/** Suara saat pemain/bot MELEWATI giliran: vokal dua suku kata "le-wat". */
+/** Suara saat pemain/bot MELEWATI giliran: vokal jelas "Leeewwaatt". */
 export function playPass() {
   const c = ac();
   if (!c) return;
-  vowel(c, 0, 0.15, 520, 1750, 0.3); // suku kata "le"
-  noiseBurst(c, 0.16, 0.04, 2600, 0.16); // konsonan "w"
-  vowel(c, 0.17, 0.26, 730, 1120, 0.32, 108); // suku kata "wat"
+  // "Leeee" — vokal /i/ panjang (F1 rendah, F2 tinggi).
+  vowel(c, 0, 0.5, 300, 2150, 0.36, 134);
+  // "wwaaa" — gelincir /w/ (formant /u/) menuju /a/ panjang.
+  vowel(c, 0.42, 0.7, 330, 720, 0.42, 116, { f1: 780, f2: 1180 });
+  // Hentakan akhir "tt" — plosif jelas menutup kata.
+  noiseBurst(c, 1.1, 0.055, 3300, 0.4);
+  tone(c, { freq: 160, at: 1.1, dur: 0.05, type: "square", gain: 0.14 });
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */
