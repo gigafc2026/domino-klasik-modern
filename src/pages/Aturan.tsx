@@ -75,7 +75,8 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Habis balak sempurna: titik sisa lawan + 50 bonus.",
       "Beradu menang: pemenang ambil semua titik sisa di meja (termasuk batu sendiri).",
       "Beradu seri: pemegang seri (selain penutup) — bila 1 penerima: ½ semua titik sisa; bila banyak: +11 masing-masing.",
-      "Batas waktu 30 detik: TANPA penalti poin — kartu rekomendasi mode bot dikeluarkan, lalu giliran dilanjutkan ke pemain berikutnya.",
+      "Batas waktu 30 detik: TANPA penalti poin & tanpa pass — batu rekomendasi versi bot otomatis diturunkan ke meja, lalu giliran dilanjutkan ke pemain berikutnya.",
+      "Sisa 5 detik giliran berbunyi detikan (makin tinggi tiap detik) agar pemain sadar waktu.",
     ],
   },
 ];

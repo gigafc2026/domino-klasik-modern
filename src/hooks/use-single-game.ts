@@ -17,6 +17,7 @@ import {
   playPass,
   playRoundEnd,
   playShuffle,
+  playTick,
   playTilePlace,
   playTurnChime,
   playVictory,
@@ -89,7 +90,17 @@ export function useSingleGame(playerName: string) {
     return () => window.clearInterval(interval);
   }, [state.turn, state.turnStartedAt, state.phase]);
 
-  // Lewat batas waktu → kartu rekomendasi mode bot + giliran dilanjutkan (tanpa penalti).
+  // ── Sadarkan waktu: detikan tegas di 5 detik terakhir giliran pemain ──
+  const prevSeconds = useRef(30);
+  useEffect(() => {
+    const dropped = secondsLeft < prevSeconds.current;
+    prevSeconds.current = secondsLeft;
+    if (state.phase !== "playing" || !isPlayerTurn) return;
+    if (dropped && secondsLeft >= 1 && secondsLeft <= 5) playTick(secondsLeft);
+  }, [secondsLeft, state.phase, isPlayerTurn]);
+
+  // Lewat batas waktu → batu rekomendasi versi bot diturunkan otomatis, giliran
+  // lanjut ke pemain berikutnya (tanpa penalti poin, tanpa pass).
   const timeoutFired = useRef<number | null>(null);
   useEffect(() => {
     if (state.phase !== "playing" || secondsLeft > 0) return;

@@ -48,14 +48,6 @@ export type SingleRoundResult = {
   winnerIdx: number | null;
 };
 
-/** Kartu rekomendasi mode bot — dikeluarkan saat pemain melewati batas waktu 30 detik. */
-export type SingleTimeoutRec = {
-  playerIdx: number;
-  /** saran langkah mode bot (null = tidak ada batu cocok → pass) */
-  move: { tile: Tile; side: "left" | "right" } | null;
-  at: number;
-};
-
 export type SingleState = {
   players: SinglePlayer[];
   board: BoardState;
@@ -70,8 +62,6 @@ export type SingleState = {
   turnStartedAt: number;
   lastCloser: number | null;
   timeoutsThisTurn: number;
-  /** kartu rekomendasi bot terakhir; di-reset saat giliran dimainkan normal */
-  timeoutRec: SingleTimeoutRec | null;
 };
 
 export const POINTS_MADE_OPPONENT_PASS = 7; // aturan e
@@ -100,7 +90,6 @@ export function createSingleGame(playerName: string): SingleState {
     turnStartedAt: Date.now(),
     lastCloser: null,
     timeoutsThisTurn: 0,
-    timeoutRec: null,
   };
   return startSingleRound(state);
 }
@@ -118,7 +107,6 @@ export function startSingleRound(state: SingleState): SingleState {
     gameEnd: null,
     lastCloser: null,
     timeoutsThisTurn: 0,
-    timeoutRec: null,
     players: state.players.map((p) => ({ ...p, hand: [] })),
   };
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -227,7 +215,6 @@ export function playSingleTile(
     passStreak: 0,
     lastCloser: idx,
     timeoutsThisTurn: 0,
-    timeoutRec: null,
   };
   pushLog(s, `${player.name} menurunkan ${tile.a}-${tile.b}.`, "info");
 
@@ -247,7 +234,6 @@ export function playSingleTile(
       turn: (ns.turn + 1) % 4,
       turnStartedAt: Date.now(),
       timeoutsThisTurn: 0,
-      timeoutRec: null,
     };
   }
   if (ns.passStreak >= 4) return finishSingleByBeradu(ns);
@@ -264,7 +250,6 @@ export function passSingleTurn(state: SingleState, idx: number): SingleState {
     turn: (idx + 1) % 4,
     turnStartedAt: Date.now(),
     timeoutsThisTurn: 0,
-    timeoutRec: null,
   };
   pushLog(s, `${state.players[idx].name} pass.`, "info");
   awardPass(s, idx);
@@ -279,7 +264,6 @@ export function passSingleTurn(state: SingleState, idx: number): SingleState {
       turn: (s.turn + 1) % 4,
       turnStartedAt: Date.now(),
       timeoutsThisTurn: 0,
-      timeoutRec: null,
     };
   }
   if (s.passStreak >= 4) return finishSingleByBeradu(s);
@@ -424,32 +408,33 @@ export function continueSingleGame(state: SingleState): SingleState {
 }
 
 /**
- * Batas waktu 30 detik di mode SINGLE — TANPA penalti poin:
- *  - kartu rekomendasi mode bot dikeluarkan (saran langkah untuk pemain yang
- *    melewati batas waktu), lalu
- *  - giliran dilanjutkan ke pemain berikutnya dengan timer 30 detik baru.
+ * Batas waktu 30 detik di mode SINGLE — TANPA penalti poin & TANPA pass:
+ * batu rekomendasi versi bot otomatis diturunkan ke meja, lalu giliran
+ * dilanjutkan ke pemain berikutnya (timer 30 detik baru).
+ * Pengecualian: bila pemain benar-benar tidak punya batu cocok, sistem
+ * melewati gilirannya otomatis — satu-satunya cara agar ronde tetap jalan.
  */
 export function applySingleTimeoutPenalty(state: SingleState): SingleState {
   if (state.phase !== "playing") return state;
   const idx = state.turn;
-  const next = (idx + 1) % 4;
-  const move = singleBotMove(state); // saran mode bot untuk pemain yang telat
-  const s: SingleState = {
-    ...state,
-    timeoutsThisTurn: 1,
-    timeoutRec: { playerIdx: idx, move, at: Date.now() },
-  };
-  const saran = move
-    ? `${move.tile.a}-${move.tile.b} (ujung ${move.side === "left" ? "kiri" : "kanan"})`
-    : "pass (tidak ada batu cocok)";
+  const move = singleBotMove(state);
+  const s: SingleState = { ...state, timeoutsThisTurn: 1 };
+
+  if (!move) {
+    pushLog(
+      s,
+      `${state.players[idx].name} melebihi 30 detik — tidak ada batu cocok, giliran dilewati otomatis (tanpa penalti poin).`,
+      "warn",
+    );
+    return { ...passSingleTurn(s, idx), timeoutsThisTurn: 1 };
+  }
+
   pushLog(
     s,
-    `${state.players[idx].name} melebihi 30 detik — kartu rekomendasi bot dikeluarkan: ${saran}. Tanpa penalti poin; giliran dilanjutkan ke ${s.players[next].name}.`,
+    `${state.players[idx].name} melebihi 30 detik — batu ${move.tile.a}-${move.tile.b} diturunkan otomatis (rekomendasi versi bot).`,
     "warn",
   );
-  s.turn = next;
-  s.turnStartedAt = Date.now();
-  return s;
+  return { ...playSingleTile(s, idx, move.tile, move.side), timeoutsThisTurn: 1 };
 }
 
 export const singleTurnTimeLimit = TURN_SECONDS;

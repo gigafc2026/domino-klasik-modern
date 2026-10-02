@@ -20,7 +20,7 @@ import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { Seat, RemainingHands, TeamScoreboard } from "@/pages/Meja";
-import { SingleSeat, Standings, RemainingSingle, BotRecommendationCard } from "@/pages/Single";
+import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { GameState } from "@/lib/domino/game";
 import type { SingleState } from "@/lib/domino/single";
@@ -34,6 +34,7 @@ import {
   playCrowdRoar,
   playPass,
   playRoundEnd,
+  playTick,
   playTilePlace,
   playTurnChime,
   playVictory,
@@ -192,6 +193,23 @@ export default function MejaOnline() {
     timeoutFired.current = state.turnStartedAt;
     void timeoutMove({ code: roomCode });
   }, [roomCode, state, room?.mySlot, timeoutMove, tick]);
+
+  // ── Sadarkan waktu: detikan tegas di 5 detik terakhir giliran saya ──
+  const tickedSecond = useRef<number | null>(null);
+  useEffect(() => {
+    if (!isSingle || !state || state.phase !== "playing" || state.turn !== (room?.mySlot ?? -1)) {
+      tickedSecond.current = null;
+      return;
+    }
+    const remaining = 30 - Math.floor((Date.now() - state.turnStartedAt) / 1000);
+    if (remaining > 5 || remaining <= 0) {
+      tickedSecond.current = null;
+      return;
+    }
+    if (tickedSecond.current === remaining) return;
+    tickedSecond.current = remaining;
+    playTick(remaining);
+  }, [isSingle, state, room?.mySlot, tick]);
 
   // ── Drag & drop ──────────────────────────────────────────────────────
   const mySlot = room?.mySlot ?? 0;
@@ -743,7 +761,7 @@ export default function MejaOnline() {
                   {s.timeoutsThisTurn > 0 &&
                     (isSingle ? (
                       <span className="font-semibold text-amber-400">
-                        · lewat waktu — tanpa penalti
+                        · otomatis (lewat waktu)
                       </span>
                     ) : (
                       <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
@@ -861,14 +879,6 @@ export default function MejaOnline() {
           </div>
         </ScrollArea>
       </aside>
-
-      {/* Kartu rekomendasi mode bot — mode single, saat lewat batas waktu 30 detik */}
-      {isSingle && (
-        <BotRecommendationCard
-          rec={(s as SingleState).timeoutRec ?? null}
-          names={(s as SingleState).players.map((p) => p.name)}
-        />
-      )}
 
       {drag && ghostPos && (
         <div

@@ -130,6 +130,20 @@ export function playTurnChime() {
   tone(c, { freq: 1318.51, at: 0.13, dur: 0.13, type: "square", gain: 0.2 });
 }
 
+/**
+ * Detikan tegas di detik-detik akhir giliran (sisa 5→1 detik) agar pemain
+ * lebih sadar waktu. Nama makin tinggi tiap detik (urgensi meningkat).
+ */
+export function playTick(secondsLeft: number) {
+  const c = ac();
+  if (!c) return;
+  const step = Math.min(5, Math.max(1, Math.round(secondsLeft)));
+  const freq = 1245 + (5 - step) * 130; // 5 detik → 1245 Hz … 1 detik → 1765 Hz
+  noiseBurst(c, 0, 0.03, 3600, 0.3); // klik pendek yang tegas
+  tone(c, { freq, dur: 0.1, type: "square", gain: 0.24 }); // nada utama lantang
+  tone(c, { freq: freq * 2, dur: 0.07, type: "sine", gain: 0.1 }); // harmonik biar jelas
+}
+
 /** Suara saat pemain/bot MELEWATI giliran: vokal jelas "Leewaat". */
 export function playPass() {
   const c = ac();
