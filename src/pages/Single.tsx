@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSingleGame } from "@/hooks/use-single-game";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
@@ -27,6 +28,7 @@ type SeatPosition = "top" | "left" | "right";
 export function SingleSeat({
   name,
   isBot,
+  avatar,
   tileCount,
   active,
   position,
@@ -38,6 +40,8 @@ export function SingleSeat({
 }: {
   name: string;
   isBot: boolean;
+  /** Foto wajah pemain (opsional) */
+  avatar?: string;
   tileCount: number;
   active: boolean;
   position: SeatPosition;
@@ -64,16 +68,19 @@ export function SingleSeat({
         </span>
       )}
       <div className={cn("flex min-w-0 items-center gap-2.5", vertical && "flex-col text-center")}>
-        <span
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1",
-            isBot
-              ? "bg-muted text-muted-foreground ring-border"
-              : "bg-emerald-500/25 text-emerald-200 ring-emerald-300/40",
-          )}
-        >
-          {isBot ? "B" : "A"}
-        </span>
+        <Avatar className="size-8 shrink-0 ring-1 ring-white/15">
+          <AvatarImage src={avatar} alt={name} className="object-cover" />
+          <AvatarFallback
+            className={cn(
+              "text-[10px] font-bold",
+              isBot
+                ? "bg-muted text-muted-foreground"
+                : "bg-emerald-500/25 text-emerald-200",
+            )}
+          >
+            {isBot ? "B" : name.trim().slice(0, 1).toUpperCase() || "A"}
+          </AvatarFallback>
+        </Avatar>
         <div className={vertical ? "space-y-0.5" : "text-left"}>
           <div className="flex max-w-[7rem] items-center gap-1 truncate text-xs font-semibold text-white/90">
             {name}
@@ -438,6 +445,12 @@ export default function Single() {
           <section className="col-span-2 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
+                <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
+                  <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
+                  <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
+                    {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
                 <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
                 {isPlayerTurn && (
                   <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
@@ -598,6 +611,7 @@ function seatProps(state: SingleState, idx: 1 | 2 | 3) {
   return {
     name: p.name,
     isBot: p.isBot,
+    avatar: p.avatar,
     tileCount: p.hand.length,
     active: state.turn === idx && state.phase === "playing",
     hand: p.hand,

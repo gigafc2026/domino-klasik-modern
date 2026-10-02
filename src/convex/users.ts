@@ -42,6 +42,19 @@ export const usernameExists = query({
   },
 });
 
+/** Ganti foto profil (hanya foto bawaan /avatars/men|women/*.jpg). */
+export const setAvatar = mutation({
+  args: { image: v.string() },
+  handler: async (ctx, { image }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    if (!/^\/avatars\/(men|women)\/[0-7]\.jpg$/.test(image)) {
+      throw new Error("Foto tidak valid");
+    }
+    await ctx.db.patch(userId, { image });
+  },
+});
+
 export const setName = mutation({
   args: { name: v.string() },
   handler: async (ctx, { name }) => {

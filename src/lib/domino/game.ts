@@ -24,11 +24,14 @@ import {
   type BoardState,
 } from "./engine";
 import { botChooseMove } from "./bot";
+import { randomBotIdentities } from "./names";
 
 export type GamePlayer = {
   idx: number; // 0 = bawah (Anda), 1 = kanan, 2 = atas, 3 = kiri
   name: string;
   isBot: boolean;
+  /** Foto wajah (untuk bot & pemain) — path /avatars/… */
+  avatar?: string;
   hand: Tile[];
 };
 
@@ -61,12 +64,13 @@ export type GameState = {
 export const POINTS_MADE_OPPONENT_PASS = 7;
 
 export function createGame(playerName: string): GameState {
+  const [kanan, atas, kiri] = randomBotIdentities(3);
   const state: GameState = {
     players: [
       { idx: 0, name: playerName, isBot: false, hand: [] },
-      { idx: 1, name: "Bot Kanan", isBot: true, hand: [] },
-      { idx: 2, name: "Bot Atas", isBot: true, hand: [] },
-      { idx: 3, name: "Bot Kiri", isBot: true, hand: [] },
+      { idx: 1, name: kanan!.name, isBot: true, avatar: kanan!.avatar, hand: [] },
+      { idx: 2, name: atas!.name, isBot: true, avatar: atas!.avatar, hand: [] },
+      { idx: 3, name: kiri!.name, isBot: true, avatar: kiri!.avatar, hand: [] },
     ],
     board: emptyBoard(),
     turn: 0,

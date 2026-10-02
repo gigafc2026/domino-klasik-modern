@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
@@ -49,6 +50,7 @@ type RoomView = {
   playerIds: (string | null)[];
   botSlots: number[];
   names: (string | null)[];
+  avatars: (string | null)[];
   tournamentId: string | null;
   tournamentStartsAt: number | null;
   state: GameState | SingleState | null;
@@ -438,6 +440,7 @@ export default function MejaOnline() {
     const slots = room?.playerIds ?? [null, null, null, null];
     const botSlots = room?.botSlots ?? [];
     const names = room?.names ?? [null, null, null, null];
+    const avatars = room?.avatars ?? [null, null, null, null];
     return (
       <div className="min-h-screen bg-background">
         <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
@@ -496,18 +499,31 @@ export default function MejaOnline() {
                       )}
                     >
                       <div className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            "flex size-8 items-center justify-center rounded-full text-[10px] font-bold",
-                            isBot
-                              ? "bg-gold/20 text-gold"
-                              : id
-                                ? "bg-primary/20 text-primary"
-                                : "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {isBot ? <Bot className="size-4" /> : i + 1}
-                        </span>
+                        {id && !isBot && avatars[i] ? (
+                          <Avatar className="size-8 shrink-0 ring-1 ring-white/15">
+                            <AvatarImage
+                              src={avatars[i]!}
+                              alt={names[i] ?? "Pemain"}
+                              className="object-cover"
+                            />
+                            <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
+                              {(names[i] ?? "P").trim().slice(0, 1).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                        ) : (
+                          <span
+                            className={cn(
+                              "flex size-8 items-center justify-center rounded-full text-[10px] font-bold",
+                              isBot
+                                ? "bg-gold/20 text-gold"
+                                : id
+                                  ? "bg-primary/20 text-primary"
+                                  : "bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {isBot ? <Bot className="size-4" /> : i + 1}
+                          </span>
+                        )}
                         <div>
                           <div className="text-xs font-semibold">
                             {isBot
@@ -671,6 +687,7 @@ export default function MejaOnline() {
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(2)].name}
+                avatar={s.players[abs(2)].avatar}
                 isBot={room.botSlots.includes(abs(2))}
                 tileCount={s.players[abs(2)].hand.length}
                 active={s.turn === abs(2) && s.phase === "playing"}
@@ -684,6 +701,7 @@ export default function MejaOnline() {
             ) : (
               <Seat
                 name={s.players[abs(2)].name}
+                avatar={s.players[abs(2)].avatar}
                 isBot={room.botSlots.includes(abs(2))}
                 tileCount={s.players[abs(2)].hand.length}
                 active={s.turn === abs(2) && s.phase === "playing"}
@@ -702,6 +720,7 @@ export default function MejaOnline() {
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(3)].name}
+                avatar={s.players[abs(3)].avatar}
                 isBot={room.botSlots.includes(abs(3))}
                 tileCount={s.players[abs(3)].hand.length}
                 active={s.turn === abs(3) && s.phase === "playing"}
@@ -715,6 +734,7 @@ export default function MejaOnline() {
             ) : (
               <Seat
                 name={s.players[abs(3)].name}
+                avatar={s.players[abs(3)].avatar}
                 isBot={room.botSlots.includes(abs(3))}
                 tileCount={s.players[abs(3)].hand.length}
                 active={s.turn === abs(3) && s.phase === "playing"}
@@ -784,6 +804,7 @@ export default function MejaOnline() {
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(1)].name}
+                avatar={s.players[abs(1)].avatar}
                 isBot={room.botSlots.includes(abs(1))}
                 tileCount={s.players[abs(1)].hand.length}
                 active={s.turn === abs(1) && s.phase === "playing"}
@@ -797,6 +818,7 @@ export default function MejaOnline() {
             ) : (
               <Seat
                 name={s.players[abs(1)].name}
+                avatar={s.players[abs(1)].avatar}
                 isBot={room.botSlots.includes(abs(1))}
                 tileCount={s.players[abs(1)].hand.length}
                 active={s.turn === abs(1) && s.phase === "playing"}
@@ -814,6 +836,12 @@ export default function MejaOnline() {
           <section className="col-span-2 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
+                <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
+                  <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
+                  <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
+                    {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
                 <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
                 {isMyTurn && (
                   <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">

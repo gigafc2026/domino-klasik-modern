@@ -34,8 +34,16 @@ import {
   startingPlayerIdx,
   suitOf,
 } from "./engine";
+import { randomBotIdentities } from "./names";
 
-export type SinglePlayer = { idx: number; name: string; isBot: boolean; hand: Tile[] };
+export type SinglePlayer = {
+  idx: number;
+  name: string;
+  isBot: boolean;
+  /** Foto wajah (untuk bot & pemain) — path /avatars/… */
+  avatar?: string;
+  hand: Tile[];
+};
 export type SingleLogEntry = { text: string; tone: "info" | "point" | "warn" | "end" };
 export type SinglePhase = "playing" | "roundEnd" | "gameEnd";
 
@@ -71,12 +79,13 @@ function pushLog(s: SingleState, text: string, tone: SingleLogEntry["tone"] = "i
 }
 
 export function createSingleGame(playerName: string): SingleState {
+  const [kanan, atas, kiri] = randomBotIdentities(3);
   const state: SingleState = {
     players: [
       { idx: 0, name: playerName, isBot: false, hand: [] },
-      { idx: 1, name: "Bot Kanan", isBot: true, hand: [] },
-      { idx: 2, name: "Bot Atas", isBot: true, hand: [] },
-      { idx: 3, name: "Bot Kiri", isBot: true, hand: [] },
+      { idx: 1, name: kanan!.name, isBot: true, avatar: kanan!.avatar, hand: [] },
+      { idx: 2, name: atas!.name, isBot: true, avatar: atas!.avatar, hand: [] },
+      { idx: 3, name: kiri!.name, isBot: true, avatar: kiri!.avatar, hand: [] },
     ],
     board: emptyBoard(),
     turn: 0,

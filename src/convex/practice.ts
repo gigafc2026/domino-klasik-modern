@@ -7,6 +7,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { graceEndsAt } from "../lib/domino/tournament-timeline";
+import { randomBotIdentities } from "../lib/domino/names";
 import { isBalak, type BoardState, type Tile } from "../lib/domino/engine";
 import {
   applyTimeoutPenalty,
@@ -31,7 +32,26 @@ import {
 } from "../lib/domino/single";
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const BOT_NAMES = ["Bot Kanan", "Bot Atas", "Bot Kiri"];
+
+/**
+ * Isi identitas kursi: bot mendapat nama Indonesia acak + foto wajah,
+ * manusia memakai nama & foto miliknya sendiri.
+ */
+function assignSeats<T extends { name: string; isBot: boolean; avatar?: string }>(
+  players: T[],
+  botSlots: number[],
+  humanName: (i: number) => string | null,
+): T[] {
+  const identities = randomBotIdentities(botSlots.length);
+  let b = 0;
+  return players.map((p, i) => {
+    if (botSlots.includes(i)) {
+      const id = identities[b++]!;
+      return { ...p, name: id.name, avatar: id.avatar, isBot: true };
+    }
+    return { ...p, name: humanName(i) ?? p.name, avatar: undefined, isBot: false };
+  });
+}
 
 type Stored = {
   _id: string;
@@ -145,24 +165,30 @@ export const view = query({
     const single = isSingle(doc);
     const s = single ? null : parseState(doc);
     const sSingle = single ? parseSingleState(doc) : null;
-    const names = await Promise.all(
+    const people = await Promise.all(
       doc.playerIds.map(async (id) => {
         if (!id) return null;
-        return userName(ctx, id);
+        const u = (await ctx.db.get(id)) as {
+          name?: string;
+          username?: string;
+          image?: string;
+        } | null;
+        if (!u) return null;
+        return { name: u.name ?? u.username ?? null, image: u.image ?? null };
       }),
     );
-    const seatName = (i: number) => {
-      if (names[i]) return names[i]!;
-      if (doc.botSlots.includes(i)) return BOT_NAMES[i - 1] ?? `Bot ${i}`;
-      return "Menunggu…";
-    };
+    const names = people.map((p) => p?.name ?? null);
     const isBot = (i: number) => doc.botSlots.includes(i);
+    /** Nama tampilan kursi: nama asli pemain, atau nama bot tersimpan di state. */
+    const seatAvatar = (p: { avatar?: string } | undefined, i: number) =>
+      people[i]?.image ?? (isBot(i) ? p?.avatar : undefined);
 
     // Sembunyikan kartu pemain lain; saat ronde berakhir semua dibuka.
     const hideHands = (st: GameState) => ({
       players: st.players.map((p, i) => ({
-        name: seatName(i),
+        name: names[i] ?? (isBot(i) ? p.name : "Menunggu…"),
         isBot: isBot(i),
+        avatar: seatAvatar(p, i),
         hand: mySlot === i || st.phase !== "playing" ? p.hand : [],
       })),
       board: st.board,
@@ -184,8 +210,9 @@ export const view = query({
     const hideSingle = (st: SingleState) => ({
       players: st.players.map((p, i) => ({
         idx: p.idx,
-        name: seatName(i),
+        name: names[i] ?? (isBot(i) ? p.name : "Menunggu…"),
         isBot: isBot(i),
+        avatar: seatAvatar(p, i),
         hand: mySlot === i || st.phase !== "playing" ? p.hand : [],
       })),
       board: st.board,
@@ -211,6 +238,7 @@ export const view = query({
       playerIds: doc.playerIds,
       botSlots: doc.botSlots,
       names,
+      avatars: people.map((p) => p?.image ?? null),
       tournamentId: doc.tournamentId ?? null,
       tournamentStartsAt: tourDoc?.startsAt ?? null,
       state: single ? (sSingle ? hideSingle(sSingle) : null) : s ? hideHands(s) : null,
@@ -422,11 +450,9 @@ export const startGame = mutation({
     void botSlots;
     if (isSingle(doc)) {
       const ss = createSingleGame("Pemain");
-      ss.players = ss.players.map((p, i) => ({
-        ...p,
-        name: i === 0 ? "Anda" : seatFallback(doc, i),
-        isBot: finalBots.includes(i),
-      }));
+      ss.players = assignSeats(ss.players, finalBots, (i) =>
+        i === 0 ? "Anda" : `Pemain ${i + 1}`,
+      );
       await ctx.db.patch(doc._id, {
         status: "playing",
         botSlots: finalBots,
@@ -436,11 +462,9 @@ export const startGame = mutation({
       return;
     }
     const s = createGame("Pemain");
-    s.players = s.players.map((p, i) => ({
-      ...p,
-      name: i === 0 ? "Anda" : seatFallback(doc, i),
-      isBot: finalBots.includes(i),
-    }));
+    s.players = assignSeats(s.players, finalBots, (i) =>
+      i === 0 ? "Anda" : `Pemain ${i + 1}`,
+    );
     await ctx.db.patch(doc._id, {
       status: "playing",
       botSlots: finalBots,
@@ -449,11 +473,6 @@ export const startGame = mutation({
     });
   },
 });
-
-function seatFallback(doc: Stored, i: number): string {
-  if (doc.botSlots.includes(i)) return BOT_NAMES[i - 1] ?? `Bot ${i}`;
-  return `Pemain ${i + 1}`;
-}
 
 /** Mainkan batu dari slot pemain (validasi kepemilikan & giliran). */
 export const playMove = mutation({
@@ -708,19 +727,11 @@ async function beginTournamentGame(ctx: any, doc: Stored): Promise<void> {
   const names = await Promise.all(
     playerIds.map((id) => (id ? userName(ctx, id) : Promise.resolve(null))),
   );
-  const stateName = (i: number) => {
-    if (names[i]) return names[i]!;
-    if (finalBots.includes(i)) return BOT_NAMES[i - 1] ?? `Bot ${i}`;
-    return `Pemain ${i + 1}`;
-  };
+  const stateName = (i: number) => names[i] ?? `Pemain ${i + 1}`;
 
   if (isSingle(doc)) {
     const ss = createSingleGame("Pemain");
-    ss.players = ss.players.map((p, i) => ({
-      ...p,
-      name: stateName(i),
-      isBot: finalBots.includes(i),
-    }));
+    ss.players = assignSeats(ss.players, finalBots, stateName);
     await ctx.db.patch(doc._id, {
       status: "playing",
       playerIds,
@@ -731,11 +742,7 @@ async function beginTournamentGame(ctx: any, doc: Stored): Promise<void> {
     return;
   }
   const s = createGame("Pemain");
-  s.players = s.players.map((p, i) => ({
-    ...p,
-    name: stateName(i),
-    isBot: finalBots.includes(i),
-  }));
+  s.players = assignSeats(s.players, finalBots, stateName);
   await ctx.db.patch(doc._id, {
     status: "playing",
     playerIds,
@@ -800,16 +807,19 @@ export const takeOverSeat = mutation({
     if (state) {
       try {
         const parsed = JSON.parse(state) as {
-          players?: { isBot?: boolean; name?: string }[];
+          players?: { isBot?: boolean; name?: string; avatar?: string }[];
         };
         if (parsed.players?.[slot]) {
           parsed.players[slot].isBot = false;
+          parsed.players[slot].avatar = undefined;
           const u = (await ctx.db.get(userId)) as {
             name?: string;
             username?: string;
+            image?: string;
           } | null;
           const displayName = u?.name ?? u?.username;
           if (displayName) parsed.players[slot].name = displayName;
+          if (u?.image) parsed.players[slot].avatar = u.image;
           state = JSON.stringify(parsed);
         }
       } catch {

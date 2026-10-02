@@ -35,6 +35,8 @@ import {
 } from "@/lib/domino/site-themes";
 import { getSelectedLogoSrc } from "@/lib/branding";
 import { DominoTile } from "@/lib/domino/DominoTile";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Turnamen: "🏆",
@@ -76,6 +78,7 @@ export default function Lobby() {
   const [teamName, setTeamName] = useState("");
   const [inviteUsername, setInviteUsername] = useState("");
   const [teamBusy, setTeamBusy] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   const displayName = user?.name ?? "Pemain";
   const siteTheme = getSiteTheme(siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID);
@@ -280,6 +283,12 @@ export default function Lobby() {
         </div>
       </header>
 
+      <AvatarPicker
+        open={avatarOpen}
+        onOpenChange={setAvatarOpen}
+        current={user?.image ?? null}
+      />
+
       <main className="mx-auto w-full max-w-6xl px-4 pb-16">
         {/* Hero lobby */}
         <section className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -295,9 +304,27 @@ export default function Lobby() {
             >
               <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, 1v3, Multiplayer
             </Badge>
-            <h1 className="max-w-md text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Selamat datang di meja, {displayName}
-            </h1>
+            <div className="mt-6 flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setAvatarOpen(true)}
+                title="Ganti foto profil"
+                className="group relative shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              >
+                <Avatar className="size-14 rounded-full ring-2 ring-white/20 transition group-hover:ring-gold">
+                  <AvatarImage src={user?.image ?? undefined} alt={displayName} className="object-cover" />
+                  <AvatarFallback className="bg-gold/20 text-lg font-bold text-gold">
+                    {displayName.trim().slice(0, 1).toUpperCase() || "P"}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-gold px-1.5 py-0.5 text-[8px] font-bold text-black opacity-0 transition group-hover:opacity-100">
+                  GANTI
+                </span>
+              </button>
+              <h1 className="max-w-md text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Selamat datang di meja, {displayName}
+              </h1>
+            </div>
             <p className="mt-3 max-w-md text-sm leading-6 text-white/70">
               Domino klasik dengan aturan lengkap: balak pembuka, beradu, Apollo, dan penalti 30 detik.
               Main 2v2, coba mode <b className="text-gold">1v3</b> 4 pemain bebas (pertama capai 101),

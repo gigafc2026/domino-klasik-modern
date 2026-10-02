@@ -16,6 +16,7 @@ import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { teamOf, TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ type SeatAccent = "red" | "blue";
 export function Seat({
   name,
   isBot,
+  avatar,
   tileCount,
   active,
   position,
@@ -39,6 +41,8 @@ export function Seat({
 }: {
   name: string;
   isBot: boolean;
+  /** Foto wajah pemain (opsional) */
+  avatar?: string;
   tileCount: number;
   active: boolean;
   position: SeatPosition;
@@ -76,16 +80,26 @@ export function Seat({
         )}
       />
       <div className={cn("flex min-w-0 items-center gap-2.5", vertical && "flex-col text-center")}>
-        <span
+        <Avatar
           className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1",
+            "size-8 shrink-0 ring-1",
             team === 0
-              ? "bg-emerald-500/25 text-emerald-200 ring-emerald-300/40"
-              : "bg-rose-500/25 text-rose-200 ring-rose-300/40",
+              ? "ring-emerald-300/40"
+              : "ring-rose-300/40",
           )}
         >
-          {isBot ? "B" : "A"}
-        </span>
+          <AvatarImage src={avatar} alt={name} className="object-cover" />
+          <AvatarFallback
+            className={cn(
+              "text-[10px] font-bold",
+              team === 0
+                ? "bg-emerald-500/25 text-emerald-200"
+                : "bg-rose-500/25 text-rose-200",
+            )}
+          >
+            {isBot ? "B" : name.trim().slice(0, 1).toUpperCase() || "A"}
+          </AvatarFallback>
+        </Avatar>
         <div className={vertical ? "space-y-0.5" : "text-left"}>
           <div className="text-xs font-semibold text-white/90 max-w-[7rem] truncate">{name}</div>
           <div className="text-[10px] text-white/50">{tileCount} batu</div>
@@ -360,6 +374,12 @@ export default function Meja() {
           <section className="col-span-2 md:col-span-1">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
+              <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
+                <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
+                <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
+                  {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
               <h2 className="text-sm font-semibold text-foreground">
                 Batu Anda ({me.hand.length})
               </h2>
@@ -528,6 +548,7 @@ function seatProps(state: ReturnType<typeof useDominoGame>["state"], idx: 1 | 2 
   return {
     name: p.name,
     isBot: p.isBot,
+    avatar: p.avatar,
     tileCount: p.hand.length,
     active: state.turn === idx && state.phase === "playing",
     hand: p.hand,
