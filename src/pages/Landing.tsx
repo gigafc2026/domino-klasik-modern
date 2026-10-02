@@ -58,7 +58,7 @@ export default function Landing() {
             <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <DominoTile tile={{ a: 6, b: 6 }} className="h-4 w-7 border-0 bg-transparent shadow-none" />
             </span>
-            <span className="text-lg font-bold tracking-tight">Domino Klasik</span>
+            <span className="text-lg font-bold tracking-tight">Orado Metro</span>
           </div>
           <nav className="flex items-center gap-1">
             <a href="#fitur" className="hidden rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground sm:block">
