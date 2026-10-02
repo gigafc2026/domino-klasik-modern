@@ -71,6 +71,43 @@ function noiseBurst(c: AudioContext, at: number, dur: number, freq: number, gain
   src.stop(t0 + dur + 0.02);
 }
 
+/** Nada vokal mirip suara manusia: sawtooth yang difilter dua formant. */
+function vowel(
+  c: AudioContext,
+  at: number,
+  dur: number,
+  f1: number,
+  f2: number,
+  gain: number,
+  base = 118,
+) {
+  const t0 = c.currentTime + at;
+  const o = c.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(base, t0);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.03);
+  g.gain.setValueAtTime(gain, t0 + Math.max(0.04, dur - 0.06));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  const formant = (freq: number, q: number, vol: number) => {
+    const f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const fg = c.createGain();
+    fg.gain.value = vol;
+    o.connect(f);
+    f.connect(fg);
+    fg.connect(g);
+  };
+  formant(f1, 9, 1);
+  formant(f2, 11, 0.55);
+  g.connect(c.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.04);
+}
+
 /** Suara batu diletakkan di meja: "tek" kayu. */
 export function playTilePlace() {
   const c = ac();
@@ -85,6 +122,15 @@ export function playTurnChime() {
   if (!c) return;
   tone(c, { freq: 1046.5, at: 0, dur: 0.1, type: "square", gain: 0.18 });
   tone(c, { freq: 1318.51, at: 0.13, dur: 0.13, type: "square", gain: 0.2 });
+}
+
+/** Suara saat pemain/bot MELEWATI giliran: vokal dua suku kata "le-wat". */
+export function playPass() {
+  const c = ac();
+  if (!c) return;
+  vowel(c, 0, 0.15, 520, 1750, 0.3); // suku kata "le"
+  noiseBurst(c, 0.16, 0.04, 2600, 0.16); // konsonan "w"
+  vowel(c, 0.17, 0.26, 730, 1120, 0.32, 108); // suku kata "wat"
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */
@@ -137,11 +183,11 @@ export function playCrowdRoar() {
   };
   swell(0, 1.9, 850, 0.5); // sorak tengah
   swell(0.05, 1.9, 300, 0.35); // gemuruh bawah
-  // Teriakan "OR-RAA-DOOO" (suara seperti komplotan penonton)
-  tone(c, { freq: 196, at: 0, dur: 0.16, type: "sawtooth", gain: 0.12 }); // "or"
-  tone(c, { freq: 294, at: 0.14, dur: 0.4, type: "sawtooth", gain: 0.16, slideTo: 349 }); // "RAA"
-  tone(c, { freq: 330, at: 0.52, dur: 0.9, type: "sawtooth", gain: 0.14, slideTo: 262 }); // "dooo"
-  tone(c, { freq: 659.25, at: 0.52, dur: 0.9, type: "sine", gain: 0.05 }); // harmonis di atas
+  // Teriakan "OOO-RAAA-DOOO" (vokal manusia di atas sorakan).
+  vowel(c, 0, 0.44, 400, 800, 0.34, 118); // "ooo"
+  vowel(c, 0.44, 0.5, 760, 1200, 0.4, 126); // "raaa"
+  vowel(c, 0.94, 0.9, 360, 720, 0.34, 110); // "dooo"
+  tone(c, { freq: 659.25, at: 0.94, dur: 0.9, type: "sine", gain: 0.045 }); // harmonis di atas
 }
 
 /** Fanfare meriah saat set/permainan selesai. */

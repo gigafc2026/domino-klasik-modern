@@ -31,6 +31,7 @@ import { toast } from "sonner";
 import {
   initAudio,
   playCrowdRoar,
+  playPass,
   playRoundEnd,
   playTilePlace,
   playTurnChime,
@@ -95,7 +96,7 @@ export default function MejaOnline() {
   }, [roomCode, room, joinRoom]);
 
   // ── Suara: aktifkan + deteksi perubahan ──────────────────────────────
-  const audioPrev = useRef<{ turn: number; phase: string; count: number } | null>(null);
+  const audioPrev = useRef<{ turn: number; phase: string; count: number; passStreak: number } | null>(null);
   useEffect(() => {
     const h = () => initAudio();
     window.addEventListener("pointerdown", h, { once: true });
@@ -112,11 +113,12 @@ export default function MejaOnline() {
     }
     const count = state.board.left.length + state.board.right.length;
     const prev = audioPrev.current;
-    audioPrev.current = { turn: state.turn, phase: state.phase, count };
+    audioPrev.current = { turn: state.turn, phase: state.phase, count, passStreak: state.passStreak };
     if (!prev) return;
     if (state.phase === "playing") {
       if (count !== prev.count) playTilePlace();
-      if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
+      if (state.passStreak > prev.passStreak) playPass();
+      else if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {
       if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();

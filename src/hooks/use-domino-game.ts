@@ -14,6 +14,7 @@ import { Tile } from "@/lib/domino/engine";
 import {
   initAudio,
   playCrowdRoar,
+  playPass,
   playRoundEnd,
   playShuffle,
   playTilePlace,
@@ -25,7 +26,7 @@ export function useDominoGame(playerName: string) {
   const [state, setState] = useState<GameState>(() => createGame(playerName));
   const [secondsLeft, setSecondsLeft] = useState(30);
   const botTimer = useRef<number | null>(null);
-  const audioPrev = useRef<{ turn: number; phase: string; count: number } | null>(null);
+  const audioPrev = useRef<{ turn: number; phase: string; count: number; passStreak: number } | null>(null);
 
   // Intro animasi mengacak batu sebelum ronde dimulai (1,6 detik, suara shuffle).
   // Timeout dijadwalkan di SETIAP run efek (aman StrictMode/double-invoke) agar
@@ -59,11 +60,12 @@ export function useDominoGame(playerName: string) {
   useEffect(() => {
     const count = state.board.left.length + state.board.right.length;
     const prev = audioPrev.current;
-    audioPrev.current = { turn: state.turn, phase: state.phase, count };
+    audioPrev.current = { turn: state.turn, phase: state.phase, count, passStreak: state.passStreak };
     if (!prev) return;
     if (state.phase === "playing") {
       if (count !== prev.count) playTilePlace();
-      if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
+      if (state.passStreak > prev.passStreak) playPass();
+      else if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {
       if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();
