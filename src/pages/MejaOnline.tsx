@@ -305,6 +305,18 @@ export default function MejaOnline() {
     setGhostPos({ x: e.clientX, y: e.clientY });
   };
 
+  // Kembali ke room yang ditinggalkan di tengah permainan (mengangkat sanksi).
+  const returnToAbandoned = async () => {
+    const target = user?.leftRoomCode;
+    if (!target) return;
+    try {
+      const c = await joinRoom({ code: target });
+      setRoomCode(c);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal kembali ke room");
+    }
+  };
+
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
@@ -331,6 +343,23 @@ export default function MejaOnline() {
           </div>
         </header>
         <main className="mx-auto w-full max-w-3xl px-4 py-8">
+          {user.leftRoomCode && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-950/40 px-4 py-3">
+              <p className="text-xs leading-5 text-rose-100">
+                <b>Sanksi aktif</b> — Anda keluar dari room{" "}
+                <b className="text-gold">{user.leftRoomCode}</b> di tengah
+                permainan. Anda hanya bisa kembali ke room itu; gabung room lain
+                diblokir sampai permainan di sana selesai.
+              </p>
+              <Button
+                size="sm"
+                className="bg-rose-500 text-white hover:bg-rose-600"
+                onClick={() => void returnToAbandoned()}
+              >
+                Kembali ke room {user.leftRoomCode}
+              </Button>
+            </div>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="shadow-soft">
               <CardContent className="pt-6">

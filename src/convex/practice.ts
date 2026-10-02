@@ -355,6 +355,25 @@ export const joinRoom = mutation({
         throw new Error("Meja ini khusus peserta turnamen yang terdaftar");
     }
     if (doc.playerIds.includes(userId)) return doc.code;
+
+    // ── Sanksi: keluar dari room saat permainan sudah berjalan ─────────
+    // Pemain hanya boleh kembali ke room yang ditinggalkan; gabung room lain
+    // diblokir selama room itu masih bermain (single maupun 2v2, termasuk
+    // room turnamen).
+    const me = (await ctx.db.get(userId)) as { leftRoomCode?: string } | null;
+    const leftCode = me?.leftRoomCode ?? null;
+    if (leftCode && leftCode !== doc.code) {
+      const abandoned = await ctx.db
+        .query("practiceRooms")
+        .withIndex("by_code", (q: any) => q.eq("code", leftCode))
+        .first();
+      if (abandoned && abandoned.status === "playing") {
+        throw new Error(
+          `Sanksi aktif: Anda keluar dari room ${leftCode} di tengah permainan. Kembali ke room itu dulu — atau tunggu sampai permainan di sana selesai.`,
+        );
+      }
+    }
+
     const slot = doc.playerIds.findIndex((p) => p === null);
     if (slot === -1) throw new Error("Ruang sudah penuh");
     const playerIds = [...doc.playerIds];
@@ -393,6 +412,9 @@ export const joinRoom = mutation({
         ...(state !== undefined ? { state } : {}),
       });
     }
+    // Berhasil masuk — kembali ke room yang ditinggalkan atau room lama sudah
+    // tidak bermain → sanksi dicabut.
+    if (leftCode) await ctx.db.patch(userId, { leftRoomCode: undefined });
     return doc.code;
   },
 });
@@ -460,6 +482,9 @@ export const leaveRoom = mutation({
         ...(state !== undefined ? { state } : {}),
         ...(humansLeft === 0 ? { status: "finished" as const } : {}),
       });
+      // Sanksi: pemain yang keluar di tengah permainan TIDAK boleh gabung
+      // room lain — hanya boleh kembali ke room yang ditinggalkan.
+      await ctx.db.patch(userId, { leftRoomCode: doc.code });
       return;
     }
 
