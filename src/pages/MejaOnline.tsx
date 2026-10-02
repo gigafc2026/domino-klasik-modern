@@ -137,11 +137,12 @@ export default function MejaOnline() {
       const placed = count !== prev.count;
       const turnChanged = prev.phase === "playing" && prev.turn !== state.turn;
       // Lewat = giliran berpindah tanpa batu baru, atau passStreak bertambah.
-      const passed = state.passStreak > prev.passStreak || (turnChanged && !placed);
+      const streakGain = Math.max(0, state.passStreak - prev.passStreak);
+      const passes = Math.max(streakGain, turnChanged && !placed ? 1 : 0);
       if (placed) playTilePlace();
-      // Saat lewat: hanya "Leewaat" (tanpa beep pergantian) agar jelas terdengar.
-      if (passed) playPass();
-      else if (turnChanged) playTurnChime();
+      // Saat lewat: "Lewat" diucapkan satu per satu sesuai jumlah pemain.
+      for (let i = 0; i < passes; i++) playPass();
+      if (passes === 0 && turnChanged) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {
       if (state.roundResult?.kind === "habis_dua_ujung") playCrowdRoar();

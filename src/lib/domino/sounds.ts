@@ -208,11 +208,25 @@ function pickTtsVoice(profile: TtsProfile): SpeechSynthesisVoice | null {
   return best;
 }
 
+/* Antrean cadangan lokal — beberapa pemain lewat berurutan diucapkan satu per satu. */
+let localFreeAt = 0;
+
+function enqueueLocal(task: () => void, durMs: number) {
+  const now = Date.now();
+  const start = Math.max(now, localFreeAt);
+  localFreeAt = start + durMs;
+  const delay = start - now;
+  if (delay <= 0) task();
+  else window.setTimeout(task, delay);
+}
+
 /**
  * Ucapan bahasa Indonesia oleh suara sistem (karakter orang tua).
- * true = sedang diputar; bila gagal/tidak tersedia jalankan `fallback`.
+ * Panggilan beruntun (mis. beberapa pemain lewat berturut-turut) masuk antrean
+ * alami speechSynthesis dan diucapkan satu per satu sesuai jumlah pemain.
+ * true = jalur suara sistem tersedia.
  */
-function speakIndonesian(text: string, fallback: () => void): boolean {
+function speakIndonesian(text: string, fallback: () => void, durMs = 1200): boolean {
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
     const voice = pickTtsVoice(ELDERLY_TTS);
@@ -226,9 +240,10 @@ function speakIndonesian(text: string, fallback: () => void): boolean {
     u.onerror = (ev) => {
       // "canceled"/"interrupted" berarti ucapan lama dibatalkan, bukan gagal.
       if (ev.error === "canceled" || ev.error === "interrupted") return;
-      fallback();
+      enqueueLocal(fallback, durMs);
     };
-    if (synth.speaking || synth.pending) synth.cancel(); // cegah tumpang tindih
+    // Tanpa cancel: antrean bawaan speechSynthesis memutar ucapan beruntun
+    // satu per satu (Lewat… Lewat… Lewat) sesuai jumlah pemain yang lewat.
     synth.speak(u);
     return true;
   } catch {
@@ -372,8 +387,9 @@ export function playPass() {
     const c = ac();
     if (c) speakLewat(c);
   };
-  if (speakIndonesian("Lewat.", local)) return;
-  local();
+  // Beberapa pemain lewat berturut-turut → ucapan "Lewat" satu per satu.
+  if (speakIndonesian("Lewat.", local, 1100)) return;
+  enqueueLocal(local, 1000);
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */
@@ -434,7 +450,7 @@ export function playCrowdRoar() {
     vowel(c, 0.94, 0.9, 360, 720, 0.34, 96); // "do"
     tone(c, { freq: 587.33, at: 0.94, dur: 0.9, type: "sine", gain: 0.045 }); // harmonis di atas
   };
-  if (!speakIndonesian("Orado!", shout)) shout();
+  if (!speakIndonesian("Orado!", shout, 1500)) enqueueLocal(shout, 1900);
 }
 
 /** Fanfare meriah saat set/permainan selesai. */

@@ -16,6 +16,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import logo from "@/assets/logo.svg";
+import { getSelectedLogoSrc } from "@/lib/branding";
 import {
   ArrowRight,
   AtSign,
@@ -207,7 +208,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
             <CardHeader className="text-center">
               <div className="flex justify-center">
                 <img
-                  src={logo}
+                  src={getSelectedLogoSrc() ?? logo}
                   alt="Logo Domino Klasik"
                   width={64}
                   height={64}

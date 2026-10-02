@@ -9,6 +9,7 @@ import { DominoThemeProvider } from "@/lib/domino/theme-context";
 import { getTheme } from "@/lib/domino/themes";
 import { SiteThemeProvider } from "@/lib/domino/site-theme-context";
 import { DEFAULT_SITE_THEME_ID, getSiteTheme } from "@/lib/domino/site-themes";
+import { applyFavicon, getSelectedLogoSrc } from "@/lib/branding";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
@@ -27,6 +28,7 @@ const Peringkat = lazy(() => import("./pages/Peringkat.tsx"));
 const Aturan = lazy(() => import("./pages/Aturan.tsx"));
 const Admin = lazy(() => import("./pages/Admin.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const PilihLogo = lazy(() => import("./pages/PilihLogo.tsx"));
 
 // Simple loading fallback for route transitions
 function RouteLoading() {
@@ -94,6 +96,9 @@ class RootErrorBoundary extends React.Component<
 }
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
+
+// Pasang favicon sesuai logo pilihan pengunjung (bila sudah memilih).
+applyFavicon(getSelectedLogoSrc());
 
 /** Terapkan theme meja & batu domino pilihan admin ke seluruh halaman. */
 function ThemeGate({ children }: { children: React.ReactNode }) {
@@ -212,6 +217,7 @@ createRoot(document.getElementById("root")!).render(
                   </RequireAuth>
                 }
               />
+              <Route path="/pilih-logo" element={<PilihLogo />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b1220"/>
+  <circle cx="256" cy="236" r="140" fill="none" stroke="#f5c542" stroke-width="26"/>
+  <rect x="56" y="208" width="400" height="62" rx="10" fill="#10b981"/>
+  <text x="253" y="254" text-anchor="middle" font-family="system-ui, 'Segoe UI', Arial, sans-serif" font-size="42" font-weight="800" fill="#ffffff" letter-spacing="6">ORADO</text>
+  <text x="248" y="444" text-anchor="middle" font-family="system-ui, 'Segoe UI', Arial, sans-serif" font-size="40" font-weight="700" fill="#f5c542" letter-spacing="16">METRO</text>
+</svg>

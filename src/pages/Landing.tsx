@@ -17,7 +17,10 @@ import {
   Trophy,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
+import { useEffect } from "react";
 import { DominoTile } from "@/lib/domino/DominoTile";
+import { getSelectedLogoSrc } from "@/lib/branding";
+import { playLandingJingleOnce } from "@/lib/landing-jingle";
 
 const FEATURES = [
   {
@@ -46,6 +49,12 @@ export default function Landing() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const news = useQuery(api.news.latest, { limit: 2 });
+  const brandLogo = getSelectedLogoSrc();
+
+  // Jingle pembuka: diputar satu kali saat pengunjung membuka tampilan awal.
+  useEffect(() => {
+    playLandingJingleOnce();
+  }, []);
 
   const playHref = isAuthenticated ? "/lobby" : "/auth?returnTo=%2Flobby";
 
@@ -55,9 +64,17 @@ export default function Landing() {
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <DominoTile tile={{ a: 6, b: 6 }} className="h-4 w-7 border-0 bg-transparent shadow-none" />
-            </span>
+            {brandLogo ? (
+              <img
+                src={brandLogo}
+                alt="Logo Orado Metro"
+                className="size-8 rounded-xl object-cover"
+              />
+            ) : (
+              <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <DominoTile tile={{ a: 6, b: 6 }} className="h-4 w-7 border-0 bg-transparent shadow-none" />
+              </span>
+            )}
             <span className="text-lg font-bold tracking-tight">Orado Metro</span>
           </div>
           <nav className="flex items-center gap-1">
