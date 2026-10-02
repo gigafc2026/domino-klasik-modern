@@ -14,7 +14,7 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
-import { teamOf, TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
+import { teamOf, TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
 import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
@@ -590,22 +590,39 @@ export function TeamScoreboard({
   );
 }
 
-/** Semua batu tersisa tiap pemain, dikelompokkan per tim (ditampilkan saat ronde berakhir). */
+/** Semua batu tersisa tiap pemain + besaran titik tiap batu (ditampilkan saat ronde berakhir). */
 export function RemainingHands({ players }: { players: { name: string; hand: Tile[] }[] }) {
-  const row = (p: { name: string; hand: Tile[] }) => (
-    <div key={p.name} className="rounded-lg border border-border/60 bg-card/60 p-2">
-      <div className="mb-1 text-[10px] font-semibold text-muted-foreground">
-        {p.name} · {p.hand.length === 0 ? "habis!" : `${p.hand.length} batu tersisa`}
+  const row = (p: { name: string; hand: Tile[] }) => {
+    const total = handPips(p.hand);
+    return (
+      <div key={p.name} className="rounded-lg border border-border/60 bg-card/60 p-2">
+        <div className="mb-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-muted-foreground">
+          <span className="truncate">{p.name}</span>
+          {p.hand.length === 0 ? (
+            <span className="shrink-0 text-emerald-400">habis!</span>
+          ) : (
+            <span className="shrink-0">
+              {p.hand.length} batu · <b className="text-gold">{total} titik</b>
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-x-1 gap-y-2">
+          {p.hand.length === 0 ? (
+            <span className="text-[10px] font-medium text-emerald-400">✓ tidak ada batu</span>
+          ) : (
+            p.hand.map((t, i) => (
+              <div key={i} className="relative">
+                <DominoTile tile={t} orientation="horizontal" className="h-5 w-9" />
+                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black/80 px-1 text-[8px] font-bold leading-tight text-gold ring-1 ring-gold/40">
+                  {pip(t)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
       </div>
-      <div className="flex flex-wrap gap-1">
-        {p.hand.length === 0 ? (
-          <span className="text-[10px] font-medium text-emerald-400">✓ tidak ada batu</span>
-        ) : (
-          p.hand.map((t, i) => <DominoTile key={i} tile={t} orientation="horizontal" className="h-5 w-9" />)
-        )}
-      </div>
-    </div>
-  );
+    );
+  };
   return (
     <div className="w-full space-y-2">
       <div>
