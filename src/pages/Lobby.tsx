@@ -33,6 +33,8 @@ import {
   getSiteTheme,
   siteHeroStyle,
 } from "@/lib/domino/site-themes";
+import { getSelectedLogoSrc } from "@/lib/branding";
+import { DominoTile } from "@/lib/domino/DominoTile";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Turnamen: "🏆",
@@ -43,6 +45,8 @@ const CATEGORY_EMOJI: Record<string, string> = {
 
 export default function Lobby() {
   const { user, signOut } = useAuth();
+  // Logo terpilih — sama dengan tampilan halaman utama (landing).
+  const brandLogo = getSelectedLogoSrc();
   const navigate = useNavigate();
   const tournaments = useQuery(api.tournaments.listPublic, {});
   const news = useQuery(api.news.latest, { limit: 3 });
@@ -233,9 +237,17 @@ export default function Lobby() {
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
           <Link to="/lobby" className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground text-xs font-black">
-              DK
-            </span>
+            {brandLogo ? (
+              <img
+                src={brandLogo}
+                alt="Logo Orado Metro"
+                className="size-8 rounded-xl object-cover"
+              />
+            ) : (
+              <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <DominoTile tile={{ a: 6, b: 6 }} className="h-4 w-7 border-0 bg-transparent shadow-none" />
+              </span>
+            )}
             <span className="font-semibold tracking-tight">Orado Metro</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm">
