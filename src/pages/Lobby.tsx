@@ -51,6 +51,7 @@ export default function Lobby() {
   const siteAppearance = useQuery(api.settings.getSiteAppearance, {});
   const register = useMutation(api.tournaments.register);
   const unregister = useMutation(api.tournaments.unregister);
+  const enterTournament = useMutation(api.tournaments.enterTournament);
 
   // ── Tim turnamen partner (2v2) ──────────────────────────────────────
   const myTeam = useQuery(api.teams.myTeam, {});
@@ -202,6 +203,18 @@ export default function Lobby() {
     } catch {
       toast.error("Gagal membatalkan");
     } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Masuk ke meja turnamen yang sedang berlangsung (auto-buat meja bila perlu). */
+  const handleEnterTournament = async (id: string) => {
+    setBusy(id);
+    try {
+      const code = await enterTournament({ tournamentId: id as never });
+      navigate(`/latihan-online?kode=${code}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal masuk meja turnamen");
       setBusy(null);
     }
   };
@@ -618,28 +631,33 @@ export default function Lobby() {
               const isCaptain = myTeam?.isCaptain ?? false;
               const teamReady = myTeam != null && isCaptain && myTeam.memberCount >= 2;
 
-              const open = t.status === "open";
-              const closedLabel =
-                t.status === "ongoing" ? "Turnamen berlangsung" : "Turnamen selesai";
-              const closedHint =
-                t.status === "ongoing"
-                  ? "Pendaftaran ditutup — turnamen mulai otomatis sesuai jadwal."
-                  : "Turnamen sudah selesai.";
               let label: string;
               let hint: string | null = null;
               let disabled: boolean;
               let onClick: () => void;
-              if (isPartner) {
+              if (t.status === "completed") {
+                label = "Turnamen selesai";
+                disabled = true;
+                onClick = () => {};
+              } else if (t.status === "ongoing") {
+                // Turnamen berjalan — peserta masuk langsung ke meja permainan.
+                if (registered) {
+                  label = busy === t._id ? "Membuka meja…" : "Masuk Permainan";
+                  disabled = busy === t._id;
+                  onClick = () => handleEnterTournament(t._id);
+                  hint = "Turnamen sedang berlangsung — Anda akan masuk ke meja turnamen.";
+                } else {
+                  label = "Bukan peserta";
+                  disabled = true;
+                  onClick = () => {};
+                  hint = "Anda tidak terdaftar di turnamen ini — pendaftaran sudah ditutup.";
+                }
+              } else if (isPartner) {
                 if (registered) {
                   label = isCaptain ? "Batalkan pendaftaran tim" : "Tim terdaftar";
                   disabled = busy === t._id;
                   onClick = () => handleUnregister(t._id);
                   if (!isCaptain) hint = "Hanya kapten yang dapat membatalkan pendaftaran.";
-                } else if (!open) {
-                  label = closedLabel;
-                  hint = closedHint;
-                  disabled = true;
-                  onClick = () => {};
                 } else {
                   label = "Daftarkan tim";
                   disabled = busy === t._id || full || !teamReady;
@@ -652,11 +670,6 @@ export default function Lobby() {
                   else if (myTeam.memberCount < 2)
                     hint = "Tim belum lengkap — butuh 2 orang anggota.";
                 }
-              } else if (!open && !registered) {
-                label = closedLabel;
-                hint = closedHint;
-                disabled = true;
-                onClick = () => {};
               } else {
                 label = registered ? "Batal daftar" : full ? "Kuota penuh" : "Daftar gratis";
                 disabled = busy === t._id || (full && !registered);

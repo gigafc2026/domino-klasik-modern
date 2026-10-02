@@ -41,6 +41,7 @@ type Stored = {
   botSlots: number[];
   state?: string;
   createdBy?: string | null;
+  tournamentId?: string;
   updatedAt: number;
 };
 
@@ -107,6 +108,7 @@ async function roomSummary(ctx: any, doc: Stored) {
     playerIds: doc.playerIds,
     names,
     botSlots: doc.botSlots,
+    tournamentId: doc.tournamentId ?? null,
     updatedAt: doc.updatedAt,
   };
 }
@@ -206,6 +208,7 @@ export const view = query({
       playerIds: doc.playerIds,
       botSlots: doc.botSlots,
       names,
+      tournamentId: doc.tournamentId ?? null,
       state: single ? (sSingle ? hideSingle(sSingle) : null) : s ? hideHands(s) : null,
     };
   },
@@ -296,6 +299,18 @@ export const joinRoom = mutation({
       .first();
     if (!doc) throw new Error("Ruang tidak ditemukan — periksa kode");
     if (doc.status === "finished") throw new Error("Ruang ini sudah selesai");
+    // Meja turnamen: khusus peserta yang terdaftar pada turnamen tersebut.
+    const tournamentId = doc.tournamentId;
+    if (tournamentId) {
+      const reg = await ctx.db
+        .query("tournamentRegistrations")
+        .withIndex("by_tournament_user", (q: any) =>
+          q.eq("tournamentId", tournamentId).eq("userId", userId),
+        )
+        .first();
+      if (!reg)
+        throw new Error("Meja ini khusus peserta turnamen yang terdaftar");
+    }
     if (doc.playerIds.includes(userId)) return doc.code;
     const slot = doc.playerIds.findIndex((p) => p === null);
     if (slot === -1) throw new Error("Ruang sudah penuh");
@@ -367,7 +382,8 @@ export const startGame = mutation({
     if (doc.status !== "waiting") return;
     if (!doc.playerIds.includes(userId)) throw new Error("Bukan anggota ruang ini");
     const humans = doc.playerIds.filter((p) => p !== null).length;
-    if (humans < 2) throw new Error("Butuh minimal 2 pemain");
+    // Meja turnamen boleh dimulai 1 peserta — slot kosong otomatis jadi bot.
+    if (humans < 2 && !doc.tournamentId) throw new Error("Butuh minimal 2 pemain");
     const botSlots = doc.playerIds
       .map((p, i) => (p === null ? i : -1))
       .filter((i) => i >= 0 && !doc.botSlots.includes(i));

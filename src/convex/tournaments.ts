@@ -307,3 +307,106 @@ export const registrationCount = query({
     return regs.length + bots;
   },
 });
+
+const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newRoomCode(): string {
+  let code = "";
+  for (let i = 0; i < 4; i++)
+    code += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+  return code;
+}
+
+/**
+ * Masuk ke meja permainan turnamen yang sedang berlangsung.
+ * Mengembalikan kode ruang (practiceRooms) untuk dibuka di /latihan-online.
+ * - Hanya peserta terdaftar yang boleh masuk.
+ * - Bila sudah duduk di meja turnamen (waiting/playing) → kembali ke meja itu.
+ * - Tim partner diprioritaskan satu meja & posisi berhadapan (slot m ↔ m+2).
+ * - Meja baru dibuat bila semua meja penuh (turnamen > 4 peserta).
+ */
+export const enterTournament = mutation({
+  args: { tournamentId: v.id("tournaments") },
+  handler: async (ctx, { tournamentId }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    const t = await ctx.db.get(tournamentId);
+    if (!t) throw new Error("Turnamen tidak ditemukan");
+    if (t.status !== "ongoing")
+      throw new Error("Turnamen belum dimulai atau sudah selesai");
+
+    // Khusus peserta: pendaftaran diri (single) atau baris tim (partner).
+    const reg = await ctx.db
+      .query("tournamentRegistrations")
+      .withIndex("by_tournament_user", (q) =>
+        q.eq("tournamentId", tournamentId).eq("userId", userId),
+      )
+      .first();
+    if (!reg) throw new Error("Anda bukan peserta turnamen ini");
+
+    const isPartner = (t.type ?? "single") === "partner";
+    const rooms = (await ctx.db.query("practiceRooms").collect()).filter(
+      (r: any) => r.tournamentId === tournamentId,
+    );
+
+    // Sudah punya meja (tunggu/bermain) → langsung kembali ke kode itu.
+    const mine = rooms.find(
+      (r: any) => r.status !== "finished" && r.playerIds.includes(userId),
+    );
+    if (mine) return mine.code;
+
+    const hasFreeSeat = (r: any) => r.playerIds.some((p: string | null) => p === null);
+
+    // Partner: cari meja yang sudah berisi rekan setim, agar satu tim satu meja.
+    let teammates: string[] = [];
+    if (isPartner) {
+      const teams = await ctx.db.query("teams").collect();
+      const myTeam = teams.find((tm) => tm.memberIds.includes(userId));
+      if (myTeam) teammates = myTeam.memberIds.filter((m) => m !== userId);
+    }
+    const waiting = rooms.filter((r: any) => r.status === "waiting");
+    const withMate = waiting.find(
+      (r: any) => hasFreeSeat(r) && teammates.some((m) => r.playerIds.includes(m)),
+    );
+    const target = withMate ?? waiting.find(hasFreeSeat);
+
+    if (target) {
+      const playerIds = [...target.playerIds];
+      let slot = playerIds.indexOf(null);
+      if (withMate) {
+        // Posisi berhadapan: slot m ↔ (m + 2) % 4 — satu tim satu pasangan sumbu.
+        const mateSlot = playerIds.findIndex((p) => teammates.includes(p as string));
+        if (mateSlot >= 0) {
+          const opposite = (mateSlot + 2) % 4;
+          if (playerIds[opposite] === null) slot = opposite;
+        }
+      }
+      playerIds[slot] = userId;
+      await ctx.db.patch(target._id, { playerIds, updatedAt: Date.now() });
+      return target.code;
+    }
+
+    // Semua meja penuh → buat meja turnamen baru.
+    let code = newRoomCode();
+    for (let i = 0; i < 8; i++) {
+      const taken = await ctx.db
+        .query("practiceRooms")
+        .withIndex("by_code", (q) => q.eq("code", code))
+        .first();
+      if (!taken) break;
+      code = newRoomCode();
+    }
+    const extra = rooms.length > 0 ? ` · Meja ${rooms.length + 1}` : "";
+    await ctx.db.insert("practiceRooms", {
+      code,
+      title: `Turnamen · ${t.name.slice(0, 44)}${extra}`,
+      mode: isPartner ? "ganda" : "single",
+      status: "waiting",
+      playerIds: [userId, null, null, null],
+      botSlots: [],
+      createdBy: userId,
+      tournamentId,
+      updatedAt: Date.now(),
+    });
+    return code;
+  },
+});

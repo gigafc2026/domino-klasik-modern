@@ -47,6 +47,7 @@ type RoomView = {
   playerIds: (string | null)[];
   botSlots: number[];
   names: (string | null)[];
+  tournamentId: string | null;
   state: GameState | SingleState | null;
 } | null;
 
@@ -76,7 +77,13 @@ export default function MejaOnline() {
 
   const room = useQuery(api.practice.view, roomCode ? { code: roomCode } : "skip") as RoomView;
   const openRooms = useQuery(api.practice.listOpen, roomCode ? "skip" : {}) as
-    | { code: string; title: string | null; mode: "ganda" | "single"; names: (string | null)[] }[]
+    | {
+        code: string;
+        title: string | null;
+        mode: "ganda" | "single";
+        names: (string | null)[];
+        tournamentId: string | null;
+      }[]
     | undefined;
   const isAdmin = user?.role === "admin";
 
@@ -295,7 +302,14 @@ export default function MejaOnline() {
                       }}
                       className="flex w-full items-center justify-between rounded-xl border border-border/60 bg-card px-3 py-2 text-left transition-colors hover:border-primary/50"
                     >
-                      <span className="font-semibold">{r.title ?? `Ruang ${r.code}`}</span>
+                      <span className="flex items-center gap-1.5 font-semibold">
+                        {r.title ?? `Ruang ${r.code}`}
+                        {r.tournamentId && (
+                          <span className="rounded border border-gold/40 px-1 py-0.5 text-[10px] font-medium text-gold">
+                            Turnamen
+                          </span>
+                        )}
+                      </span>
                       <span className="text-xs text-muted-foreground">
                         <span className="mr-1.5 rounded border border-border/60 px-1 py-0.5 text-[10px]">
                           {r.mode === "single" ? "Single" : "2v2"}
@@ -500,7 +514,10 @@ export default function MejaOnline() {
                 </Button>
                 <Button
                   className="bg-gold text-emerald-950 hover:bg-gold/90"
-                  disabled={(room?.playerIds.filter(Boolean).length ?? 0) < 2}
+                  disabled={
+                    (room?.playerIds.filter(Boolean).length ?? 0) < 2 &&
+                    !room?.tournamentId
+                  }
                   onClick={async () => {
                     try {
                       await startGame({ code });
@@ -513,7 +530,9 @@ export default function MejaOnline() {
                 </Button>
               </div>
               <p className="mt-3 text-center text-[11px] text-muted-foreground">
-                Butuh minimal 2 pemain manusia. Semua slot kosong otomatis menjadi bot saat mulai.
+                {room?.tournamentId
+                  ? "Meja turnamen — slot kosong otomatis menjadi bot saat mulai, walau baru 1 peserta."
+                  : "Butuh minimal 2 pemain manusia. Semua slot kosong otomatis menjadi bot saat mulai."}
               </p>
             </CardContent>
           </Card>
