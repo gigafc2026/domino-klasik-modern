@@ -139,6 +139,7 @@ const schema = defineSchema(
       status: v.union(v.literal("waiting"), v.literal("playing"), v.literal("finished")),
       playerIds: v.array(v.union(v.id("users"), v.null())), // len 4: 0 bawah, 1 kanan, 2 atas, 3 kiri
       botSlots: v.array(v.number()), // slot yang diisi bot (latihan campuran)
+      absentSlots: v.optional(v.array(v.number())), // kursi pemain yang keluar di tengah permainan
       createdBy: v.optional(v.id("users")), // admin pembuat ruang (mode user vs user)
       // Diisi bila meja ini bagian dari turnamen — khusus peserta terdaftar.
       tournamentId: v.optional(v.id("tournaments")),

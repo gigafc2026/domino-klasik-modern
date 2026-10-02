@@ -61,6 +61,7 @@ type Stored = {
   status: "waiting" | "playing" | "finished";
   playerIds: (string | null)[];
   botSlots: number[];
+  absentSlots?: number[];
   state?: string;
   createdBy?: string | null;
   tournamentId?: string;
@@ -182,6 +183,8 @@ export const view = query({
     );
     const names = people.map((p) => p?.name ?? null);
     const isBot = (i: number) => doc.botSlots.includes(i);
+    // Kursi pemain yang keluar di tengah permainan — tetap tampil identitasnya.
+    const absent = doc.absentSlots ?? [];
     /** Nama tampilan kursi: nama asli pemain, atau nama bot tersimpan di state. */
     const seatAvatar = (p: { avatar?: string } | undefined, i: number) =>
       people[i]?.image ?? (isBot(i) ? p?.avatar : undefined);
@@ -189,7 +192,7 @@ export const view = query({
     // Sembunyikan kartu pemain lain; saat ronde berakhir semua dibuka.
     const hideHands = (st: GameState) => ({
       players: st.players.map((p, i) => ({
-        name: names[i] ?? (isBot(i) ? p.name : "Menunggu…"),
+        name: names[i] ?? (isBot(i) || absent.includes(i) ? p.name : "Menunggu…"),
         isBot: isBot(i),
         avatar: seatAvatar(p, i),
         hand: mySlot === i || adminPeek || st.phase !== "playing" ? p.hand : [],
@@ -215,7 +218,7 @@ export const view = query({
     const hideSingle = (st: SingleState) => ({
       players: st.players.map((p, i) => ({
         idx: p.idx,
-        name: names[i] ?? (isBot(i) ? p.name : "Menunggu…"),
+        name: names[i] ?? (isBot(i) || absent.includes(i) ? p.name : "Menunggu…"),
         isBot: isBot(i),
         avatar: seatAvatar(p, i),
         hand: mySlot === i || adminPeek || st.phase !== "playing" ? p.hand : [],
@@ -244,6 +247,7 @@ export const view = query({
       mySlot,
       playerIds: doc.playerIds,
       botSlots: doc.botSlots,
+      absentSlots: doc.absentSlots ?? [],
       names,
       avatars: people.map((p) => p?.image ?? null),
       tournamentId: doc.tournamentId ?? null,
@@ -365,7 +369,29 @@ export const joinRoom = mutation({
           code: doc.code,
         });
     } else {
-      await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
+      // Kursi kembali diduduki manusia di tengah permainan:
+      // lepas tanda bot/absent agar yang mengendalikan giliran kembali pemain.
+      const botSlots = doc.botSlots.filter((s) => s !== slot);
+      const absentSlots = (doc.absentSlots ?? []).filter((s) => s !== slot);
+      let state = doc.state;
+      if (state) {
+        try {
+          const parsed = JSON.parse(state) as {
+            players?: { isBot?: boolean }[];
+          };
+          if (parsed.players?.[slot]) parsed.players[slot].isBot = false;
+          state = JSON.stringify(parsed);
+        } catch {
+          /* state rusak — biarkan */
+        }
+      }
+      await ctx.db.patch(doc._id, {
+        playerIds,
+        botSlots,
+        absentSlots,
+        updatedAt: Date.now(),
+        ...(state !== undefined ? { state } : {}),
+      });
     }
     return doc.code;
   },
@@ -382,7 +408,61 @@ export const leaveRoom = mutation({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc) return;
+    const slot = doc.playerIds.indexOf(userId);
     const playerIds = doc.playerIds.map((p) => (p === userId ? null : p));
+
+    // ── Permainan sedang berjalan: ruang TIDAK dihapus, kursi diteruskan ──
+    // Mode single : kursi jadi bot (main otomatis 30 detik).
+    // Mode 2v2    : kursi tetap non-bot → penalti timeout +11 / menang 101.
+    if (doc.status === "playing") {
+      if (slot === -1) return;
+      const absentSlots = Array.from(new Set([...(doc.absentSlots ?? []), slot]));
+      const single = isSingle(doc);
+      const botSlots =
+        single && !doc.botSlots.includes(slot) ? [...doc.botSlots, slot] : doc.botSlots;
+      const humansLeft = playerIds.filter(
+        (p, i) => p !== null && !doc.botSlots.includes(i),
+      ).length;
+
+      // Simpan nama & foto terakhir pemain yang keluar agar kursinya tetap
+      // menampilkan identitas aslinya.
+      const u = (await ctx.db.get(userId)) as {
+        name?: string;
+        username?: string;
+        image?: string;
+      } | null;
+      const displayName = u?.name ?? u?.username ?? null;
+      let state = doc.state;
+      if (state) {
+        try {
+          const parsed = JSON.parse(state) as {
+            players?: { isBot?: boolean; name?: string; avatar?: string }[];
+          };
+          const p = parsed.players?.[slot];
+          if (p) {
+            if (displayName) p.name = displayName;
+            if (u?.image) p.avatar = u.image;
+            if (single) p.isBot = true;
+            state = JSON.stringify(parsed);
+          }
+        } catch {
+          /* state rusak — biarkan */
+        }
+      }
+
+      // Tidak ada manusia tersisa (hanya bot): pertandingan dihentikan,
+      // tetapi ruangnya tetap tersimpan (tidak hilang).
+      await ctx.db.patch(doc._id, {
+        playerIds,
+        absentSlots,
+        botSlots,
+        updatedAt: Date.now(),
+        ...(state !== undefined ? { state } : {}),
+        ...(humansLeft === 0 ? { status: "finished" as const } : {}),
+      });
+      return;
+    }
+
     const anyLeft = playerIds.some((p) => p !== null);
     if (!anyLeft) {
       // Ruang buatan admin & meja turnamen bertahan agar bisa dipakai lagi;
@@ -392,9 +472,7 @@ export const leaveRoom = mutation({
         return;
       }
     }
-    if (doc.status === "waiting")
-      await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
-    // Saat playing, slot dibiarkan kosong (dapat diisi bot oleh pemain tersisa).
+    await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
   },
 });
 
@@ -596,6 +674,8 @@ export const timeoutMove = mutation({
       const ss = parseSingleState(doc);
       if (!ss || ss.phase !== "playing") return;
       if (!doc.playerIds.includes(userId)) return;
+      // Tunggu 30 detik penuh — mencegah penalti dobel dari beberapa klien.
+      if (Date.now() - ss.turnStartedAt < 29_000) return;
       await ctx.db.patch(doc._id, {
         state: JSON.stringify(applySingleTimeoutPenalty(ss)),
         updatedAt: Date.now(),
@@ -605,6 +685,8 @@ export const timeoutMove = mutation({
     const s = parseState(doc);
     if (!s || s.phase !== "playing") return;
     if (!doc.playerIds.includes(userId)) return;
+    // Tunggu 30 detik penuh — mencegah penalti dobel dari beberapa klien.
+    if (Date.now() - s.turnStartedAt < 29_000) return;
     await ctx.db.patch(doc._id, {
       state: encodeState(applyTimeoutPenalty(s)),
       updatedAt: Date.now(),

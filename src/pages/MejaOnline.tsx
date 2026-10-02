@@ -50,6 +50,7 @@ type RoomView = {
   mySlot: number;
   playerIds: (string | null)[];
   botSlots: number[];
+  absentSlots: number[];
   names: (string | null)[];
   avatars: (string | null)[];
   tournamentId: string | null;
@@ -166,12 +167,18 @@ export default function MejaOnline() {
   }, [state]);
 
   // ── Driver bot: satu langkah per 5 detik selama giliran bot ──────────
+  // Kursi pemain yang KELUAR (absent) di mode single dijalankan bot otomatis
+  // setelah 30 detik; mode 2v2 tidak memakai bot (penalti timeout).
   const botDriving = useRef(false);
   useEffect(() => {
     if (!roomCode || !state || room?.status !== "playing") return;
     if (state.phase !== "playing" || !state.players[state.turn]?.isBot) return;
+    const absentTurn = (room?.absentSlots ?? []).includes(state.turn);
+    if (absentTurn && !isSingle) return;
     if (botDriving.current) return;
     botDriving.current = true;
+    const elapsed = Date.now() - state.turnStartedAt;
+    const delay = absentTurn ? Math.max(400, 30_000 - elapsed) : 5000;
     const t = window.setTimeout(async () => {
       try {
         await botStep({ code: roomCode });
@@ -180,7 +187,7 @@ export default function MejaOnline() {
       } finally {
         botDriving.current = false;
       }
-    }, 5000);
+    }, delay);
     return () => {
       window.clearTimeout(t);
       botDriving.current = false;
@@ -200,7 +207,11 @@ export default function MejaOnline() {
   useEffect(() => {
     if (!roomCode || !state || state.phase !== "playing") return;
     const slot = room?.mySlot ?? -1;
-    if (state.turn !== slot) return;
+    // Mode 2v2: giliran kursi pemain yang keluar → penalti timeout dijalankan
+    // dari klien pemain mana pun yang masih berada di meja.
+    const absentTurn =
+      !isSingle && (room?.absentSlots ?? []).includes(state.turn);
+    if (state.turn !== slot && !absentTurn) return;
     const remaining = 30 - Math.floor((Date.now() - state.turnStartedAt) / 1000);
     if (remaining > 0) return;
     if (timeoutFired.current === state.turnStartedAt) return;
@@ -442,6 +453,19 @@ export default function MejaOnline() {
 
   const code = roomCode;
   const invalidate = () => setRoomCode(null);
+  // Keluar dari meja: bila permainan SUDAH berjalan, kursi ditinggalkan sesuai
+  // aturan mode (single → bot otomatis 30 detik; 2v2 → penalti timeout +11/101)
+  // dan ruangnya TETAP tersimpan — pertandingan diteruskan pemain lain.
+  const exitTable = async () => {
+    if (roomCode && room && room.status === "playing" && room.mySlot !== -1) {
+      try {
+        await leaveRoom({ code: roomCode });
+      } catch {
+        /* abaikan */
+      }
+    }
+    invalidate();
+  };
 
   // ── Ruang tunggu ─────────────────────────────────────────────────────
   if (!room || room.status === "waiting") {
@@ -453,7 +477,7 @@ export default function MejaOnline() {
       <div className="min-h-screen bg-background">
         <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={invalidate}>
+            <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
               <ArrowLeft className="size-4" />
             </Button>
             <div>
@@ -652,7 +676,7 @@ export default function MejaOnline() {
     <div className="relative flex min-h-screen flex-col bg-background">
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={invalidate}>
+          <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
             <ArrowLeft className="size-4" />
           </Button>
           <div>
@@ -948,7 +972,7 @@ export default function MejaOnline() {
                 )}
                 <RemainingSingle state={s as SingleState} />
                 <DialogFooter className="flex-row justify-center gap-2">
-                  <Button variant="outline" onClick={invalidate}>
+                  <Button variant="outline" onClick={() => void exitTable()}>
                     Keluar ruang
                   </Button>
                 </DialogFooter>
@@ -984,7 +1008,7 @@ export default function MejaOnline() {
               <RemainingHands players={s.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={() => void nextRound({ code })}>Set berikutnya</Button>
-                <Button variant="outline" onClick={invalidate}>
+                <Button variant="outline" onClick={() => void exitTable()}>
                   Keluar ruang
                 </Button>
               </DialogFooter>
