@@ -135,14 +135,14 @@ export default function Lobby() {
               variant="outline"
               style={{ borderColor: siteTheme.accent, color: siteTheme.accent }}
             >
-              <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, Single, Online
+              <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, 1v3, Online
             </Badge>
             <h1 className="max-w-md text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Selamat datang di meja, {displayName}
             </h1>
             <p className="mt-3 max-w-md text-sm leading-6 text-white/70">
               Domino klasik dengan aturan lengkap: balak pembuka, beradu, Apollo, dan penalti 30 detik.
-              Main 2v2, coba mode <b className="text-gold">Single</b> 4 pemain bebas (pertama capai 101),
+              Main 2v2, coba mode <b className="text-gold">1v3</b> 4 pemain bebas (pertama capai 101),
               lawan bot atau bergabung dengan pemain lain secara online.
             </p>
             <Tabs defaultValue="bot" className="mt-6 w-full max-w-md">
@@ -170,7 +170,7 @@ export default function Lobby() {
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="lg" className="gap-2 text-emerald-950 hover:brightness-95"
                     style={{ background: siteTheme.accent }} onClick={() => navigate("/single")}>
-                    <Trophy className="size-4" /> Main mode Single
+                    <Trophy className="size-4" /> Main mode 1v3
                   </Button>
                   <span className="text-xs text-white/60">4 pemain bebas (FFA) vs bot · pertama capai 101</span>
                 </div>
