@@ -21,6 +21,17 @@ function ac(): AudioContext | null {
 /** Panggil pada interaksi pengguna pertama agar audio boleh berbunyi. */
 export function initAudio() {
   ac();
+  try {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      // Picu pemuatan daftar suara sistem (browser memuatnya asinkron).
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        indonesianVoices();
+      };
+    }
+  } catch {
+    /* abaikan */
+  }
 }
 
 type ToneOpts = {
@@ -148,11 +159,11 @@ export function playTick(secondsLeft: number) {
 export type PassVoice = "pria" | "wanita" | "anak" | "tua" | "serak";
 
 export const PASS_VOICES: { id: PassVoice; label: string; hint: string }[] = [
-  { id: "pria", label: "Pria", hint: "Jelas & tenang — suara bawaan" },
-  { id: "wanita", label: "Wanita", hint: "Tinggi & tegas" },
-  { id: "anak", label: "Anak", hint: "Cepat & ceria" },
-  { id: "tua", label: "Tua", hint: "Berat, lambat & berat napas" },
-  { id: "serak", label: "Serak", hint: "Rapuh & sedikit berbisik" },
+  { id: "pria", label: "Pria", hint: "Ucapan “le-wat” jelas & tenang" },
+  { id: "wanita", label: "Wanita", hint: "Ucapan “le-wat” tinggi & tegas" },
+  { id: "anak", label: "Anak", hint: "Ucapan “le-wat” cepat & ceria" },
+  { id: "tua", label: "Tua", hint: "Ucapan “le-wat” berat & lambat" },
+  { id: "serak", label: "Serak", hint: "Ucapan “le-wat” serak & berbisik" },
 ];
 
 const PASS_VOICE_KEY = "orao.passVoice";
@@ -180,58 +191,226 @@ export function setPassVoice(v: PassVoice) {
   }
 }
 
-/** Ucapan "Lewat" dengan karakter suara manusia yang dipilih. */
-function speakLewat(c: AudioContext, v: PassVoice) {
-  switch (v) {
-    case "wanita": {
-      // "Le" — nada tinggi, formant terang.
-      vowel(c, 0, 0.26, 400, 2150, 0.3, 214);
-      // "waaat" — /u/ menuju /a/, sedikit melandai di akhir.
-      vowel(c, 0.22, 0.46, 330, 780, 0.34, 206, { f1: 880, f2: 1320 });
-      noiseBurst(c, 0.7, 0.05, 3600, 0.34);
-      break;
-    }
-    case "anak": {
-      // Pendek, cepat, nada anak-anak.
-      vowel(c, 0, 0.2, 430, 2350, 0.3, 285);
-      vowel(c, 0.17, 0.34, 350, 850, 0.34, 275, { f1: 950, f2: 1450 });
-      noiseBurst(c, 0.48, 0.04, 4200, 0.3);
-      break;
-    }
-    case "tua": {
-      // Lambat, berat, diiringi napas tua.
-      vowel(c, 0, 0.36, 380, 1750, 0.3, 96);
-      vowel(c, 0.32, 0.56, 300, 700, 0.34, 88, { f1: 760, f2: 1150 });
-      noiseBurst(c, 0.34, 0.34, 700, 0.06);
-      noiseBurst(c, 0.9, 0.06, 2600, 0.3);
-      break;
-    }
-    case "serak": {
-      // Rapuh — vokal rendah disertai desis napas.
-      vowel(c, 0, 0.3, 360, 1900, 0.26, 128);
-      noiseBurst(c, 0.02, 0.26, 1800, 0.14);
-      vowel(c, 0.26, 0.48, 320, 740, 0.3, 118, { f1: 820, f2: 1240 });
-      noiseBurst(c, 0.3, 0.42, 1400, 0.12);
-      noiseBurst(c, 0.76, 0.05, 3000, 0.34);
-      break;
-    }
-    default: {
-      // Pria — jelas & tenang (suara bawaan, sama dengan versi lama).
-      vowel(c, 0, 0.3, 300, 2150, 0.36, 134);
-      vowel(c, 0.24, 0.42, 340, 720, 0.42, 116, { f1: 790, f2: 1180 });
-      noiseBurst(c, 0.64, 0.05, 3300, 0.4);
-    }
+/* ————————————————————————————————————————————————————————————————
+   Ucapan "Lewat" — dua jalur:
+   1. Suara sistem bahasa Indonesia (Web Speech API) bila tersedia di
+      perangkat → pengucapan asli orang Indonesia.
+   2. Sintesis fonetik lokal "le-wat" sebagai cadangan.
+   ———————————————————————————————————————————————————————————————— */
+
+type TtsProfile = { prefer: "pria" | "wanita" | "bebas"; pitch: number; rate: number };
+
+const TTS_PROFILE: Record<PassVoice, TtsProfile> = {
+  pria: { prefer: "pria", pitch: 0.9, rate: 0.95 },
+  wanita: { prefer: "wanita", pitch: 1.15, rate: 1 },
+  anak: { prefer: "bebas", pitch: 1.6, rate: 1.08 },
+  tua: { prefer: "pria", pitch: 0.7, rate: 0.82 },
+  serak: { prefer: "pria", pitch: 0.6, rate: 0.86 },
+};
+
+const TTS_PRIA_RE = /(ardi|rizaldi|ridwan|bambang|pria|male|laki)/i;
+const TTS_WANITA_RE = /(gadis|damayanti|siti|nurhayati|wanita|perempuan|female|google)/i;
+
+let ttsIdVoices: SpeechSynthesisVoice[] | null = null;
+
+/** Suara bahasa Indonesia (id-ID) yang tersedia di perangkat. */
+function indonesianVoices(): SpeechSynthesisVoice[] {
+  if (ttsIdVoices && ttsIdVoices.length > 0) return ttsIdVoices;
+  try {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
+    const idOnly = (window.speechSynthesis.getVoices() ?? []).filter((v) =>
+      v.lang?.toLowerCase().replace("_", "-").startsWith("id"),
+    );
+    if (idOnly.length > 0) ttsIdVoices = idOnly;
+    return idOnly;
+  } catch {
+    return [];
   }
 }
 
+/** Pilih suara Indonesia yang paling sesuai karakter (pria/wanita). */
+function pickTtsVoice(profile: TtsProfile): SpeechSynthesisVoice | null {
+  const list = indonesianVoices();
+  if (list.length === 0) return null;
+  let best = list[0];
+  let bestScore = -Infinity;
+  for (const vc of list) {
+    const name = vc.name ?? "";
+    const pria = TTS_PRIA_RE.test(name);
+    const wanita = TTS_WANITA_RE.test(name);
+    let s = vc.localService ? 1 : 0;
+    if (profile.prefer === "pria") s += pria ? 3 : wanita ? -3 : 0;
+    else if (profile.prefer === "wanita") s += wanita ? 3 : pria ? -3 : 0;
+    if (s > bestScore) {
+      bestScore = s;
+      best = vc;
+    }
+  }
+  return best;
+}
+
+/** Ucapan "Lewat" oleh suara sistem Indonesia. true = sedang diputar. */
+function speakLewatTts(v: PassVoice): boolean {
+  try {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+    const profile = TTS_PROFILE[v];
+    const voice = pickTtsVoice(profile);
+    if (!voice) return false; // tanpa suara Indonesia → jatuh ke sintesis lokal
+    const synth = window.speechSynthesis;
+    const u = new SpeechSynthesisUtterance("Lewat.");
+    u.voice = voice;
+    u.lang = voice.lang || "id-ID";
+    u.pitch = profile.pitch;
+    u.rate = profile.rate;
+    u.onerror = (ev) => {
+      // "canceled"/"interrupted" berarti ucapan lama dibatalkan, bukan gagal.
+      if (ev.error === "canceled" || ev.error === "interrupted") return;
+      const c = ac();
+      if (c) speakLewat(c, v);
+    };
+    if (synth.speaking || synth.pending) synth.cancel(); // cegah tumpang tindih
+    synth.speak(u);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type LocalVoice = {
+  f0: number; // nada dasar (Hz)
+  tempo: number; // skala waktu (>1 = lebih lambat)
+  fs: number; // skala formant (panjang traktus vokal)
+  amp: number; // volume puncak
+  rough: number; // 0..1 — napas/kasar (suara tua & serak)
+  jitter: number; // guncangan nada (cents) agar terdengar manusiawi
+};
+
+const LOCAL_VOICES: Record<PassVoice, LocalVoice> = {
+  pria: { f0: 114, tempo: 1, fs: 1, amp: 0.34, rough: 0, jitter: 5 },
+  wanita: { f0: 196, tempo: 0.97, fs: 1.12, amp: 0.3, rough: 0, jitter: 5 },
+  anak: { f0: 268, tempo: 0.86, fs: 1.2, amp: 0.3, rough: 0, jitter: 6 },
+  tua: { f0: 98, tempo: 1.24, fs: 1, amp: 0.32, rough: 0.1, jitter: 10 },
+  serak: { f0: 122, tempo: 1.06, fs: 1, amp: 0.32, rough: 0.22, jitter: 20 },
+};
+
 /**
- * Suara saat pemain/bot MELEWATI giliran: vokal jelas "Lewat".
+ * Sintesis fonetik lokal "le-wat": satu sumber glotal melewati tiga
+ * resonansi formant yang digerakkan fonem per fonem —
+ * /l/ → /e/ → glides /w/ → /a/ (tekanan) → jeda tutup → letusan /t/ akhir.
+ * Intonasi landai seperti bahasa Indonesia, tanpa nada dengung buatan.
+ */
+function speakLewat(c: AudioContext, v: PassVoice) {
+  const p = LOCAL_VOICES[v];
+  const t0 = c.currentTime + 0.02;
+  const at = (t: number) => t0 + t * p.tempo;
+  const hz = (f: number) => f * p.fs;
+  const A = p.amp;
+
+  // Sumber glotal: sawtooth dengan intonasi landai (deklinafi alami).
+  const osc = c.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(p.f0 * 1.02, at(0));
+  osc.frequency.linearRampToValueAtTime(p.f0, at(0.35));
+  osc.frequency.linearRampToValueAtTime(p.f0 * 0.92, at(0.65));
+  // Guncangan nada kecil agar terdengar seperti suara manusia.
+  const jitterCurve: number[] = [];
+  for (let i = 0; i < 48; i++) jitterCurve.push((Math.random() * 2 - 1) * p.jitter);
+  osc.detune.setValueCurveAtTime(jitterCurve, t0, 0.68 * p.tempo);
+
+  // Gain utama → lowpass lembut → speaker.
+  const master = c.createGain();
+  master.gain.setValueAtTime(0.0001, t0);
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 5200;
+  master.connect(lp);
+  lp.connect(c.destination);
+
+  // Tiga resonansi formant paralel — model vokal ala Klatt.
+  const formant = (q: number, vol: number) => {
+    const f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.Q.value = q;
+    const fg = c.createGain();
+    fg.gain.value = vol;
+    osc.connect(f);
+    f.connect(fg);
+    fg.connect(master);
+    return f;
+  };
+  const F1 = formant(6, 1);
+  const F2 = formant(8, 0.55);
+  const F3 = formant(9, 0.22);
+
+  // Trajektori formant: titik kembar = tahan (hold), selain itu merangkak.
+  const glide = (flt: BiquadFilterNode, pts: [number, number][]) => {
+    flt.frequency.setValueAtTime(hz(pts[0][1]), at(pts[0][0]));
+    for (let i = 1; i < pts.length; i++) {
+      flt.frequency.linearRampToValueAtTime(hz(pts[i][1]), at(pts[i][0]));
+    }
+  };
+  //          /l/   →  /e/          hold      →  /w/       hold   →  /a/          hold
+  glide(F1, [[0, 360], [0.05, 480], [0.19, 480], [0.27, 330], [0.33, 330], [0.4, 780], [0.65, 780]]);
+  glide(F2, [[0, 1150], [0.05, 1950], [0.19, 1950], [0.27, 760], [0.33, 760], [0.4, 1250], [0.65, 1250]]);
+  glide(F3, [[0, 2950], [0.05, 2600], [0.19, 2600], [0.27, 2450], [0.33, 2450], [0.4, 2500], [0.65, 2500]]);
+
+  // Amplitudo: /l/ pelan → /e/ penuh → /w/ menyempit → /a/ stres → senyap.
+  master.gain.exponentialRampToValueAtTime(A * 0.45, at(0.035));
+  master.gain.exponentialRampToValueAtTime(A * 0.85, at(0.1));
+  master.gain.setValueAtTime(A * 0.85, at(0.19));
+  master.gain.exponentialRampToValueAtTime(A * 0.5, at(0.3));
+  master.gain.exponentialRampToValueAtTime(A, at(0.44));
+  master.gain.setValueAtTime(A, at(0.6));
+  master.gain.exponentialRampToValueAtTime(0.0001, at(0.65)); // jeda tutup /t/
+
+  // Napas/kasar untuk suara tua & serak: desis melewati formant + sub-nada.
+  if (p.rough > 0) {
+    const dur = 0.66 * p.tempo;
+    const len = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const noise = c.createBufferSource();
+    noise.buffer = buf;
+    const ng = c.createGain();
+    ng.gain.value = A * p.rough * 0.45;
+    noise.connect(ng);
+    ng.connect(F1);
+    ng.connect(F2);
+    ng.connect(F3);
+    noise.start(t0);
+    noise.stop(t0 + dur);
+
+    const sub = c.createOscillator();
+    sub.type = "triangle";
+    sub.frequency.setValueAtTime(p.f0 / 2, at(0));
+    sub.frequency.linearRampToValueAtTime((p.f0 * 0.92) / 2, at(0.65));
+    const sg = c.createGain();
+    sg.gain.value = A * p.rough * 0.3;
+    sub.connect(sg);
+    sg.connect(F1);
+    sg.connect(F2);
+    sub.start(t0);
+    sub.stop(at(0.66));
+  }
+
+  osc.start(t0);
+  osc.stop(at(0.68));
+
+  // Letusan /t/ akhir kata: setelah jeda tutup yang senyap.
+  noiseBurst(c, 0.02 + 0.7 * p.tempo, 0.045, 4200, Math.min(0.4, A * 1.1));
+}
+
+/**
+ * Suara saat pemain/bot MELEWATI giliran: ucapan "Lewat" bergaya Indonesia.
  * `voice` opsional — tanpa argumen memakai suara yang dipilih pemain.
  */
 export function playPass(voice?: PassVoice) {
+  const v = voice ?? getPassVoice();
+  if (speakLewatTts(v)) return; // pengucapan Indonesia asli bila tersedia
   const c = ac();
   if (!c) return;
-  speakLewat(c, voice ?? getPassVoice());
+  speakLewat(c, v);
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */
