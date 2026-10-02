@@ -7,6 +7,8 @@ import { ConvexReactClient, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { DominoThemeProvider } from "@/lib/domino/theme-context";
 import { getTheme } from "@/lib/domino/themes";
+import { SiteThemeProvider } from "@/lib/domino/site-theme-context";
+import { DEFAULT_SITE_THEME_ID, getSiteTheme } from "@/lib/domino/site-themes";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
@@ -99,6 +101,16 @@ function ThemeGate({ children }: { children: React.ReactNode }) {
   return <DominoThemeProvider theme={getTheme(appearance?.theme)}>{children}</DominoThemeProvider>;
 }
 
+/** Terapkan tema WEB pilihan admin ke seluruh situs (selain meja & batu domino). */
+function SiteThemeGate({ children }: { children: React.ReactNode }) {
+  const siteAppearance = useQuery(api.settings.getSiteAppearance, {});
+  return (
+    <SiteThemeProvider theme={getSiteTheme(siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID)}>
+      {children}
+    </SiteThemeProvider>
+  );
+}
+
 
 function RouteSyncer() {
   const location = useLocation();
@@ -131,6 +143,7 @@ createRoot(document.getElementById("root")!).render(
         <VlyToolbar />
       </ToolbarErrorBoundary>
       <ConvexAuthProvider client={convex}>
+        <SiteThemeGate>
         <ThemeGate>
         <BrowserRouter>
           <RouteSyncer />
@@ -204,6 +217,7 @@ createRoot(document.getElementById("root")!).render(
           </Suspense>
         </BrowserRouter>
         </ThemeGate>
+        </SiteThemeGate>
         <Toaster />
       </ConvexAuthProvider>
     </RootErrorBoundary>

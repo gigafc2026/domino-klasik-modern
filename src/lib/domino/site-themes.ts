@@ -1,30 +1,39 @@
 import type { CSSProperties } from "react";
 
 /**
- * Kulit (skin) visual untuk HALAMAN LOBBY — terpisah dari theme meja/batu domino
- * (`themes.ts`). Admin dapat memilih tema lobby secara independen.
+ * Tema WEB (situs) secara keseluruhan — terpisah dari theme meja/batu domino
+ * (`themes.ts`). Admin memilih satu tema dan seluruh halaman web (landing, auth,
+ * lobby, berita, peringkat, aturan, latar aplikasi, aksen emas) ikut berubah.
+ *
+ * Meja dan batu domino TIDAK terpengaruh — keduanya memakai `themes.ts`.
  */
-export type LobbyTheme = {
+export type SiteTheme = {
   id: string;
   name: string;
   tagline: string;
-  /** Gradien radial hero: warna pusat. */
+  /** Gradien hero / permukaan "felt": warna pusat. */
   from: string;
-  /** Gradien radial hero: warna tepi (lebih gelap). */
+  /** Gradien hero: warna tepi (lebih gelap). */
   to: string;
+  /** Warna latar halaman web (menggantikan --background). */
+  page: string;
+  /** Warna kartu / panel (menggantikan --card). */
+  card: string;
   /** Cahaya (glow) halaman di bagian atas. */
   glow: string;
-  /** Warna aksen (badge, tombol utama). */
+  /** Warna aksen (badge, tombol, aksen emas). */
   accent: string;
 };
 
-export const LOBBY_THEMES: LobbyTheme[] = [
+export const SITE_THEMES: SiteTheme[] = [
   {
     id: "zamrud",
     name: "Zamrud Gelap",
     tagline: "Beludru hijau tua klasik dengan aksen emas",
     from: "oklch(0.34 0.06 165)",
     to: "oklch(0.22 0.05 167)",
+    page: "oklch(0.16 0.012 165)",
+    card: "oklch(0.205 0.015 165)",
     glow: "rgba(16,185,129,0.16)",
     accent: "#d6af37",
   },
@@ -34,6 +43,8 @@ export const LOBBY_THEMES: LobbyTheme[] = [
     tagline: "Biru royal dalam dengan aksen emas",
     from: "oklch(0.33 0.09 258)",
     to: "oklch(0.20 0.07 262)",
+    page: "oklch(0.155 0.02 262)",
+    card: "oklch(0.20 0.025 260)",
     glow: "rgba(56,120,248,0.18)",
     accent: "#e8c860",
   },
@@ -43,6 +54,8 @@ export const LOBBY_THEMES: LobbyTheme[] = [
     tagline: "Merah maroon hangat dengan aksen tembaga",
     from: "oklch(0.34 0.11 20)",
     to: "oklch(0.21 0.08 22)",
+    page: "oklch(0.16 0.02 22)",
+    card: "oklch(0.205 0.025 22)",
     glow: "rgba(220,70,80,0.16)",
     accent: "#efb14d",
   },
@@ -52,6 +65,8 @@ export const LOBBY_THEMES: LobbyTheme[] = [
     tagline: "Ungu amethyst dengan aksen keemasan",
     from: "oklch(0.30 0.11 300)",
     to: "oklch(0.19 0.08 300)",
+    page: "oklch(0.15 0.02 300)",
+    card: "oklch(0.195 0.025 300)",
     glow: "rgba(168,85,247,0.18)",
     accent: "#e7b95a",
   },
@@ -61,6 +76,8 @@ export const LOBBY_THEMES: LobbyTheme[] = [
     tagline: "Charcoal gelap elegan dengan aksen emas",
     from: "oklch(0.23 0.012 265)",
     to: "oklch(0.14 0.01 265)",
+    page: "oklch(0.12 0.008 265)",
+    card: "oklch(0.17 0.012 265)",
     glow: "rgba(214,175,55,0.16)",
     accent: "#d6af37",
   },
@@ -70,6 +87,8 @@ export const LOBBY_THEMES: LobbyTheme[] = [
     tagline: "Teal segar pesisir dengan aksen pasir",
     from: "oklch(0.33 0.07 195)",
     to: "oklch(0.21 0.05 198)",
+    page: "oklch(0.155 0.015 198)",
+    card: "oklch(0.20 0.02 198)",
     glow: "rgba(20,184,166,0.18)",
     accent: "#f0d27a",
   },
@@ -79,21 +98,30 @@ export const LOBBY_THEMES: LobbyTheme[] = [
     tagline: "Oranye senja hangat dengan aksen madu",
     from: "oklch(0.34 0.10 55)",
     to: "oklch(0.22 0.07 52)",
+    page: "oklch(0.165 0.02 52)",
+    card: "oklch(0.21 0.025 52)",
     glow: "rgba(245,158,11,0.18)",
     accent: "#ffe0a3",
   },
 ];
 
-export const DEFAULT_LOBBY_THEME_ID = "zamrud";
+export const DEFAULT_SITE_THEME_ID = "zamrud";
 
-/** Ambil tema lobby berdasarkan id; jatuh ke tema default bila tidak dikenal. */
-export function getLobbyTheme(id?: string | null): LobbyTheme {
-  return LOBBY_THEMES.find((t) => t.id === id) ?? LOBBY_THEMES[0];
+/** Ambil tema web berdasarkan id; jatuh ke tema default bila tidak dikenal. */
+export function getSiteTheme(id?: string | null): SiteTheme {
+  return SITE_THEMES.find((t) => t.id === id) ?? SITE_THEMES[0];
 }
 
-/** Gaya gradien hero lobby. */
-export function lobbyHeroStyle(t: LobbyTheme): CSSProperties {
+/** Gaya gradien hero (dipakai hero lobby, landing, dan CTA bertema). */
+export function siteHeroStyle(t: SiteTheme): CSSProperties {
   return {
     background: `radial-gradient(120% 160% at 30% 0%, ${t.from} 0%, ${t.to} 75%)`,
+  };
+}
+
+/** Gaya cahaya (glow) di bagian atas halaman. */
+export function siteGlowStyle(t: SiteTheme): CSSProperties {
+  return {
+    background: `radial-gradient(60% 100% at 50% 0%, ${t.glow} 0%, transparent 70%)`,
   };
 }

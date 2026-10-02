@@ -192,7 +192,14 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   const showOtpStep = mode === "masuk" && otpEmail !== null;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="relative flex min-h-screen flex-col">
+      {/* Cahaya latar sesuai tema web */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-72"
+        style={{
+          background: `radial-gradient(60% 100% at 50% 0%, var(--site-glow) 0%, transparent 70%)`,
+        }}
+      />
       {/* Auth Content */}
       <div className="flex flex-1 items-center justify-center">
         <div className="flex h-full flex-col items-center justify-center">

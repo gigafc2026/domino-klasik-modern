@@ -22,10 +22,10 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useState } from "react";
 import {
-  DEFAULT_LOBBY_THEME_ID,
-  getLobbyTheme,
-  lobbyHeroStyle,
-} from "@/lib/domino/lobby-themes";
+  DEFAULT_SITE_THEME_ID,
+  getSiteTheme,
+  siteHeroStyle,
+} from "@/lib/domino/site-themes";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Turnamen: "🏆",
@@ -42,13 +42,13 @@ export default function Lobby() {
   const myRegs = useQuery(api.tournaments.myRegistrations, {});
   const allRegs = useQuery(api.admin.registrationsWithNames, {});
   const stats = useQuery(api.stats.current, {});
-  const lobbyAppearance = useQuery(api.settings.getLobbyAppearance, {});
+  const siteAppearance = useQuery(api.settings.getSiteAppearance, {});
   const register = useMutation(api.tournaments.register);
   const unregister = useMutation(api.tournaments.unregister);
   const [busy, setBusy] = useState<string | null>(null);
 
   const displayName = user?.name ?? "Pemain";
-  const lobbyTheme = getLobbyTheme(lobbyAppearance?.theme ?? DEFAULT_LOBBY_THEME_ID);
+  const siteTheme = getSiteTheme(siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID);
 
   const handleRegister = async (id: string) => {
     setBusy(id);
@@ -80,7 +80,7 @@ export default function Lobby() {
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-72"
         style={{
-          background: `radial-gradient(60% 100% at 50% 0%, ${lobbyTheme.glow} 0%, transparent 70%)`,
+          background: `radial-gradient(60% 100% at 50% 0%, ${siteTheme.glow} 0%, transparent 70%)`,
         }}
       />
       {/* Topbar */}
@@ -127,13 +127,13 @@ export default function Lobby() {
         <section className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
           <div
             className="relative overflow-hidden rounded-3xl border border-emerald-950/60 p-8 shadow-soft"
-            style={lobbyHeroStyle(lobbyTheme)}
+            style={siteHeroStyle(siteTheme)}
           >
             <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_30px_rgba(0,0,0,0.45)]" />
             <Badge
               className="mb-4 bg-black/20"
               variant="outline"
-              style={{ borderColor: lobbyTheme.accent, color: lobbyTheme.accent }}
+              style={{ borderColor: siteTheme.accent, color: siteTheme.accent }}
             >
               <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, Single, Online
             </Badge>
@@ -160,7 +160,7 @@ export default function Lobby() {
               <TabsContent value="bot" className="mt-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="lg" className="gap-2 text-emerald-950 hover:brightness-95"
-                    style={{ background: lobbyTheme.accent }} onClick={() => navigate("/meja")}>
+                    style={{ background: siteTheme.accent }} onClick={() => navigate("/meja")}>
                     <Play className="size-4" /> Main melawan bot
                   </Button>
                   <span className="text-xs text-white/60">Anda + 1 bot partner · melawan 3 bot (2v2)</span>
@@ -169,7 +169,7 @@ export default function Lobby() {
               <TabsContent value="single" className="mt-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="lg" className="gap-2 text-emerald-950 hover:brightness-95"
-                    style={{ background: lobbyTheme.accent }} onClick={() => navigate("/single")}>
+                    style={{ background: siteTheme.accent }} onClick={() => navigate("/single")}>
                     <Trophy className="size-4" /> Main mode Single
                   </Button>
                   <span className="text-xs text-white/60">4 pemain bebas (FFA) vs bot · pertama capai 101</span>
@@ -178,7 +178,7 @@ export default function Lobby() {
               <TabsContent value="online" className="mt-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="lg" className="gap-2 text-emerald-950 hover:brightness-95"
-                    style={{ background: lobbyTheme.accent }} onClick={() => navigate("/latihan-online")}>
+                    style={{ background: siteTheme.accent }} onClick={() => navigate("/latihan-online")}>
                     <Users className="size-4" /> Latihan dengan pemain lain
                   </Button>
                   <span className="text-xs text-white/60">Pilih ruang buatan admin · slot kosong jadi bot</span>

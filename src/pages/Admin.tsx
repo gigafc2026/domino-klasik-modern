@@ -35,11 +35,11 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { DominoThemeProvider } from "@/lib/domino/theme-context";
 import { DEFAULT_THEME_ID, THEMES, feltStyle, getTheme, woodStyle } from "@/lib/domino/themes";
 import {
-  DEFAULT_LOBBY_THEME_ID,
-  LOBBY_THEMES,
-  getLobbyTheme,
-  lobbyHeroStyle,
-} from "@/lib/domino/lobby-themes";
+  DEFAULT_SITE_THEME_ID,
+  SITE_THEMES,
+  getSiteTheme,
+  siteHeroStyle,
+} from "@/lib/domino/site-themes";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
@@ -102,8 +102,8 @@ export default function Admin() {
   const removeRoom = useMutation(api.practice.removeRoom);
   const appearance = useQuery(api.settings.getAppearance, {});
   const setAppearance = useMutation(api.settings.setAppearance);
-  const lobbyAppearance = useQuery(api.settings.getLobbyAppearance, {});
-  const setLobbyAppearance = useMutation(api.settings.setLobbyAppearance);
+  const siteAppearance = useQuery(api.settings.getSiteAppearance, {});
+  const setSiteAppearance = useMutation(api.settings.setSiteAppearance);
 
   const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
   const [newsDialog, setNewsDialog] = useState(false);
@@ -178,7 +178,7 @@ export default function Admin() {
 
   const isAdmin = user?.role === "admin";
   const activeThemeId = appearance?.theme ?? DEFAULT_THEME_ID;
-  const activeLobbyThemeId = lobbyAppearance?.theme ?? DEFAULT_LOBBY_THEME_ID;
+  const activeSiteThemeId = siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID;
 
   return (
     <div className="min-h-screen bg-background">
@@ -250,8 +250,8 @@ export default function Admin() {
               <TabsTrigger value="tampilan" className="gap-1.5">
                 <Palette className="size-3.5" /> Tampilan
               </TabsTrigger>
-              <TabsTrigger value="tampilan-lobby" className="gap-1.5">
-                <LayoutDashboard className="size-3.5" /> Tampilan Lobby
+              <TabsTrigger value="tema-web" className="gap-1.5">
+                <LayoutDashboard className="size-3.5" /> Tema Web
               </TabsTrigger>
             </TabsList>
 
@@ -768,20 +768,20 @@ export default function Admin() {
               </div>
             </TabsContent>
 
-            {/* ── Tampilan Lobby (terpisah dari meja & batu) ── */}
-            <TabsContent value="tampilan-lobby">
+            {/* ── Tema Web (seluruh situs, terpisah dari meja & batu) ── */}
+            <TabsContent value="tema-web">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
-                  Pilih tema halaman <b>lobby</b>. Terpisah dari tema meja dan batu domino — hanya
-                  memengaruhi warna latar lobby.
+                  Pilih tema <b>seluruh situs web</b> — landing, login, lobby, berita, peringkat, dan
+                  aturan. Terpisah dari tema meja dan batu domino.
                 </p>
                 <Badge variant="secondary" className="text-[10px]">
-                  Aktif: {getLobbyTheme(activeLobbyThemeId).name}
+                  Aktif: {getSiteTheme(activeSiteThemeId).name}
                 </Badge>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {LOBBY_THEMES.map((t) => {
-                  const active = t.id === activeLobbyThemeId;
+                {SITE_THEMES.map((t) => {
+                  const active = t.id === activeSiteThemeId;
                   return (
                     <Card
                       key={t.id}
@@ -801,10 +801,10 @@ export default function Admin() {
                             </Badge>
                           )}
                         </div>
-                        {/* pratinjau gradien hero lobby */}
+                        {/* pratinjau gradien hero situs */}
                         <div
                           className="mt-4 flex h-24 items-end justify-end rounded-xl p-2"
-                          style={lobbyHeroStyle(t)}
+                          style={siteHeroStyle(t)}
                         >
                           <span
                             className="rounded-full px-2 py-0.5 text-[10px] font-bold"
@@ -820,11 +820,11 @@ export default function Admin() {
                           onClick={async () => {
                             setBusy(true);
                             try {
-                              await setLobbyAppearance({ theme: t.id });
-                              toast.success(`Tema lobby “${t.name}” diterapkan`);
+                              await setSiteAppearance({ theme: t.id });
+                              toast.success(`Tema web “${t.name}” diterapkan`);
                             } catch (e) {
                               toast.error(
-                                e instanceof Error ? e.message : "Gagal menerapkan tema lobby",
+                                e instanceof Error ? e.message : "Gagal menerapkan tema web",
                               );
                             } finally {
                               setBusy(false);
