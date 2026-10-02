@@ -151,8 +151,8 @@ export const listOpen = query({
 
 /** View satu ruang dari sudut pandang pemain peminta. */
 export const view = query({
-  args: { code: v.string() },
-  handler: async (ctx, { code }) => {
+  args: { code: v.string(), peek: v.optional(v.boolean()) },
+  handler: async (ctx, { code, peek }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const doc = await ctx.db
@@ -160,6 +160,9 @@ export const view = query({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc) return null;
+    // Opsi admin: saat admin ikut bermain, ia boleh melihat kartu pemain lain
+    // (hanya bila peminta benar-benar admin — divalidasi server-side).
+    const adminPeek = peek === true && (await isAdmin(ctx, userId));
     const tourDoc = doc.tournamentId ? await ctx.db.get(doc.tournamentId) : null;
     const mySlot = doc.playerIds.indexOf(userId);
     const single = isSingle(doc);
@@ -189,7 +192,7 @@ export const view = query({
         name: names[i] ?? (isBot(i) ? p.name : "Menunggu…"),
         isBot: isBot(i),
         avatar: seatAvatar(p, i),
-        hand: mySlot === i || st.phase !== "playing" ? p.hand : [],
+        hand: mySlot === i || adminPeek || st.phase !== "playing" ? p.hand : [],
       })),
       board: st.board,
       turn: st.turn,
@@ -213,7 +216,7 @@ export const view = query({
         name: names[i] ?? (isBot(i) ? p.name : "Menunggu…"),
         isBot: isBot(i),
         avatar: seatAvatar(p, i),
-        hand: mySlot === i || st.phase !== "playing" ? p.hand : [],
+        hand: mySlot === i || adminPeek || st.phase !== "playing" ? p.hand : [],
       })),
       board: st.board,
       turn: st.turn,

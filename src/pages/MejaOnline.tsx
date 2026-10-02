@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
+import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
@@ -67,6 +68,8 @@ export default function MejaOnline() {
   const [drag, setDrag] = useState<{ tile: Tile } | null>(null);
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
   const [hoverSide, setHoverSide] = useState<"left" | "right" | null>(null);
+  // Opsi admin: intip kartu pemain lain saat ikut bermain.
+  const [peek, setPeek] = useState(false);
   const theme = useDominoTheme();
 
   const createRoom = useMutation(api.practice.createRoom);
@@ -81,7 +84,7 @@ export default function MejaOnline() {
   const botStep = useMutation(api.practice.botStep);
   const takeOverSeat = useMutation(api.practice.takeOverSeat);
 
-  const room = useQuery(api.practice.view, roomCode ? { code: roomCode } : "skip") as RoomView;
+  const room = useQuery(api.practice.view, roomCode ? { code: roomCode, peek } : "skip") as RoomView;
   const openRooms = useQuery(api.practice.listOpen, roomCode ? "skip" : {}) as
     | {
         code: string;
@@ -630,7 +633,7 @@ export default function MejaOnline() {
     : 1;
   const secondsNow = Math.max(0, 30 - Math.floor((Date.now() - s.turnStartedAt) / 1000));
   const isMyTurn = s.turn === mySlot && s.phase === "playing";
-  const revealHands = s.phase !== "playing";
+  const revealHands = s.phase !== "playing" || (isAdmin && peek);
   const openLeft = s.board.left[0]?.a ?? s.board.right[0]?.a ?? null;
   const openRight =
     s.board.right[s.board.right.length - 1]?.b ?? s.board.left[s.board.left.length - 1]?.b ?? null;
@@ -660,6 +663,22 @@ export default function MejaOnline() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {isAdmin && room?.mySlot !== -1 && (
+            <div className="flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 py-1 pl-3 pr-2.5">
+              <Switch
+                checked={peek}
+                onCheckedChange={setPeek}
+                aria-label="Lihat kartu pemain lain"
+                className="h-4 w-8 data-[state=checked]:bg-gold"
+              />
+              <span
+                className="cursor-pointer text-xs font-semibold text-gold select-none"
+                onClick={() => setPeek((v) => !v)}
+              >
+                Lihat kartu
+              </span>
+            </div>
+          )}
           <Badge variant="outline" className="gap-1.5 border-gold/40 text-gold">
             <Trophy className="size-3.5" />
             {isSingle ? (
