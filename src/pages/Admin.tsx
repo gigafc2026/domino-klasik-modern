@@ -77,6 +77,7 @@ const EMPTY_TOURNAMENT = {
   prizePool: "Rp 0",
   startsAt: "",
   maxPlayers: "32",
+  type: "single" as "single" | "partner",
 };
 
 export default function Admin() {
@@ -113,7 +114,13 @@ export default function Admin() {
   const [tDialog, setTDialog] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const regCount = (tid: string) => allRegs?.filter((r) => r.tournamentId === tid).length ?? 0;
+  // Turnamen partner dihitung per tim, turnamen single per pemain.
+  const regCount = (t: TournamentDoc) => {
+    const regs = allRegs?.filter((r) => r.tournamentId === t._id) ?? [];
+    if (t.type === "partner")
+      return new Set(regs.map((r) => r.teamId ?? r.userId)).size;
+    return regs.length;
+  };
 
   const handleSaveNews = async () => {
     if (!newsForm.title || !newsForm.summary) {
@@ -155,6 +162,7 @@ export default function Admin() {
           prizePool: tForm.prizePool,
           startsAt,
           maxPlayers: Number(tForm.maxPlayers) || 16,
+          type: tForm.type,
           status: "open",
         });
       } else {
@@ -164,6 +172,7 @@ export default function Admin() {
           prizePool: tForm.prizePool,
           startsAt,
           maxPlayers: Number(tForm.maxPlayers) || 16,
+          type: tForm.type,
         });
       }
       toast.success(tForm.id ? "Turnamen diperbarui" : "Turnamen dibuat");
@@ -365,14 +374,22 @@ export default function Admin() {
                         <TableRow key={t._id}>
                           <TableCell>
                             <div className="font-medium">{t.name}</div>
-                            <div className="text-xs text-muted-foreground">
-                              Hadiah {t.prizePool} · maks {t.maxPlayers}
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              <Badge
+                                variant={t.type === "partner" ? "default" : "secondary"}
+                                className="text-[10px]"
+                              >
+                                {t.type === "partner" ? "Partner 2v2" : "Single 1v3"}
+                              </Badge>
+                              <Badge variant="outline" className="text-[10px]">
+                                Hadiah {t.prizePool} · maks {t.maxPlayers}
+                              </Badge>
                             </div>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
                             {new Date(t.startsAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                           </TableCell>
-                          <TableCell className="text-center">{regCount(t._id)}</TableCell>
+                          <TableCell className="text-center">{regCount(t)}</TableCell>
                           <TableCell>
                             <Select
                               value={t.status}
@@ -385,6 +402,7 @@ export default function Admin() {
                                     prizePool: t.prizePool,
                                     startsAt: t.startsAt,
                                     maxPlayers: t.maxPlayers,
+                                    type: t.type ?? "single",
                                     status: v as "open" | "ongoing" | "completed",
                                   });
                                   toast.success("Status diperbarui");
@@ -950,6 +968,38 @@ export default function Admin() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
+                <Label>Mode turnamen</Label>
+                <Select
+                  value={tForm.type}
+                  onValueChange={(v) =>
+                    setTForm((f) => ({ ...f, type: v as "single" | "partner" }))
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="single">Single — 1v3 (daftar sendiri)</SelectItem>
+                    <SelectItem value="partner">Partner — 2v2 (lewat tim)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+                  {tForm.type === "partner"
+                    ? "Pemain membentuk tim beranggotakan 2 orang; kapten yang mendaftarkan tim."
+                    : "Semua pemain dapat mendaftar sendiri tanpa tim."}
+                </p>
+              </div>
+              <div>
+                <Label>{tForm.type === "partner" ? "Maks tim" : "Maks pemain"}</Label>
+                <Input
+                  type="number"
+                  value={tForm.maxPlayers}
+                  onChange={(e) => setTForm((f) => ({ ...f, maxPlayers: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
                 <Label>Hadiah</Label>
                 <Input
                   value={tForm.prizePool}
@@ -958,21 +1008,13 @@ export default function Admin() {
                 />
               </div>
               <div>
-                <Label>Maks pemain</Label>
+                <Label>Waktu mulai</Label>
                 <Input
-                  type="number"
-                  value={tForm.maxPlayers}
-                  onChange={(e) => setTForm((f) => ({ ...f, maxPlayers: e.target.value }))}
+                  type="datetime-local"
+                  value={tForm.startsAt}
+                  onChange={(e) => setTForm((f) => ({ ...f, startsAt: e.target.value }))}
                 />
               </div>
-            </div>
-            <div>
-              <Label>Waktu mulai</Label>
-              <Input
-                type="datetime-local"
-                value={tForm.startsAt}
-                onChange={(e) => setTForm((f) => ({ ...f, startsAt: e.target.value }))}
-              />
             </div>
             <p className="text-xs text-muted-foreground">Pendaftaran turnamen selalu gratis untuk pemain.</p>
           </div>

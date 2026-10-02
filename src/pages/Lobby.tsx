@@ -1,6 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { api } from "@/convex/_generated/api";
@@ -9,14 +11,18 @@ import {
   ArrowRight,
   Bot,
   CalendarDays,
+  Crown,
   Gift,
   Globe,
   Newspaper,
   Play,
   Trophy,
   Users,
+  UserPlus,
+  UserCheck,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -45,16 +51,142 @@ export default function Lobby() {
   const siteAppearance = useQuery(api.settings.getSiteAppearance, {});
   const register = useMutation(api.tournaments.register);
   const unregister = useMutation(api.tournaments.unregister);
+
+  // ── Tim turnamen partner (2v2) ──────────────────────────────────────
+  const myTeam = useQuery(api.teams.myTeam, {});
+  const pendingInvites = useQuery(api.teams.pendingInvites, {});
+  const sentInvites = useQuery(
+    api.teams.sentInvites,
+    myTeam ? { teamId: myTeam._id } : "skip",
+  );
+  const createTeam = useMutation(api.teams.create);
+  const sendInvite = useMutation(api.teams.invite);
+  const respondInvite = useMutation(api.teams.respond);
+  const cancelInvite = useMutation(api.teams.cancelInvite);
+  const leaveTeam = useMutation(api.teams.leave);
+  const disbandTeam = useMutation(api.teams.disband);
+
   const [busy, setBusy] = useState<string | null>(null);
+  const [teamName, setTeamName] = useState("");
+  const [inviteUsername, setInviteUsername] = useState("");
+  const [teamBusy, setTeamBusy] = useState(false);
 
   const displayName = user?.name ?? "Pemain";
   const siteTheme = getSiteTheme(siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID);
+  const inviteTarget = useQuery(
+    api.teams.lookup,
+    inviteUsername.trim() ? { username: inviteUsername } : "skip",
+  );
 
-  const handleRegister = async (id: string) => {
+  const handleCreateTeam = async () => {
+    setTeamBusy(true);
+    try {
+      await createTeam({
+        name: teamName,
+        username: inviteUsername.trim() || undefined,
+      });
+      toast.success(
+        inviteUsername.trim()
+          ? `Tim “${teamName.trim()}” dibuat — undangan terkirim`
+          : `Tim “${teamName.trim()}” dibuat. Anda kaptennya.`,
+      );
+      setTeamName("");
+      setInviteUsername("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal membuat tim");
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const handleSendInvite = async () => {
+    if (!myTeam) return;
+    setTeamBusy(true);
+    try {
+      await sendInvite({ teamId: myTeam._id, username: inviteUsername });
+      toast.success(`Undangan terkirim ke ${inviteUsername.trim()}`);
+      setInviteUsername("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal mengundang");
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const handleRespond = async (inviteId: string, accept: boolean) => {
+    setTeamBusy(true);
+    try {
+      await respondInvite({ inviteId: inviteId as never, accept });
+      toast.success(accept ? "Anda bergabung ke tim" : "Undangan ditolak");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal memproses undangan");
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const handleCancelInvite = async (inviteId: string) => {
+    setTeamBusy(true);
+    try {
+      await cancelInvite({ inviteId: inviteId as never });
+      toast.success("Undangan dibatalkan");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal membatalkan");
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const handleLeaveTeam = async () => {
+    if (!myTeam) return;
+    setTeamBusy(true);
+    try {
+      await leaveTeam({ teamId: myTeam._id });
+      toast.success("Anda keluar dari tim");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal keluar tim");
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const handleDisband = async () => {
+    if (!myTeam) return;
+    setTeamBusy(true);
+    try {
+      await disbandTeam({ teamId: myTeam._id });
+      toast.success("Tim dibubarkan");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal membubarkan tim");
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  // Pratinjau hasil pencarian username untuk form undangan.
+  const invitePreview = !inviteUsername.trim() ? null : inviteTarget === undefined ? (
+    <p className="text-[11px] text-muted-foreground">Memeriksa username…</p>
+  ) : inviteTarget === null ? (
+    <p className="text-[11px] text-destructive">Username tidak ditemukan.</p>
+  ) : inviteTarget.teamId ? (
+    <p className="text-[11px] text-muted-foreground">
+      {inviteTarget.username} sudah bergabung dengan “{inviteTarget.teamName}”.
+    </p>
+  ) : (
+    <p className="text-[11px] text-primary">
+      ✓ {inviteTarget.name ?? inviteTarget.username} (@{inviteTarget.username})
+    </p>
+  );
+
+  const handleRegister = async (id: string, partner = false) => {
     setBusy(id);
     try {
       await register({ tournamentId: id as never });
-      toast.success("Pendaftaran berhasil — gratis!");
+      toast.success(
+        partner
+          ? "Tim berhasil didaftarkan — gratis!"
+          : "Pendaftaran berhasil — gratis!",
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Gagal mendaftar");
     } finally {
@@ -221,6 +353,240 @@ export default function Lobby() {
           </Card>
         </section>
 
+        {/* ── Tim Turnamen Partner (2v2) ── */}
+        <section className="mt-10">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+              <Users className="size-5 text-primary" /> Tim Turnamen Partner
+            </h2>
+            <Badge variant="secondary" className="text-[10px]">
+              Turnamen 2v2 · kapten yang mendaftarkan
+            </Badge>
+          </div>
+
+          {/* Undangan tim masuk */}
+          {pendingInvites && pendingInvites.length > 0 && (
+            <Card className="mb-4 border-gold/40 shadow-soft">
+              <CardContent className="pt-6">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <UserCheck className="size-4 text-gold" /> Undangan tim masuk
+                </h3>
+                <div className="mt-3 space-y-2">
+                  {pendingInvites.map((inv) => (
+                    <div
+                      key={inv._id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/40 px-3 py-2"
+                    >
+                      <div className="text-sm">
+                        <span className="font-semibold">{inv.teamName}</span>
+                        <span className="text-muted-foreground"> — diundang oleh </span>
+                        {inv.inviterName}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          disabled={teamBusy}
+                          onClick={() => handleRespond(inv._id, true)}
+                        >
+                          <UserCheck className="size-3.5" /> Gabung
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={teamBusy}
+                          onClick={() => handleRespond(inv._id, false)}
+                        >
+                          <X className="size-3.5" /> Tolak
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {myTeam === undefined ? (
+            <p className="text-sm text-muted-foreground">Memuat tim…</p>
+          ) : !myTeam ? (
+            /* ── Form buat tim: Nama Tim + invite username ── */
+            <Card className="shadow-soft">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2">
+                  <UserPlus className="size-5 text-primary" />
+                  <h3 className="font-semibold">Buat tim baru</h3>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  Untuk turnamen <b className="text-foreground">Partner 2v2</b> Anda perlu tim
+                  beranggotakan 2 orang. Pembuat tim otomatis menjadi
+                  <b className="text-foreground"> Kapten</b> — satu-satunya yang berwenang
+                  mendaftarkan tim ke turnamen partner.
+                </p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="team-name">Nama Tim</Label>
+                    <Input
+                      id="team-name"
+                      className="mt-1.5"
+                      placeholder="Mis. Balak Malam"
+                      maxLength={40}
+                      value={teamName}
+                      onChange={(e) => setTeamName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="team-invite">Invite user lain (username)</Label>
+                    <Input
+                      id="team-invite"
+                      className="mt-1.5"
+                      placeholder="username"
+                      autoComplete="off"
+                      value={inviteUsername}
+                      onChange={(e) => setInviteUsername(e.target.value)}
+                    />
+                    <div className="mt-1 min-h-4">{invitePreview}</div>
+                  </div>
+                </div>
+                <Button
+                  className="mt-4 gap-2"
+                  disabled={!teamName.trim() || teamBusy}
+                  onClick={handleCreateTeam}
+                >
+                  <UserPlus className="size-4" /> Buat tim & undang
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            /* ── Detail tim saya ── */
+            <Card className="shadow-soft">
+              <CardContent className="pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Users className="size-5 text-primary" />
+                    <h3 className="font-semibold">{myTeam.name}</h3>
+                    {myTeam.isCaptain && (
+                      <Badge className="gap-1 text-[10px]">
+                        <Crown className="size-3" /> Kapten
+                      </Badge>
+                    )}
+                  </div>
+                  <Badge variant="secondary" className="text-[10px]">
+                    {myTeam.memberCount}/2 anggota
+                  </Badge>
+                </div>
+
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {myTeam.members.map((m) => (
+                    <div
+                      key={m._id}
+                      className="flex items-center gap-2 rounded-xl border border-border/60 bg-muted/40 px-3 py-2"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                        {m.isCaptain ? <Crown className="size-4" /> : <Users className="size-4" />}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium">
+                          {m.name ?? m.username ?? "Pemain"}
+                        </div>
+                        <div className="truncate text-[11px] text-muted-foreground">
+                          @{m.username ?? "-"}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {Array.from({ length: Math.max(0, 2 - myTeam.memberCount) }).map((_, i) => (
+                    <div
+                      key={`slot-${i}`}
+                      className="flex items-center justify-center rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground"
+                    >
+                      Slot kosong
+                    </div>
+                  ))}
+                </div>
+
+                {/* Undang sisa slot (hanya kapten) */}
+                {myTeam.isCaptain && !myTeam.full && (
+                  <div className="mt-4 rounded-xl border border-border/60 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Undang pemain lain berdasarkan username untuk melengkapi tim.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Input
+                        placeholder="username"
+                        autoComplete="off"
+                        className="h-9 max-w-[240px] flex-1"
+                        value={inviteUsername}
+                        onChange={(e) => setInviteUsername(e.target.value)}
+                      />
+                      <Button
+                        size="sm"
+                        className="h-9 gap-1.5"
+                        disabled={!inviteUsername.trim() || teamBusy}
+                        onClick={handleSendInvite}
+                      >
+                        <UserPlus className="size-3.5" /> Kirim undangan
+                      </Button>
+                    </div>
+                    <div className="mt-1 min-h-4">{invitePreview}</div>
+                  </div>
+                )}
+
+                {/* Undangan keluar yang menunggu jawaban */}
+                {myTeam.isCaptain && sentInvites && sentInvites.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold">Undangan menunggu jawaban</p>
+                    <div className="mt-2 space-y-1.5">
+                      {sentInvites.map((s) => (
+                        <div
+                          key={s._id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-3 py-1.5 text-xs"
+                        >
+                          <span className="truncate">@{s.username ?? s.name}</span>
+                          <button
+                            className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-50"
+                            disabled={teamBusy}
+                            onClick={() => handleCancelInvite(s._id)}
+                          >
+                            Batalkan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {!myTeam.full && !myTeam.isCaptain && (
+                  <p className="mt-4 text-xs text-gold">
+                    Tim belum lengkap — menunggu kapten mengundang pemain lain.
+                  </p>
+                )}
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={teamBusy}
+                    onClick={handleLeaveTeam}
+                  >
+                    {myTeam.isCaptain ? "Bubarkan tim" : "Keluar tim"}
+                  </Button>
+                  {myTeam.isCaptain && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      disabled={teamBusy}
+                      onClick={handleDisband}
+                    >
+                      Hapus tim permanen
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </section>
+
         {/* Turnamen */}
         <section className="mt-10">
           <div className="mb-4 flex items-center justify-between">
@@ -239,9 +605,44 @@ export default function Lobby() {
               <p className="text-sm text-muted-foreground">Belum ada turnamen aktif.</p>
             )}
             {tournaments?.map((t) => {
+              const isPartner = t.type === "partner";
               const registered = myRegs?.some((r) => r.tournamentId === t._id);
-              const count = allRegs?.filter((r) => r.tournamentId === t._id).length ?? 0;
+              const regs = allRegs?.filter((r) => r.tournamentId === t._id) ?? [];
+              // Turnamen partner dihitung per tim, bukan per pemain.
+              const count = isPartner
+                ? new Set(regs.map((r) => r.teamId ?? r.userId)).size
+                : regs.length;
               const full = count >= t.maxPlayers;
+              const isCaptain = myTeam?.isCaptain ?? false;
+              const teamReady = myTeam != null && isCaptain && myTeam.memberCount >= 2;
+
+              let label: string;
+              let hint: string | null = null;
+              let disabled: boolean;
+              let onClick: () => void;
+              if (isPartner) {
+                if (registered) {
+                  label = isCaptain ? "Batalkan pendaftaran tim" : "Tim terdaftar";
+                  disabled = busy === t._id;
+                  onClick = () => handleUnregister(t._id);
+                  if (!isCaptain) hint = "Hanya kapten yang dapat membatalkan pendaftaran.";
+                } else {
+                  label = "Daftarkan tim";
+                  disabled = busy === t._id || full || !teamReady;
+                  onClick = () => handleRegister(t._id, true);
+                  if (full) hint = "Kuota penuh — pendaftaran ditutup.";
+                  else if (!myTeam)
+                    hint = "Buat tim terlebih dulu di bagian Tim Turnamen Partner.";
+                  else if (!isCaptain)
+                    hint = "Hanya kapten tim yang dapat mendaftarkan tim.";
+                  else if (myTeam.memberCount < 2)
+                    hint = "Tim belum lengkap — butuh 2 orang anggota.";
+                }
+              } else {
+                label = registered ? "Batal daftar" : full ? "Kuota penuh" : "Daftar gratis";
+                disabled = busy === t._id || (full && !registered);
+                onClick = () => (registered ? handleUnregister(t._id) : handleRegister(t._id));
+              }
               return (
                 <Card key={t._id} className="flex flex-col shadow-soft">
                   <CardContent className="flex flex-1 flex-col pt-6">
@@ -249,6 +650,15 @@ export default function Lobby() {
                       <h3 className="font-semibold leading-tight">{t.name}</h3>
                       <Badge variant={t.status === "open" ? "secondary" : "outline"} className="shrink-0 text-[10px]">
                         {t.status === "open" ? "Dibuka" : t.status === "ongoing" ? "Berlangsung" : "Selesai"}
+                      </Badge>
+                    </div>
+                    <div className="mt-2">
+                      <Badge
+                        variant={isPartner ? "default" : "secondary"}
+                        className="gap-1 text-[10px]"
+                      >
+                        {isPartner ? <Users className="size-3" /> : <Bot className="size-3" />}
+                        {isPartner ? "Partner 2v2 — lewat tim" : "Single 1v3 — daftar mandiri"}
                       </Badge>
                     </div>
                     <p className="mt-2 flex-1 text-xs leading-5 text-muted-foreground">{t.description}</p>
@@ -261,17 +671,23 @@ export default function Lobby() {
                         {new Date(t.startsAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Users className="size-3.5" /> {count}/{t.maxPlayers} pemain
+                        <Users className="size-3.5" /> {count}/{t.maxPlayers}{" "}
+                        {isPartner ? "tim" : "pemain"}
                       </div>
                     </div>
                     <Button
                       className="mt-4 w-full"
                       variant={registered ? "outline" : "default"}
-                      disabled={busy === t._id || full}
-                      onClick={() => (registered ? handleUnregister(t._id) : handleRegister(t._id))}
+                      disabled={disabled}
+                      onClick={onClick}
                     >
-                      {registered ? "Batal daftar" : full ? "Kuota penuh" : "Daftar gratis"}
+                      {label}
                     </Button>
+                    {hint && (
+                      <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">
+                        {hint}
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               );

@@ -62,17 +62,48 @@ const schema = defineSchema(
         v.literal("completed"),
       ),
       winnerId: v.optional(v.id("users")),
+      // Model pendaftaran: "single" = 1v3 daftar mandiri, "partner" = 2v2 lewat tim.
+      type: v.optional(v.union(v.literal("single"), v.literal("partner"))),
       createdAt: v.number(),
     }).index("by_status", ["status"]),
 
     tournamentRegistrations: defineTable({
       tournamentId: v.id("tournaments"),
       userId: v.id("users"),
+      // Diisi untuk turnamen partner (didafatarkan kapten untuk seluruh anggota tim).
+      teamId: v.optional(v.id("teams")),
       createdAt: v.number(),
     })
       .index("by_tournament", ["tournamentId"])
       .index("by_user", ["userId"])
+      .index("by_team", ["teamId"])
       .index("by_tournament_user", ["tournamentId", "userId"]),
+
+    // ── Tim turnamen partner (2 pemain: kapten + 1 anggota) ──────────────
+    teams: defineTable({
+      name: v.string(),
+      captainId: v.id("users"),
+      memberIds: v.array(v.id("users")), // diawali kapten, maksimal 2 orang
+      createdAt: v.number(),
+    })
+      .index("by_captain", ["captainId"])
+      .index("by_name", ["name"]),
+
+    // Undangan bergabung ke tim, dikirim berdasarkan username.
+    teamInvites: defineTable({
+      teamId: v.id("teams"),
+      inviterId: v.id("users"),
+      inviteeId: v.id("users"),
+      status: v.union(
+        v.literal("pending"),
+        v.literal("accepted"),
+        v.literal("declined"),
+      ),
+      createdAt: v.number(),
+    })
+      .index("by_team", ["teamId"])
+      .index("by_invitee", ["inviteeId"])
+      .index("by_team_invitee", ["teamId", "inviteeId"]),
 
     // ── Statistik domino per user (dasar peringkat turnamen) ──────────────
     userGameStats: defineTable({

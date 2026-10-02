@@ -27,12 +27,16 @@ export const create = mutation({
     prizePool: v.string(),
     startsAt: v.number(),
     maxPlayers: v.number(),
+    type: v.optional(
+      v.union(v.literal("single"), v.literal("partner")),
+    ),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, { type, ...args }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
     return await ctx.db.insert("tournaments", {
       ...args,
+      type: type ?? "single",
       status: "open",
       createdAt: Date.now(),
     });
@@ -47,16 +51,19 @@ export const update = mutation({
     prizePool: v.string(),
     startsAt: v.number(),
     maxPlayers: v.number(),
+    type: v.optional(
+      v.union(v.literal("single"), v.literal("partner")),
+    ),
     status: v.union(
       v.literal("open"),
       v.literal("ongoing"),
       v.literal("completed"),
     ),
   },
-  handler: async (ctx, { id, ...rest }) => {
+  handler: async (ctx, { id, type, ...rest }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
-    await ctx.db.patch(id, rest);
+    await ctx.db.patch(id, { ...rest, type: type ?? "single" });
   },
 });
 
@@ -84,6 +91,35 @@ export const register = mutation({
     if (tournament.status !== "open")
       throw new Error("Pendaftaran turnamen ini sudah ditutup");
 
+    // ── Turnamen partner (2v2): hanya kapten yang mendaftarkan timnya ───
+    if ((tournament.type ?? "single") === "partner") {
+      const teams = await ctx.db.query("teams").collect();
+      const team = teams.find((t) => t.memberIds.includes(userId));
+      if (!team) throw new Error("Buat tim dulu untuk mengikuti turnamen partner");
+      if (team.captainId !== userId)
+        throw new Error("Hanya kapten tim yang dapat mendaftarkan tim");
+      if (team.memberIds.length < 2)
+        throw new Error("Tim harus berisi 2 pemain — undang partner Anda dulu");
+
+      const regs = await ctx.db
+        .query("tournamentRegistrations")
+        .withIndex("by_tournament", (q) => q.eq("tournamentId", tournamentId))
+        .collect();
+      if (regs.some((r) => r.teamId === team._id)) return; // sudah terdaftar
+
+      const now = Date.now();
+      for (const memberId of team.memberIds) {
+        await ctx.db.insert("tournamentRegistrations", {
+          tournamentId,
+          userId: memberId,
+          teamId: team._id,
+          createdAt: now,
+        });
+      }
+      return;
+    }
+
+    // ── Turnamen single (1v3): pendaftaran mandiri ─────────────────────
     const existing = await ctx.db
       .query("tournamentRegistrations")
       .withIndex("by_tournament_user", (q) =>
@@ -105,6 +141,23 @@ export const unregister = mutation({
   handler: async (ctx, { tournamentId }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    const tournament = await ctx.db.get(tournamentId);
+    const isPartner = (tournament?.type ?? "single") === "partner";
+
+    if (isPartner) {
+      const teams = await ctx.db.query("teams").collect();
+      const team = teams.find((t) => t.memberIds.includes(userId));
+      if (!team) return;
+      if (team.captainId !== userId)
+        throw new Error("Hanya kapten tim yang dapat membatalkan pendaftaran");
+      const regs = await ctx.db
+        .query("tournamentRegistrations")
+        .withIndex("by_team", (q) => q.eq("teamId", team._id))
+        .collect();
+      for (const r of regs) if (r.tournamentId === tournamentId) await ctx.db.delete(r._id);
+      return;
+    }
+
     const existing = await ctx.db
       .query("tournamentRegistrations")
       .withIndex("by_tournament_user", (q) =>
@@ -161,11 +214,15 @@ export const myRegistrations = query({
 
 export const registrationCount = query({
   args: { tournamentId: v.id("tournaments") },
-  handler: async (ctx, { tournamentId }) =>
-    (
-      await ctx.db
-        .query("tournamentRegistrations")
-        .withIndex("by_tournament", (q) => q.eq("tournamentId", tournamentId))
-        .collect()
-    ).length,
+  handler: async (ctx, { tournamentId }) => {
+    const tournament = await ctx.db.get(tournamentId);
+    const regs = await ctx.db
+      .query("tournamentRegistrations")
+      .withIndex("by_tournament", (q) => q.eq("tournamentId", tournamentId))
+      .collect();
+    // Turnamen partner dihitung per tim, bukan per pemain.
+    if ((tournament?.type ?? "single") === "partner")
+      return new Set(regs.map((r) => r.teamId ?? r.userId)).size;
+    return regs.length;
+  },
 });

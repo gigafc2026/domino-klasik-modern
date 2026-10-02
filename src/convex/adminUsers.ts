@@ -82,6 +82,37 @@ export const remove = mutation({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
     for (const r of regs) await ctx.db.delete(r._id);
+
+    // Rapikan data tim partner: kapten yang dihapus membubarkan timnya,
+    // anggota biasa cukup dikeluarkan dari daftar anggota.
+    const teams = await ctx.db.query("teams").collect();
+    const team = teams.find((t) => t.memberIds.includes(userId)) ?? null;
+    if (team) {
+      const teamRegs = await ctx.db
+        .query("tournamentRegistrations")
+        .withIndex("by_team", (q) => q.eq("teamId", team._id))
+        .collect();
+      const teamInvites = await ctx.db
+        .query("teamInvites")
+        .withIndex("by_team", (q) => q.eq("teamId", team._id))
+        .collect();
+      for (const r of teamRegs) await ctx.db.delete(r._id);
+      for (const i of teamInvites) await ctx.db.delete(i._id);
+      if (team.captainId === userId) {
+        await ctx.db.delete(team._id);
+      } else {
+        await ctx.db.patch(team._id, {
+          memberIds: team.memberIds.filter((id) => id !== userId),
+        });
+      }
+    }
+    // Undangan yang menyangkut user ini ikut dibersihkan.
+    const myInvites = await ctx.db
+      .query("teamInvites")
+      .withIndex("by_invitee", (q) => q.eq("inviteeId", userId))
+      .collect();
+    for (const i of myInvites) await ctx.db.delete(i._id);
+
     await ctx.db.delete(userId);
   },
 });
