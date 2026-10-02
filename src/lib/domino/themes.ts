@@ -38,64 +38,14 @@ export type DominoTheme = {
 
 const GOLD_BOLT =
   "radial-gradient(circle at 35% 30%, #f7ecc8 0%, #c9a84c 55%, #7c6122 100%)";
+const SILVER_BOLT =
+  "radial-gradient(circle at 35% 30%, #f6f8fc 0%, #b7c0cd 55%, #68707d 100%)";
+const COPPER_BOLT =
+  "radial-gradient(circle at 35% 30%, #ffdcae 0%, #c8792f 55%, #7c4315 100%)";
+const SILVER_GEM =
+  "radial-gradient(circle at 35% 30%, #ffffff 0%, #c3cbd8 70%, #7b8595 100%)";
 
 export const THEMES: DominoTheme[] = [
-  {
-    id: "klasik",
-    name: "Klasik Hijau",
-    tagline: "Gading hangat, pip merah–hitam, beludru hijau tua",
-    faceFrom: "#fffdf7",
-    faceVia: "#f9f3e5",
-    faceTo: "#efe7d4",
-    edge: "rgba(87,83,78,0.55)",
-    glaze:
-      "linear-gradient(to bottom, rgba(255,255,255,0.16), rgba(255,255,255,0.04), rgba(255,255,255,0))",
-    divider: "rgba(0,0,0,0.25)",
-    separator: "rgba(0,0,0,0.2)",
-    pipRed: { light: "#f47b68", base: "#d43c31", dark: "#8e1c15" },
-    pipBlack: { light: "#6b7280", base: "#262a33", dark: "#0d0e12" },
-    backFrom: "#2e4038",
-    backVia: "#1b2822",
-    backTo: "#0c130f",
-    backEdge: "rgba(0,0,0,0.6)",
-    backGem:
-      "radial-gradient(circle at 35% 30%, #ecd98f 0%, #a8842f 70%, #6e5318 100%)",
-    wood:
-      "repeating-linear-gradient(93deg, #4a331d 0px, #5a3f24 3px, #3e2a16 6px, #553b21 9px)",
-    felt: "oklch(0.34 0.06 165)",
-    feltDeep: "oklch(0.27 0.05 167)",
-    trough:
-      "repeating-linear-gradient(93deg, #43301c 0px, #523924 3px, #382613 6px, #4a3420 9px)",
-    bolt: GOLD_BOLT,
-  },
-  {
-    id: "gading-emas",
-    name: "Gading Emas",
-    tagline: "Batu krem keemasan, pip merah delima, mahoni & zamrud",
-    faceFrom: "#fff9ea",
-    faceVia: "#fbecd0",
-    faceTo: "#f2ddab",
-    edge: "rgba(120,88,36,0.55)",
-    glaze:
-      "linear-gradient(to bottom, rgba(255,255,255,0.22), rgba(255,236,180,0.06), rgba(255,255,255,0))",
-    divider: "rgba(80,50,10,0.28)",
-    separator: "rgba(80,50,10,0.2)",
-    pipRed: { light: "#f07b6a", base: "#b81f16", dark: "#6d0f0a" },
-    pipBlack: { light: "#6b6052", base: "#33291d", dark: "#140e07" },
-    backFrom: "#7a4a2a",
-    backVia: "#5a3419",
-    backTo: "#331c0c",
-    backEdge: "rgba(0,0,0,0.55)",
-    backGem:
-      "radial-gradient(circle at 35% 30%, #fff3cd 0%, #d0a94a 70%, #80601e 100%)",
-    wood:
-      "repeating-linear-gradient(93deg, #5e2f1c 0px, #713a23 3px, #4d2513 6px, #6a3520 9px)",
-    felt: "oklch(0.30 0.075 158)",
-    feltDeep: "oklch(0.21 0.05 160)",
-    trough:
-      "repeating-linear-gradient(93deg, #562c1a 0px, #663521 3px, #44220f 6px, #5c2e1c 9px)",
-    bolt: GOLD_BOLT,
-  },
   {
     id: "obsidian",
     name: "Obsidian",
@@ -122,34 +72,6 @@ export const THEMES: DominoTheme[] = [
     feltDeep: "oklch(0.13 0.01 265)",
     trough:
       "repeating-linear-gradient(93deg, #232329 0px, #2e2e36 3px, #17171c 6px, #26262e 9px)",
-    bolt: GOLD_BOLT,
-  },
-  {
-    id: "jade",
-    name: "Jed",
-    tagline: "Batu jade hijau, pip tua, meja hijau teal",
-    faceFrom: "#eafaf0",
-    faceVia: "#c9f0d8",
-    faceTo: "#a2dcbb",
-    edge: "rgba(6,78,59,0.5)",
-    glaze:
-      "linear-gradient(to bottom, rgba(255,255,255,0.24), rgba(230,255,240,0.06), rgba(255,255,255,0))",
-    divider: "rgba(4,60,45,0.26)",
-    separator: "rgba(4,60,45,0.18)",
-    pipRed: { light: "#f4726a", base: "#d13a34", dark: "#7f1712" },
-    pipBlack: { light: "#1f6b63", base: "#0b3532", dark: "#04201e" },
-    backFrom: "#0d3b34",
-    backVia: "#072620",
-    backTo: "#031310",
-    backEdge: "rgba(0,0,0,0.55)",
-    backGem:
-      "radial-gradient(circle at 35% 30%, #eaf7d0 0%, #a9c46a 70%, #6c832f 100%)",
-    wood:
-      "repeating-linear-gradient(93deg, #2b2117 0px, #372a1d 3px, #221a12 6px, #33261a 9px)",
-    felt: "oklch(0.30 0.06 182)",
-    feltDeep: "oklch(0.21 0.045 187)",
-    trough:
-      "repeating-linear-gradient(93deg, #271e15 0px, #322619 3px, #1e1710 6px, #2e2318 9px)",
     bolt: GOLD_BOLT,
   },
   {
@@ -180,9 +102,232 @@ export const THEMES: DominoTheme[] = [
       "repeating-linear-gradient(93deg, #26262c 0px, #32323a 3px, #1a1a20 6px, #2d2d35 9px)",
     bolt: GOLD_BOLT,
   },
+  {
+    id: "ruby",
+    name: "Ruby Merah",
+    tagline: "Batu gading semburat merah, pip delima, beludru anggur",
+    faceFrom: "#fff6f4",
+    faceVia: "#fbe5e1",
+    faceTo: "#f3cec7",
+    edge: "rgba(122,32,32,0.5)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.28), rgba(255,210,205,0.06), rgba(255,255,255,0))",
+    divider: "rgba(96,22,22,0.26)",
+    separator: "rgba(96,22,22,0.18)",
+    pipRed: { light: "#fb8a7a", base: "#c81f1f", dark: "#6d0d0d" },
+    pipBlack: { light: "#6b4a4a", base: "#2e1414", dark: "#140606" },
+    backFrom: "#6d1015",
+    backVia: "#4a0a10",
+    backTo: "#2a0509",
+    backEdge: "rgba(0,0,0,0.55)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #ffe2a6 0%, #cb8a2c 70%, #6f4a12 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #3a1e17 0px, #482619 3px, #2e1710 6px, #422218 9px)",
+    felt: "oklch(0.33 0.11 25)",
+    feltDeep: "oklch(0.22 0.085 25)",
+    trough:
+      "repeating-linear-gradient(93deg, #34191a 0px, #421f20 3px, #281214 6px, #3b1c1d 9px)",
+    bolt: GOLD_BOLT,
+  },
+  {
+    id: "zamrud",
+    name: "Zamrud",
+    tagline: "Batu hijau gelap mengilap, pip zamrud, meja hijau tua",
+    faceFrom: "#1f5c46",
+    faceVia: "#123f30",
+    faceTo: "#072019",
+    edge: "rgba(0,0,0,0.7)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.16), rgba(200,255,225,0.04), rgba(255,255,255,0))",
+    divider: "rgba(255,255,255,0.16)",
+    separator: "rgba(255,255,255,0.1)",
+    pipRed: { light: "#ffb3a0", base: "#f26a52", dark: "#a32b1c" },
+    pipBlack: { light: "#eafff2", base: "#bfe6cf", dark: "#7fae91" },
+    backFrom: "#0a2a20",
+    backVia: "#061c15",
+    backTo: "#02100b",
+    backEdge: "rgba(255,255,255,0.14)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #f2ffd9 0%, #a9cf72 70%, #5d7c2c 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #1d2a1f 0px, #263528 3px, #152019 6px, #212e22 9px)",
+    felt: "oklch(0.27 0.08 162)",
+    feltDeep: "oklch(0.18 0.06 164)",
+    trough:
+      "repeating-linear-gradient(93deg, #1a271d 0px, #223125 3px, #131e17 6px, #1e2b21 9px)",
+    bolt: GOLD_BOLT,
+  },
+  {
+    id: "ametis",
+    name: "Ametis",
+    tagline: "Batu porselen ungu, pip violet, beludru amethyst",
+    faceFrom: "#faf6ff",
+    faceVia: "#efe6fb",
+    faceTo: "#ddd0f2",
+    edge: "rgba(76,29,149,0.5)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.28), rgba(235,220,255,0.06), rgba(255,255,255,0))",
+    divider: "rgba(60,20,110,0.26)",
+    separator: "rgba(60,20,110,0.18)",
+    pipRed: { light: "#fb8fa0", base: "#d12b4a", dark: "#6f0e20" },
+    pipBlack: { light: "#7c6a9e", base: "#2a1b4a", dark: "#120828" },
+    backFrom: "#3b1d6b",
+    backVia: "#28124a",
+    backTo: "#150826",
+    backEdge: "rgba(0,0,0,0.55)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #f3e2ff 0%, #b184d6 70%, #5f3a86 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #241a2e 0px, #2f2239 3px, #1a1220 6px, #2a1e33 9px)",
+    felt: "oklch(0.30 0.11 300)",
+    feltDeep: "oklch(0.20 0.08 300)",
+    trough:
+      "repeating-linear-gradient(93deg, #201727 0px, #2a1f33 3px, #170f1d 6px, #251a2d 9px)",
+    bolt: GOLD_BOLT,
+  },
+  {
+    id: "safir",
+    name: "Safir",
+    tagline: "Batu biru safir mengilap, pip perak, meja biru malam",
+    faceFrom: "#2b4a8f",
+    faceVia: "#1b2f63",
+    faceTo: "#0c1738",
+    edge: "rgba(0,0,0,0.7)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.18), rgba(200,220,255,0.04), rgba(255,255,255,0))",
+    divider: "rgba(255,255,255,0.18)",
+    separator: "rgba(255,255,255,0.1)",
+    pipRed: { light: "#ffa694", base: "#f2553f", dark: "#a02a18" },
+    pipBlack: { light: "#e8f0ff", base: "#bcd0f5", dark: "#7f97c4" },
+    backFrom: "#12224a",
+    backVia: "#0a1430",
+    backTo: "#04091c",
+    backEdge: "rgba(255,255,255,0.14)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #dce9ff 0%, #7d9bdd 70%, #3a5290 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #1b2338 0px, #242f47 3px, #141a2b 6px, #202940 9px)",
+    felt: "oklch(0.25 0.09 265)",
+    feltDeep: "oklch(0.16 0.07 265)",
+    trough:
+      "repeating-linear-gradient(93deg, #172033 0px, #1f2a41 3px, #111827 6px, #1b243a 9px)",
+    bolt: SILVER_BOLT,
+  },
+  {
+    id: "tembaga",
+    name: "Tembaga",
+    tagline: "Batu perunggu hangat, pip tembaga, meja cokelat tua",
+    faceFrom: "#f6dfc4",
+    faceVia: "#e6bd93",
+    faceTo: "#cf9a63",
+    edge: "rgba(120,60,20,0.5)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.26), rgba(255,220,180,0.06), rgba(255,255,255,0))",
+    divider: "rgba(90,45,10,0.3)",
+    separator: "rgba(90,45,10,0.2)",
+    pipRed: { light: "#f07b5e", base: "#c23a1c", dark: "#6d1c0a" },
+    pipBlack: { light: "#6b4a32", base: "#33200f", dark: "#170d05" },
+    backFrom: "#6e3c1c",
+    backVia: "#4d2811",
+    backTo: "#2b1508",
+    backEdge: "rgba(0,0,0,0.55)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #ffe6bc 0%, #cd9038 70%, #7c5215 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #3f2513 0px, #4d2e19 3px, #331d0f 6px, #472914 9px)",
+    felt: "oklch(0.30 0.06 55)",
+    feltDeep: "oklch(0.20 0.045 52)",
+    trough:
+      "repeating-linear-gradient(93deg, #392211 0px, #472a17 3px, #2d1a0d 6px, #412613 9px)",
+    bolt: COPPER_BOLT,
+  },
+  {
+    id: "rose",
+    name: "Rose Quartz",
+    tagline: "Batu porselen merah muda, pip delima, beludru dusty rose",
+    faceFrom: "#fff8fb",
+    faceVia: "#fce7ef",
+    faceTo: "#f4cedb",
+    edge: "rgba(157,23,77,0.45)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.3), rgba(255,225,240,0.06), rgba(255,255,255,0))",
+    divider: "rgba(130,20,65,0.24)",
+    separator: "rgba(130,20,65,0.16)",
+    pipRed: { light: "#fb8aa0", base: "#d62a55", dark: "#7a0f2a" },
+    pipBlack: { light: "#8a6a78", base: "#3d2230", dark: "#1c0e16" },
+    backFrom: "#7a2848",
+    backVia: "#541830",
+    backTo: "#2f0c1a",
+    backEdge: "rgba(0,0,0,0.5)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #ffe3ef 0%, #d98bb0 70%, #8a3f66 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #38222a 0px, #452a33 3px, #2c1a20 6px, #3f262e 9px)",
+    felt: "oklch(0.37 0.06 350)",
+    feltDeep: "oklch(0.27 0.05 350)",
+    trough:
+      "repeating-linear-gradient(93deg, #331f26 0px, #40272f 3px, #28171d 6px, #3a232b 9px)",
+    bolt: GOLD_BOLT,
+  },
+  {
+    id: "grafit",
+    name: "Grafit",
+    tagline: "Batu perak matte, pip grafit, meja slate gelap",
+    faceFrom: "#e9ecf1",
+    faceVia: "#cfd5de",
+    faceTo: "#aab2bf",
+    edge: "rgba(55,65,81,0.5)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.4), rgba(255,255,255,0.05), rgba(255,255,255,0))",
+    divider: "rgba(30,41,59,0.3)",
+    separator: "rgba(30,41,59,0.2)",
+    pipRed: { light: "#f47b68", base: "#cb3327", dark: "#741610" },
+    pipBlack: { light: "#64748b", base: "#1f2937", dark: "#0b1220" },
+    backFrom: "#333a45",
+    backVia: "#232830",
+    backTo: "#12151a",
+    backEdge: "rgba(255,255,255,0.14)",
+    backGem: SILVER_GEM,
+    wood:
+      "repeating-linear-gradient(93deg, #2a2d33 0px, #34383f 3px, #1e2126 6px, #2f333a 9px)",
+    felt: "oklch(0.26 0.012 250)",
+    feltDeep: "oklch(0.17 0.01 250)",
+    trough:
+      "repeating-linear-gradient(93deg, #26292f 0px, #30343b 3px, #1b1e23 6px, #2b2f36 9px)",
+    bolt: SILVER_BOLT,
+  },
+  {
+    id: "kuningan",
+    name: "Kuningan",
+    tagline: "Batu gading keemasan, pip kuningan, beludru hijau botol",
+    faceFrom: "#fffbf0",
+    faceVia: "#f7ecc9",
+    faceTo: "#e8d296",
+    edge: "rgba(120,88,20,0.55)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.32), rgba(255,236,180,0.07), rgba(255,255,255,0))",
+    divider: "rgba(90,62,10,0.28)",
+    separator: "rgba(90,62,10,0.2)",
+    pipRed: { light: "#f07b6a", base: "#b81f16", dark: "#6d0f0a" },
+    pipBlack: { light: "#7a6a45", base: "#3d3116", dark: "#1a1408" },
+    backFrom: "#8a6a1e",
+    backVia: "#63480f",
+    backTo: "#3a2905",
+    backEdge: "rgba(0,0,0,0.55)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #fff6d6 0%, #d9b350 70%, #86631c 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #523a12 0px, #634717 3px, #422f0e 6px, #5b4114 9px)",
+    felt: "oklch(0.30 0.075 150)",
+    feltDeep: "oklch(0.20 0.055 152)",
+    trough:
+      "repeating-linear-gradient(93deg, #4a3510 0px, #5a4215 3px, #3b2a0c 6px, #523a12 9px)",
+    bolt: GOLD_BOLT,
+  },
 ];
 
-export const DEFAULT_THEME_ID = "klasik";
+export const DEFAULT_THEME_ID = "obsidian";
 
 /** Ambil theme berdasarkan id; jatuh ke theme default bila tidak dikenal. */
 export function getTheme(id?: string | null): DominoTheme {
