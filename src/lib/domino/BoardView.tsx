@@ -18,6 +18,12 @@ import { DominoTile } from "./DominoTile";
  */
 const U = 40;
 
+// Ukuran panggung meja yang TETAP: cukup untuk ular penuh (baris tengah maks 9 batu
+// + baris atas & bawah). Tinggi & lebar panggung tidak boleh berubah saat batu
+// ditambah, agar beludru meja tidak "melebar" naik-turun di awal permainan.
+const STAGE_W = 10 * U + 60;
+const STAGE_H = 7 * U + 60;
+
 type Place = {
   x: number; // kiri kotak batu (dunia)
   y: number; // atas kotak batu (dunia)
@@ -115,7 +121,7 @@ export function layoutBoard(board: BoardState): {
   boxH: number;
 } {
   const { places, chain } = layoutSnake(board);
-  if (chain.length === 0) return { places, chain, boxW: 10 * U, boxH: 7 * U };
+  if (chain.length === 0) return { places, chain, boxW: STAGE_W, boxH: STAGE_H };
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -131,8 +137,8 @@ export function layoutBoard(board: BoardState): {
   // simetris terhadap sumbu itu → balak (pusat di U/2) jatuh tepat di tengah kotak.
   const reachY = Math.max(U / 2 - minY, maxY - U / 2);
   // Origin dunia (0,0) = pusat horizontal balak pembuka; margin minimal U/2 keliling.
-  const boxW = Math.max(2 * reachX + U + 60, 10 * U + 60); // +60 ruang zona drop ujung
-  const boxH = Math.max(2 * reachY + U + 60, 7 * U + 60);
+  const boxW = Math.max(2 * reachX + U + 60, STAGE_W); // +60 ruang zona drop ujung
+  const boxH = Math.max(2 * reachY + U + 60, STAGE_H);
   return { places, chain, boxW, boxH };
 }
 
@@ -152,9 +158,17 @@ export function BoardView({ board, highlightEnds, dropZone }: { board: BoardStat
   const openRight = board.right[board.right.length - 1]?.b ?? board.left[board.left.length - 1]?.b;
 
   if (total === 0) {
+    // Panggung kosong memakai ukuran yang SAMA dengan panggung bermain, sehingga
+    // beludru meja tidak berubah tinggi saat balak pembuka pertama diturunkan.
     return (
-      <div className="flex h-[220px] w-full items-center justify-center rounded-xl border border-dashed border-white/25 text-sm text-white/60">
-        Meja masih kosong — turunkan balak pembuka
+      <div className="flex w-full flex-col items-center">
+        <div className="w-full overflow-x-auto overflow-y-hidden pb-1">
+          <div className="relative mx-auto" style={{ width: boxW, height: boxH }}>
+            <div className="absolute inset-0 flex items-center justify-center rounded-xl border border-dashed border-white/25 text-sm text-white/60">
+              Meja masih kosong — turunkan balak pembuka
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
