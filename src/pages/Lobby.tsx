@@ -90,7 +90,7 @@ export default function Lobby() {
             <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground text-xs font-black">
               DK
             </span>
-            <span className="font-semibold tracking-tight">Domino Klasik</span>
+            <span className="font-semibold tracking-tight">Orado Metro</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm">
             <Button variant="ghost" size="sm" asChild>
