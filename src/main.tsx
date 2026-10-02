@@ -3,7 +3,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient } from "convex/react";
+import { ConvexReactClient, useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { DominoThemeProvider } from "@/lib/domino/theme-context";
+import { getTheme } from "@/lib/domino/themes";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
@@ -90,6 +93,11 @@ class RootErrorBoundary extends React.Component<
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
+/** Terapkan theme meja & batu domino pilihan admin ke seluruh halaman. */
+function ThemeGate({ children }: { children: React.ReactNode }) {
+  const appearance = useQuery(api.settings.getAppearance, {});
+  return <DominoThemeProvider theme={getTheme(appearance?.theme)}>{children}</DominoThemeProvider>;
+}
 
 
 function RouteSyncer() {
@@ -123,6 +131,7 @@ createRoot(document.getElementById("root")!).render(
         <VlyToolbar />
       </ToolbarErrorBoundary>
       <ConvexAuthProvider client={convex}>
+        <ThemeGate>
         <BrowserRouter>
           <RouteSyncer />
           <Suspense fallback={<RouteLoading />}>
@@ -194,6 +203,7 @@ createRoot(document.getElementById("root")!).render(
             </Routes>
           </Suspense>
         </BrowserRouter>
+        </ThemeGate>
         <Toaster />
       </ConvexAuthProvider>
     </RootErrorBoundary>

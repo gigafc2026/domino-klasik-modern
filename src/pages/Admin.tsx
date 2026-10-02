@@ -31,10 +31,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useAuth } from "@/hooks/use-auth";
+import { DominoTile } from "@/lib/domino/DominoTile";
+import { DominoThemeProvider } from "@/lib/domino/theme-context";
+import { DEFAULT_THEME_ID, THEMES, feltStyle, getTheme, woodStyle } from "@/lib/domino/themes";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
   Copy,
   Newspaper,
+  Palette,
   Plus,
   ShieldCheck,
   Trash2,
@@ -88,6 +93,8 @@ export default function Admin() {
   const rooms = useQuery(api.practice.listAll, {});
   const createRoom = useMutation(api.practice.createRoom);
   const removeRoom = useMutation(api.practice.removeRoom);
+  const appearance = useQuery(api.settings.getAppearance, {});
+  const setAppearance = useMutation(api.settings.setAppearance);
 
   const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
   const [newsDialog, setNewsDialog] = useState(false);
@@ -161,6 +168,7 @@ export default function Admin() {
   };
 
   const isAdmin = user?.role === "admin";
+  const activeThemeId = appearance?.theme ?? DEFAULT_THEME_ID;
 
   return (
     <div className="min-h-screen bg-background">
@@ -228,6 +236,9 @@ export default function Admin() {
               </TabsTrigger>
               <TabsTrigger value="rooms" className="gap-1.5">
                 <Users className="size-3.5" /> Ruang Main
+              </TabsTrigger>
+              <TabsTrigger value="tampilan" className="gap-1.5">
+                <Palette className="size-3.5" /> Tampilan
               </TabsTrigger>
             </TabsList>
 
@@ -669,6 +680,79 @@ export default function Admin() {
                   </Table>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            {/* ── Tampilan (kulit meja & batu domino) ── */}
+            <TabsContent value="tampilan">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Pilih kulit (tema) meja dan batu domino. Perubahan langsung berlaku untuk semua
+                  pemain di semua meja.
+                </p>
+                <Badge variant="secondary" className="text-[10px]">
+                  Aktif: {getTheme(activeThemeId).name}
+                </Badge>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {THEMES.map((t) => {
+                  const active = t.id === activeThemeId;
+                  return (
+                    <DominoThemeProvider key={t.id} theme={t}>
+                      <Card
+                        className={cn("overflow-hidden shadow-soft", active && "ring-2 ring-primary")}
+                      >
+                        <CardContent className="pt-6">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="font-semibold">{t.name}</h3>
+                              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                                {t.tagline}
+                              </p>
+                            </div>
+                            {active && (
+                              <Badge variant="secondary" className="shrink-0 text-[10px]">
+                                Aktif
+                              </Badge>
+                            )}
+                          </div>
+                          {/* pratinjau mini-meja + batu */}
+                          <div className="mt-4 rounded-xl p-3" style={woodStyle(t)}>
+                            <div
+                              className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-3"
+                              style={feltStyle(t)}
+                            >
+                              <DominoTile tile={{ a: 6, b: 3 }} orientation="vertical" className="h-14 w-7" />
+                              <DominoTile tile={{ a: 5, b: 2 }} orientation="vertical" className="h-14 w-7" />
+                              <DominoTile tile={{ a: 4, b: 1 }} orientation="vertical" className="h-14 w-7" />
+                            </div>
+                          </div>
+                          <Button
+                            className="mt-4 w-full gap-1.5"
+                            variant={active ? "secondary" : "default"}
+                            disabled={active || busy}
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                await setAppearance({ theme: t.id });
+                                toast.success(`Tampilan “${t.name}” diterapkan`);
+                              } catch (e) {
+                                toast.error(
+                                  e instanceof Error ? e.message : "Gagal menerapkan tampilan",
+                                );
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                          >
+                            <Palette className="size-4" />
+                            {active ? "Sedang dipakai" : "Terapkan"}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </DominoThemeProvider>
+                  );
+                })}
+              </div>
             </TabsContent>
           </Tabs>
         )}

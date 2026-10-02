@@ -17,6 +17,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/hooks/use-auth";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
+import { useDominoTheme } from "@/lib/domino/theme-context";
+import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { Seat, RemainingHands } from "@/pages/Meja";
 import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
@@ -58,6 +60,7 @@ export default function MejaOnline() {
   const [drag, setDrag] = useState<{ tile: Tile } | null>(null);
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
   const [hoverSide, setHoverSide] = useState<"left" | "right" | null>(null);
+  const theme = useDominoTheme();
 
   const createRoom = useMutation(api.practice.createRoom);
   const joinRoom = useMutation(api.practice.joinRoom);
@@ -654,28 +657,14 @@ export default function MejaOnline() {
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3">
-            <div
-              className="relative w-full rounded-[2.2rem] p-3"
-              style={{
-                background:
-                  "repeating-linear-gradient(93deg, #4a331d 0px, #5a3f24 3px, #3e2a16 6px, #553b21 9px), linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.25) 100%)",
-                backgroundBlendMode: "overlay, normal",
-                boxShadow:
-                  "0 0 0 1px rgba(214,175,55,0.45), 0 2px 2px rgba(255,255,255,0.12) inset, 0 -3px 8px rgba(0,0,0,0.5) inset, 0 34px 80px -24px rgba(0,0,0,0.8), 0 12px 26px -12px rgba(0,0,0,0.65)",
-              }}
-            >
+            <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
               <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
               <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
               <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
               <div
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
-                style={{
-                  background:
-                    "radial-gradient(120% 140% at 50% 30%, var(--felt) 0%, var(--felt-deep) 78%), repeating-linear-gradient(45deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 2px, transparent 2px, transparent 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 2px, transparent 2px, transparent 4px)",
-                  boxShadow:
-                    "inset 0 3px 34px rgba(0,0,0,0.55), inset 0 0 90px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(214,175,55,0.28)",
-                }}
+                style={feltStyle(theme)}
               >
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
@@ -763,13 +752,7 @@ export default function MejaOnline() {
             </div>
             <div
               className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
-              style={{
-                background:
-                  "repeating-linear-gradient(93deg, #43301c 0px, #523924 3px, #382613 6px, #4a3420 9px), linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.28) 100%)",
-                backgroundBlendMode: "overlay, normal",
-                boxShadow:
-                  "0 0 0 1px rgba(214,175,55,0.35), 0 10px 26px -10px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -6px 14px rgba(0,0,0,0.45)",
-              }}
+              style={troughStyle(theme)}
             >
               <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-sky-400/50 shadow-[0_0_10px_rgba(56,189,248,0.5)]" />
               {me.hand.map((t, i) => {

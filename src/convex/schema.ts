@@ -89,6 +89,13 @@ const schema = defineSchema(
       .index("by_rounds_won", ["roundsWon"])
       .index("by_apollo", ["apolloCount"]),
 
+    // ── Pengaturan aplikasi (mis. tampilan meja & batu domino pilihan admin) ─
+    settings: defineTable({
+      key: v.string(), // kunci pengaturan, mis. "appearance"
+      theme: v.optional(v.string()), // id theme meja & batu domino
+      updatedAt: v.number(),
+    }).index("by_key", ["key"]),
+
     // ── Ruang latihan online 2v2 (pemain lain, real-time via Convex) ──────
     // `state` = JSON GameState dari src/lib/domino/game.ts (satu sumber aturan).
     practiceRooms: defineTable({

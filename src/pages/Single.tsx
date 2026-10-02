@@ -12,6 +12,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSingleGame } from "@/hooks/use-single-game";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
+import { useDominoTheme } from "@/lib/domino/theme-context";
+import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { SingleState } from "@/lib/domino/single";
 import { useAuth } from "@/hooks/use-auth";
@@ -175,6 +177,7 @@ export default function Single() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const playerName = user?.name ?? "Anda";
+  const theme = useDominoTheme();
   const game = useSingleGame(playerName);
   const { state, isPlayerTurn, secondsLeft, myMoves, play, pass, nextRound, restart, shuffling } = game;
   const me = state.players[0];
@@ -322,22 +325,13 @@ export default function Single() {
 
           <div className="flex flex-col items-center justify-center gap-2">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau */}
-            <div
-              className="relative w-full rounded-[2.2rem] p-3"
-              style={{
-                background:
-                  "repeating-linear-gradient(93deg, #4a331d 0px, #5a3f24 3px, #3e2a16 6px, #553b21 9px), linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.25) 100%)",
-                backgroundBlendMode: "overlay, normal",
-                boxShadow:
-                  "0 0 0 1px rgba(214,175,55,0.45), 0 2px 2px rgba(255,255,255,0.12) inset, 0 -3px 8px rgba(0,0,0,0.5) inset, 0 34px 80px -24px rgba(0,0,0,0.8), 0 12px 26px -12px rgba(0,0,0,0.65)",
-              }}
-            >
+            <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
                 <span
                   key={pos}
                   className={`absolute ${pos} z-10 size-2.5 rounded-full`}
                   style={{
-                    background: "radial-gradient(circle at 35% 30%, #f7ecc8 0%, #c9a84c 55%, #7c6122 100%)",
+                    background: theme.bolt,
                     boxShadow: "0 1px 2px rgba(0,0,0,0.7), inset 0 -1px 1px rgba(0,0,0,0.4)",
                   }}
                 />
@@ -349,12 +343,7 @@ export default function Single() {
               <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-gold/50 shadow-[0_0_14px_rgba(214,175,55,0.5)]" />
               <div
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
-                style={{
-                  background:
-                    "radial-gradient(120% 140% at 50% 30%, var(--felt) 0%, var(--felt-deep) 78%), repeating-linear-gradient(45deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 2px, transparent 2px, transparent 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 2px, transparent 2px, transparent 4px)",
-                  boxShadow:
-                    "inset 0 3px 34px rgba(0,0,0,0.55), inset 0 0 90px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(214,175,55,0.28)",
-                }}
+                style={feltStyle(theme)}
               >
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
@@ -444,13 +433,7 @@ export default function Single() {
             </div>
             <div
               className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-3"
-              style={{
-                background:
-                  "repeating-linear-gradient(93deg, #43301c 0px, #523924 3px, #382613 6px, #4a3420 9px), linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(0,0,0,0.28) 100%)",
-                backgroundBlendMode: "overlay, normal",
-                boxShadow:
-                  "0 0 0 1px rgba(214,175,55,0.35), 0 10px 26px -10px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -6px 14px rgba(0,0,0,0.45)",
-              }}
+              style={troughStyle(theme)}
             >
               <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-gold/50 shadow-[0_0_10px_rgba(214,175,55,0.5)]" />
               {me.hand.map((t, i) => {
