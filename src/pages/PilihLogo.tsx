@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  DEFAULT_LOGO_ID,
   LOGO_OPTIONS,
   applyFavicon,
   getSelectedLogoId,
@@ -17,7 +18,7 @@ import { Link } from "react-router";
  * sampai pengunjung memilih — sebelum itu situs tetap memakai logo lama.
  */
 export default function PilihLogo() {
-  const [selected, setSelected] = useState<string | null>(() => getSelectedLogoId());
+  const [selected, setSelected] = useState<string>(() => getSelectedLogoId() ?? DEFAULT_LOGO_ID);
 
   const choose = (id: string) => {
     setSelectedLogoId(id);
@@ -27,8 +28,8 @@ export default function PilihLogo() {
 
   const reset = () => {
     setSelectedLogoId(null);
-    setSelected(null);
-    applyFavicon(null);
+    setSelected(DEFAULT_LOGO_ID);
+    applyFavicon(getSelectedLogoSrc());
   };
 
   const previewSrc = getSelectedLogoSrc();
@@ -109,9 +110,8 @@ export default function PilihLogo() {
 
         <div className="mt-6 flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            {selected
-              ? "Pilihan tersimpan — logo terpasang di seluruh tampilan web."
-              : "Belum ada logo yang dipilih — tampilan web masih memakai logo lama."}
+            Logo aktif terpasang di seluruh tampilan web. Pilihan di halaman ini
+            menimpa logo default (Monogram).
           </p>
           <Button
             variant="ghost"

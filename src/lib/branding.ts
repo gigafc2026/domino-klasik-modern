@@ -16,6 +16,9 @@ export const LOGO_OPTIONS: LogoOption[] = [
 
 const KEY = "orao.logoId";
 
+/** Logo bawaan situs — berlaku untuk semua pengunjung tanpa perlu memilih. */
+export const DEFAULT_LOGO_ID = "monogram";
+
 /** ID logo yang sedang dipilih pengunjung (null = belum memilih / logo bawaan). */
 export function getSelectedLogoId(): string | null {
   try {
@@ -36,9 +39,9 @@ export function setSelectedLogoId(id: string | null) {
   }
 }
 
-/** URL aset logo terpilih, atau null bila masih memakai logo bawaan. */
+/** URL aset logo aktif: pilihan pengunjung bila ada, jika tidak logo default. */
 export function getSelectedLogoSrc(): string | null {
-  const id = getSelectedLogoId();
+  const id = getSelectedLogoId() ?? DEFAULT_LOGO_ID;
   return LOGO_OPTIONS.find((o) => o.id === id)?.src ?? null;
 }
 
