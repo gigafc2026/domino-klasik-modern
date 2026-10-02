@@ -43,8 +43,10 @@ import {
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
+  Bot,
   Copy,
   LayoutDashboard,
+  Minus,
   Newspaper,
   Palette,
   Plus,
@@ -98,6 +100,7 @@ export default function Admin() {
   const updateTournament = useMutation(api.tournaments.update);
   const removeTournament = useMutation(api.tournaments.remove);
   const setWinner = useMutation(api.tournaments.setWinner);
+  const setTournamentBots = useMutation(api.tournaments.setBots);
   const rooms = useQuery(api.practice.listAll, {});
   const createRoom = useMutation(api.practice.createRoom);
   const removeRoom = useMutation(api.practice.removeRoom);
@@ -117,9 +120,24 @@ export default function Admin() {
   // Turnamen partner dihitung per tim, turnamen single per pemain.
   const regCount = (t: TournamentDoc) => {
     const regs = allRegs?.filter((r) => r.tournamentId === t._id) ?? [];
-    if (t.type === "partner")
-      return new Set(regs.map((r) => r.teamId ?? r.userId)).size;
-    return regs.length;
+    const human =
+      t.type === "partner"
+        ? new Set(regs.map((r) => r.teamId ?? r.userId)).size
+        : regs.length;
+    return { human, bots: t.bots ?? 0, total: human + (t.bots ?? 0) };
+  };
+
+  const applyBots = async (t: TournamentDoc, bots: number) => {
+    try {
+      const capped = await setTournamentBots({ id: t._id, bots });
+      toast.success(
+        capped > (t.bots ?? 0)
+          ? `+1 bot ditambahkan ke “${t.name}”`
+          : `Bot dikurangi — “${t.name}” kini ${capped} bot`,
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal mengubah jumlah bot");
+    }
   };
 
   const handleSaveNews = async () => {
@@ -357,6 +375,7 @@ export default function Admin() {
                         <TableHead>Nama</TableHead>
                         <TableHead>Mulai</TableHead>
                         <TableHead className="text-center">Terdaftar</TableHead>
+                        <TableHead className="w-24 text-center">Bot</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Juara</TableHead>
                         <TableHead className="w-28"></TableHead>
@@ -365,7 +384,7 @@ export default function Admin() {
                     <TableBody>
                       {tournaments === undefined && (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center text-sm text-muted-foreground">
+                          <TableCell colSpan={7} className="text-center text-sm text-muted-foreground">
                             Memuat…
                           </TableCell>
                         </TableRow>
@@ -389,7 +408,47 @@ export default function Admin() {
                           <TableCell className="text-xs text-muted-foreground">
                             {new Date(t.startsAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                           </TableCell>
-                          <TableCell className="text-center">{regCount(t)}</TableCell>
+                          <TableCell className="text-center">
+                            {(() => {
+                              const { human, bots, total } = regCount(t);
+                              const unit = t.type === "partner" ? "tim" : "pemain";
+                              return (
+                                <>
+                                  <div className="font-medium tabular-nums">{total}</div>
+                                  <div className="text-[10px] text-muted-foreground">
+                                    {human} {unit} {bots > 0 && `· ${bots} bot`}
+                                  </div>
+                                </>
+                              );
+                            })()}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-center gap-1">
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="size-7"
+                                title="Kurangi bot"
+                                disabled={(t.bots ?? 0) <= 0}
+                                onClick={() => applyBots(t, (t.bots ?? 0) - 1)}
+                              >
+                                <Minus className="size-3.5" />
+                              </Button>
+                              <span className="w-6 text-center text-sm tabular-nums">
+                                {t.bots ?? 0}
+                              </span>
+                              <Button
+                                size="icon"
+                                variant="outline"
+                                className="size-7"
+                                title="Tambah bot"
+                                disabled={(t.bots ?? 0) >= t.maxPlayers}
+                                onClick={() => applyBots(t, (t.bots ?? 0) + 1)}
+                              >
+                                <Plus className="size-3.5" />
+                              </Button>
+                            </div>
+                          </TableCell>
                           <TableCell>
                             <Select
                               value={t.status}
@@ -473,6 +532,13 @@ export default function Admin() {
                   </Table>
                   <p className="mt-3 text-xs text-muted-foreground">
                     Menetapkan juara otomatis menambah poin peringkat turnamen pemain tersebut.
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    <Bot className="mr-1 inline size-3.5 align-[-2px]" />
+                    <b className="text-foreground">Bot</b> untuk pengujian: pada turnamen
+                    <b className="text-foreground"> Single</b> satu bot = satu pemain, pada turnamen
+                    <b className="text-foreground"> Partner</b> satu bot = satu tim. Bot ikut
+                    mengisi kuota (maksimal sebanyak kapasitas turnamen).
                   </p>
                 </CardContent>
               </Card>

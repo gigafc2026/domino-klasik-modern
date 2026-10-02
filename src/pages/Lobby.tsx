@@ -608,10 +608,12 @@ export default function Lobby() {
               const isPartner = t.type === "partner";
               const registered = myRegs?.some((r) => r.tournamentId === t._id);
               const regs = allRegs?.filter((r) => r.tournamentId === t._id) ?? [];
+              const bots = t.bots ?? 0;
               // Turnamen partner dihitung per tim, bukan per pemain.
-              const count = isPartner
-                ? new Set(regs.map((r) => r.teamId ?? r.userId)).size
-                : regs.length;
+              const count =
+                (isPartner
+                  ? new Set(regs.map((r) => r.teamId ?? r.userId)).size
+                  : regs.length) + bots;
               const full = count >= t.maxPlayers;
               const isCaptain = myTeam?.isCaptain ?? false;
               const teamReady = myTeam != null && isCaptain && myTeam.memberCount >= 2;
@@ -673,6 +675,11 @@ export default function Lobby() {
                       <div className="flex items-center gap-1.5">
                         <Users className="size-3.5" /> {count}/{t.maxPlayers}{" "}
                         {isPartner ? "tim" : "pemain"}
+                        {bots > 0 && (
+                          <span className="text-gold">
+                            · {bots} {isPartner ? "tim bot" : "bot"}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <Button

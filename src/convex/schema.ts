@@ -64,6 +64,9 @@ const schema = defineSchema(
       winnerId: v.optional(v.id("users")),
       // Model pendaftaran: "single" = 1v3 daftar mandiri, "partner" = 2v2 lewat tim.
       type: v.optional(v.union(v.literal("single"), v.literal("partner"))),
+      // Peserta bot buatan admin — untuk menguji alur turnamen tanpa pemain sungguhan.
+      // single = jumlah bot pemain, partner = jumlah tim bot.
+      bots: v.optional(v.number()),
       createdAt: v.number(),
     }).index("by_status", ["status"]),
 

@@ -2,6 +2,15 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
+/** Khusus admin — untuk aksi pengujian seperti menambah bot turnamen. */
+async function requireAdmin(ctx: any): Promise<void> {
+  const userId = await getAuthUserId(ctx);
+  if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+  const me = await ctx.db.get(userId);
+  if (me?.role !== "admin")
+    throw new Error("Hanya admin yang dapat mengubah turnamen");
+}
+
 export const listAll = query({
   args: {},
   handler: async (ctx) => await ctx.db.query("tournaments").order("desc").collect(),
@@ -78,6 +87,23 @@ export const remove = mutation({
       .collect();
     for (const r of regs) await ctx.db.delete(r._id);
     await ctx.db.delete(id);
+  },
+});
+
+/**
+ * Atur jumlah peserta bot pada turnamen — KHUSUS ADMIN.
+ * Dipakai untuk pengujian alur turnamen tanpa pemain sungguhan.
+ * `bots` dibatasi 0..maxPlayers (single = bot pemain, partner = tim bot).
+ */
+export const setBots = mutation({
+  args: { id: v.id("tournaments"), bots: v.number() },
+  handler: async (ctx, { id, bots }) => {
+    await requireAdmin(ctx);
+    const tournament = await ctx.db.get(id);
+    if (!tournament) throw new Error("Turnamen tidak ditemukan");
+    const capped = Math.max(0, Math.min(Math.floor(bots), tournament.maxPlayers));
+    await ctx.db.patch(id, { bots: capped });
+    return capped;
   },
 });
 
@@ -220,9 +246,10 @@ export const registrationCount = query({
       .query("tournamentRegistrations")
       .withIndex("by_tournament", (q) => q.eq("tournamentId", tournamentId))
       .collect();
+    const bots = tournament?.bots ?? 0;
     // Turnamen partner dihitung per tim, bukan per pemain.
     if ((tournament?.type ?? "single") === "partner")
-      return new Set(regs.map((r) => r.teamId ?? r.userId)).size;
-    return regs.length;
+      return new Set(regs.map((r) => r.teamId ?? r.userId)).size + bots;
+    return regs.length + bots;
   },
 });
