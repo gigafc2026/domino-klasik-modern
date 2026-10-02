@@ -328,7 +328,7 @@ export default function Single() {
       <main className="flex flex-1 items-center justify-center px-2 py-3 md:px-4 md:py-3">
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
           {/* Baris atas */}
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
           <div className="col-span-2 flex justify-center md:col-span-1">
             <SingleSeat
               {...seatProps(state, 2)}
@@ -339,7 +339,7 @@ export default function Single() {
               secondsLeft={state.turn === 2 && state.phase === "playing" ? secondsLeft : undefined}
             />
           </div>
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
 
           {/* Baris tengah: kiri — papan — kanan */}
           <div className="flex items-center justify-start">
@@ -366,11 +366,11 @@ export default function Single() {
                   }}
                 />
               ))}
-              {/* Semua sisi netral (FFA — tanpa tim) */}
-              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-gold/50 shadow-[0_0_14px_rgba(214,175,55,0.5)]" />
-              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-gold/50 shadow-[0_0_14px_rgba(214,175,55,0.5)]" />
-              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-gold/50 shadow-[0_0_14px_rgba(214,175,55,0.5)]" />
-              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-gold/50 shadow-[0_0_14px_rgba(214,175,55,0.5)]" />
+              {/* Aksen sisi meja: kiri & kanan BIRU, atas & bawah MERAH */}
+              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
               <div
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
                 style={feltStyle(theme)}
@@ -445,7 +445,7 @@ export default function Single() {
           </div>
 
           {/* Baris bawah: tangan pemain */}
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
           <section className="col-span-2 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -472,7 +472,7 @@ export default function Single() {
               className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-3"
               style={troughStyle(theme)}
             >
-              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-gold/50 shadow-[0_0_10px_rgba(214,175,55,0.5)]" />
+              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
               {me.hand.map((t, i) => {
                 const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
                 const sides = myMoves.filter((m) => m.tile.a === t.a && m.tile.b === t.b);
@@ -498,7 +498,7 @@ export default function Single() {
               })}
             </div>
           </section>
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
         </div>
       </main>
 

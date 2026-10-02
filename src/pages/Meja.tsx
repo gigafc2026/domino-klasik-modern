@@ -70,7 +70,7 @@ export function Seat({
           GILIRAN{typeof secondsLeft === "number" ? ` · ${secondsLeft}s` : ""}
         </span>
       )}
-      {/* permata sudut kursi: merah (kiri/kanan) atau biru (atas/bawah) */}
+      {/* permata sudut kursi: biru (kiri/kanan) atau merah (atas/bawah) */}
       <span
         className={cn(
           "absolute -left-1.5 -top-1.5 size-2.5 rotate-45 rounded-[2px]",
@@ -253,18 +253,18 @@ export default function Meja() {
       <main className="flex flex-1 items-center justify-center px-2 py-4 md:px-4 md:py-6">
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           {/* Baris atas: sudut — partner — sudut */}
-          <CornerGem color="blue" />
+          <CornerGem color="red" />
           <div className="col-span-2 flex justify-center md:col-span-1">
             <Seat
               {...seatProps(state, 2)}
               position="top"
               team={teamOf(2)}
-              accent="blue"
+              accent="red"
               reveal={revealHands}
               secondsLeft={state.turn === 2 && state.phase === "playing" ? secondsLeft : undefined}
             />
           </div>
-          <CornerGem color="blue" />
+          <CornerGem color="red" />
 
           {/* Baris tengah: lawan kiri — papan — lawan kanan */}
           <div className="flex items-center justify-start">
@@ -272,7 +272,7 @@ export default function Meja() {
               {...seatProps(state, 3)}
               position="left"
               team={teamOf(3)}
-              accent="red"
+              accent="blue"
               reveal={revealHands}
               secondsLeft={state.turn === 3 && state.phase === "playing" ? secondsLeft : undefined}
             />
@@ -292,11 +292,11 @@ export default function Meja() {
                   }}
                 />
               ))}
-              {/* aksen sisi meja: kiri & kanan MERAH (lawan), atas & bawah BIRU (tim) */}
-              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
-              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
-              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
-              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              {/* aksen sisi meja: kiri & kanan BIRU, atas & bawah MERAH */}
+              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
               <div
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
                 style={feltStyle(theme)}
@@ -367,14 +367,14 @@ export default function Meja() {
               {...seatProps(state, 1)}
               position="right"
               team={teamOf(1)}
-              accent="red"
+              accent="blue"
               reveal={revealHands}
               secondsLeft={state.turn === 1 && state.phase === "playing" ? secondsLeft : undefined}
             />
           </div>
 
           {/* Baris bawah: sudut — tangan pemain — sudut */}
-          <CornerGem color="blue" />
+          <CornerGem color="red" />
           <section className="col-span-2 md:col-span-1">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -403,8 +403,8 @@ export default function Meja() {
               className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
               style={troughStyle(theme)}
             >
-              {/* aksen biru sisi bawah (kursi pemain) */}
-              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-sky-400/50 shadow-[0_0_10px_rgba(56,189,248,0.5)]" />
+              {/* aksen merah sisi bawah (kursi pemain) */}
+              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
               {me.hand.map((t, i) => {
                 const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
                 const sides = myMoves.filter((m) => m.tile.a === t.a && m.tile.b === t.b);
@@ -432,7 +432,7 @@ export default function Meja() {
               })}
             </div>
           </section>
-          <CornerGem color="blue" />
+          <CornerGem color="red" />
         </div>
       </main>
 

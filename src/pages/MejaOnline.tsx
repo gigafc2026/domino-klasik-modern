@@ -735,7 +735,7 @@ export default function MejaOnline() {
 
       <main className="flex flex-1 items-center justify-center px-2 py-4 md:px-4 md:py-6">
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
           <div className="col-span-2 flex justify-center md:col-span-1">
             {isSingle ? (
               <SingleSeat
@@ -760,14 +760,14 @@ export default function MejaOnline() {
                 active={s.turn === abs(2) && s.phase === "playing"}
                 position="top"
                 team={teamOfSlot(abs(2))}
-                accent="blue"
+                accent="red"
                 hand={s.players[abs(2)].hand}
                 reveal={revealHands}
                 secondsLeft={s.turn === abs(2) && s.phase === "playing" ? secondsNow : undefined}
               />
             )}
           </div>
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
 
           <div className="flex items-center justify-start">
             {isSingle ? (
@@ -793,7 +793,7 @@ export default function MejaOnline() {
                 active={s.turn === abs(3) && s.phase === "playing"}
                 position="left"
                 team={teamOfSlot(abs(3))}
-                accent="red"
+                accent="blue"
                 hand={s.players[abs(3)].hand}
                 reveal={revealHands}
                 secondsLeft={s.turn === abs(3) && s.phase === "playing" ? secondsNow : undefined}
@@ -803,10 +803,10 @@ export default function MejaOnline() {
 
           <div className="col-span-2 flex flex-col items-center justify-center gap-3 md:col-span-1">
             <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
-              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
-              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
-              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
-              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
+              <div className="pointer-events-none absolute inset-x-4 bottom-0 h-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
               <div
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
                 style={feltStyle(theme)}
@@ -877,7 +877,7 @@ export default function MejaOnline() {
                 active={s.turn === abs(1) && s.phase === "playing"}
                 position="right"
                 team={teamOfSlot(abs(1))}
-                accent="red"
+                accent="blue"
                 hand={s.players[abs(1)].hand}
                 reveal={revealHands}
                 secondsLeft={s.turn === abs(1) && s.phase === "playing" ? secondsNow : undefined}
@@ -885,7 +885,7 @@ export default function MejaOnline() {
             )}
           </div>
 
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
           <section className="col-span-2 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -912,7 +912,7 @@ export default function MejaOnline() {
               className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
               style={troughStyle(theme)}
             >
-              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-sky-400/50 shadow-[0_0_10px_rgba(56,189,248,0.5)]" />
+              <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
               {me.hand.map((t, i) => {
                 const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
                 const bothSides = legal.filter((m) => m.tile.a === t.a && m.tile.b === t.b).length > 1;
@@ -938,7 +938,7 @@ export default function MejaOnline() {
               })}
             </div>
           </section>
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
         </div>
       </main>
 
