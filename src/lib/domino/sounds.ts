@@ -79,12 +79,12 @@ export function playTilePlace() {
   tone(c, { freq: 190, slideTo: 95, dur: 0.09, type: "triangle", gain: 0.25 });
 }
 
-/** Suara pergantian kesempatan bermain: "ting" lembut. */
+/** Bunyi beep jelas saat pergantian pemain: dua nada tegas naik (square). */
 export function playTurnChime() {
   const c = ac();
   if (!c) return;
-  tone(c, { freq: 880, dur: 0.12, type: "sine", gain: 0.1 });
-  tone(c, { freq: 1318.5, at: 0.06, dur: 0.14, type: "sine", gain: 0.07 });
+  tone(c, { freq: 1046.5, at: 0, dur: 0.1, type: "square", gain: 0.18 });
+  tone(c, { freq: 1318.51, at: 0.13, dur: 0.13, type: "square", gain: 0.2 });
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */

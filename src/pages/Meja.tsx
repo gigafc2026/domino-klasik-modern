@@ -487,17 +487,7 @@ export default function Meja() {
                 </DialogTitle>
                 <DialogDescription>{state.setResult.detail}</DialogDescription>
               </DialogHeader>
-              <div className="flex items-center justify-center gap-6 py-4">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-emerald-400">{state.scores[0]}</div>
-                  <div className="text-xs text-muted-foreground">Tim Anda</div>
-                </div>
-                <div className="text-muted-foreground">:</div>
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-rose-400">{state.scores[1]}</div>
-                  <div className="text-xs text-muted-foreground">Tim Lawan</div>
-                </div>
-              </div>
+              <TeamScoreboard scores={state.scores} winnerTeam={state.setResult.winnerTeam} />
               <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={nextRound}>Set berikutnya</Button>
@@ -512,16 +502,11 @@ export default function Meja() {
                 <DialogTitle>Ronde {state.round} Berakhir</DialogTitle>
                 <DialogDescription>{state.roundResult.detail}</DialogDescription>
               </DialogHeader>
-              <div className="grid grid-cols-2 gap-3 py-2">
-                <div className="rounded-xl border border-border/60 bg-card p-3 text-center">
-                  <div className="text-2xl font-bold text-emerald-400">{state.scores[0]}</div>
-                  <div className="text-xs text-muted-foreground">Tim Anda</div>
-                </div>
-                <div className="rounded-xl border border-border/60 bg-card p-3 text-center">
-                  <div className="text-2xl font-bold text-rose-400">{state.scores[1]}</div>
-                  <div className="text-xs text-muted-foreground">Tim Lawan</div>
-                </div>
-              </div>
+              <TeamScoreboard
+                scores={state.scores}
+                gained={state.roundResult.poinPerTim}
+                winnerTeam={state.roundResult.winnerTeam}
+              />
               <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={nextRound}>Lanjut ronde {state.round + 1}</Button>
@@ -547,6 +532,62 @@ function seatProps(state: ReturnType<typeof useDominoGame>["state"], idx: 1 | 2 
     active: state.turn === idx && state.phase === "playing",
     hand: p.hand,
   };
+}
+
+/**
+ * Papan skor BESAR pada akhir setiap ronde (2v2).
+ * Menampilkan skor tim yang diperbesar, poin yang didapat ronde ini, dan penanda pemenang.
+ */
+export function TeamScoreboard({
+  scores,
+  gained,
+  winnerTeam,
+  myTeam = 0,
+}: {
+  scores: [number, number];
+  gained?: [number, number];
+  winnerTeam?: 0 | 1 | null;
+  myTeam?: 0 | 1;
+}) {
+  return (
+    <div className="flex items-stretch justify-center gap-3 py-3">
+      {([0, 1] as const).map((t) => {
+        const win = winnerTeam === t;
+        return (
+          <div
+            key={t}
+            className={cn(
+              "relative flex flex-1 flex-col items-center rounded-2xl border px-4 py-4 text-center transition-all",
+              t === 0 ? "border-emerald-500/40 bg-emerald-500/5" : "border-rose-500/40 bg-rose-500/5",
+              win && "scale-[1.03] ring-2 ring-gold shadow-[0_0_28px_rgba(214,175,55,0.45)]",
+            )}
+          >
+            <div
+              className={cn(
+                "text-6xl font-black leading-none tabular-nums",
+                t === 0 ? "text-emerald-400" : "text-rose-400",
+              )}
+            >
+              {scores[t]}
+            </div>
+            <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {t === myTeam ? "Tim Anda" : "Tim Lawan"}
+            </div>
+            {gained && gained[t] > 0 && (
+              <div className="mt-1.5 rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.5)]">
+                +{gained[t]} ronde ini
+              </div>
+            )}
+            {win && (
+              <div className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-gold px-2 py-0.5 text-[9px] font-bold text-black">
+                MENANG
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /** Semua batu tersisa tiap pemain, dikelompokkan per tim (ditampilkan saat ronde berakhir). */

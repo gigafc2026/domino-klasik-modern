@@ -60,10 +60,7 @@ export function useSingleGame(playerName: string) {
     audioPrev.current = { turn: state.turn, phase: state.phase, count };
     if (!prev) return;
     if (state.phase === "playing") {
-      if (count !== prev.count) {
-        playTilePlace();
-        return;
-      }
+      if (count !== prev.count) playTilePlace();
       if (prev.phase === "playing" && prev.turn !== state.turn) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {

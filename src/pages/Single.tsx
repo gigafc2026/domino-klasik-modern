@@ -132,7 +132,12 @@ export function Standings({ state }: { state: SingleState }) {
               : "border-border/60 bg-card",
           )}
         >
-          <div className={cn("text-2xl font-bold", rank === 0 && state.scores[i] > 0 ? "text-gold" : "text-foreground")}>
+          <div
+            className={cn(
+              "text-4xl font-black leading-none tabular-nums",
+              rank === 0 && state.scores[i] > 0 ? "text-gold" : "text-foreground",
+            )}
+          >
             {state.scores[i]}
           </div>
           <div className="truncate text-[10px] text-muted-foreground">
