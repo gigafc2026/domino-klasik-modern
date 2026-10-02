@@ -26,7 +26,7 @@ import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { GameState } from "@/lib/domino/game";
 import type { SingleState } from "@/lib/domino/single";
-import { ArrowLeft, Bot, Crown, LogOut, Timer, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Bot, Crown, Eye, EyeOff, LogOut, Timer, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { graceEndsAt } from "@/lib/domino/tournament-timeline";
@@ -54,7 +54,7 @@ type RoomView = {
   avatars: (string | null)[];
   tournamentId: string | null;
   tournamentStartsAt: number | null;
-  state: GameState | SingleState | null;
+  state: (GameState | SingleState) & { counts?: number[] } | null;
 } | null;
 
 export default function MejaOnline() {
@@ -228,7 +228,7 @@ export default function MejaOnline() {
   // ── Drag & drop ──────────────────────────────────────────────────────
   const mySlot = room?.mySlot ?? 0;
   const legal = (() => {
-    if (!state || state.phase !== "playing" || state.turn !== mySlot) return [];
+    if (!state || state.phase !== "playing" || state.turn !== mySlot || mySlot < 0) return [];
     const hand = state.players[mySlot].hand;
     const first = state.board.left.length + state.board.right.length === 0;
     const ends: [number, number] | null = first
@@ -646,7 +646,7 @@ export default function MejaOnline() {
         hoverSide: hoverSide,
       }
     : undefined;
-  const me = s.players[mySlot];
+  const me = s.players[mySlot] ?? { idx: -1, name: "Penonton", isBot: false, hand: [] };
 
   return (
     <div className="relative flex min-h-screen flex-col bg-background">
@@ -663,8 +663,13 @@ export default function MejaOnline() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {isAdmin && room?.mySlot !== -1 && (
+          {isAdmin && (
             <div className="flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 py-1 pl-3 pr-2.5">
+              {peek ? (
+                <Eye className="size-3.5 shrink-0 text-gold" />
+              ) : (
+                <EyeOff className="size-3.5 shrink-0 text-gold/70" />
+              )}
               <Switch
                 checked={peek}
                 onCheckedChange={setPeek}
@@ -672,10 +677,10 @@ export default function MejaOnline() {
                 className="h-4 w-8 data-[state=checked]:bg-gold"
               />
               <span
-                className="cursor-pointer text-xs font-semibold text-gold select-none"
+                className="cursor-pointer whitespace-nowrap text-xs font-semibold text-gold select-none"
                 onClick={() => setPeek((v) => !v)}
               >
-                Lihat kartu
+                {peek ? "Kartu pemain terlihat" : "Lihat kartu pemain"}
               </span>
             </div>
           )}
@@ -713,7 +718,7 @@ export default function MejaOnline() {
                 name={s.players[abs(2)].name}
                 avatar={s.players[abs(2)].avatar}
                 isBot={room.botSlots.includes(abs(2))}
-                tileCount={s.players[abs(2)].hand.length}
+                tileCount={s.counts?.[abs(2)] ?? s.players[abs(2)].hand.length}
                 active={s.turn === abs(2) && s.phase === "playing"}
                 position="top"
                 score={s.scores[abs(2)]}
@@ -727,7 +732,7 @@ export default function MejaOnline() {
                 name={s.players[abs(2)].name}
                 avatar={s.players[abs(2)].avatar}
                 isBot={room.botSlots.includes(abs(2))}
-                tileCount={s.players[abs(2)].hand.length}
+                tileCount={s.counts?.[abs(2)] ?? s.players[abs(2)].hand.length}
                 active={s.turn === abs(2) && s.phase === "playing"}
                 position="top"
                 team={teamOfSlot(abs(2))}
@@ -746,7 +751,7 @@ export default function MejaOnline() {
                 name={s.players[abs(3)].name}
                 avatar={s.players[abs(3)].avatar}
                 isBot={room.botSlots.includes(abs(3))}
-                tileCount={s.players[abs(3)].hand.length}
+                tileCount={s.counts?.[abs(3)] ?? s.players[abs(3)].hand.length}
                 active={s.turn === abs(3) && s.phase === "playing"}
                 position="left"
                 score={s.scores[abs(3)]}
@@ -760,7 +765,7 @@ export default function MejaOnline() {
                 name={s.players[abs(3)].name}
                 avatar={s.players[abs(3)].avatar}
                 isBot={room.botSlots.includes(abs(3))}
-                tileCount={s.players[abs(3)].hand.length}
+                tileCount={s.counts?.[abs(3)] ?? s.players[abs(3)].hand.length}
                 active={s.turn === abs(3) && s.phase === "playing"}
                 position="left"
                 team={teamOfSlot(abs(3))}
@@ -830,7 +835,7 @@ export default function MejaOnline() {
                 name={s.players[abs(1)].name}
                 avatar={s.players[abs(1)].avatar}
                 isBot={room.botSlots.includes(abs(1))}
-                tileCount={s.players[abs(1)].hand.length}
+                tileCount={s.counts?.[abs(1)] ?? s.players[abs(1)].hand.length}
                 active={s.turn === abs(1) && s.phase === "playing"}
                 position="right"
                 score={s.scores[abs(1)]}
@@ -844,7 +849,7 @@ export default function MejaOnline() {
                 name={s.players[abs(1)].name}
                 avatar={s.players[abs(1)].avatar}
                 isBot={room.botSlots.includes(abs(1))}
-                tileCount={s.players[abs(1)].hand.length}
+                tileCount={s.counts?.[abs(1)] ?? s.players[abs(1)].hand.length}
                 active={s.turn === abs(1) && s.phase === "playing"}
                 position="right"
                 team={teamOfSlot(abs(1))}

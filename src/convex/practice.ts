@@ -194,6 +194,8 @@ export const view = query({
         avatar: seatAvatar(p, i),
         hand: mySlot === i || adminPeek || st.phase !== "playing" ? p.hand : [],
       })),
+      // Jumlah batu tiap pemain (untuk menampilkan batu tertutup di kursi).
+      counts: st.players.map((p) => p.hand.length),
       board: st.board,
       turn: st.turn,
       round: st.round,
@@ -218,6 +220,8 @@ export const view = query({
         avatar: seatAvatar(p, i),
         hand: mySlot === i || adminPeek || st.phase !== "playing" ? p.hand : [],
       })),
+      // Jumlah batu tiap pemain (untuk menampilkan batu tertutup di kursi).
+      counts: st.players.map((p) => p.hand.length),
       board: st.board,
       turn: st.turn,
       round: st.round,
