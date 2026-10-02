@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSingleGame } from "@/hooks/use-single-game";
-import { PassVoicePicker } from "@/components/PassVoicePicker";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
@@ -273,7 +272,6 @@ export default function Single() {
             <Trophy className="size-3.5" />
             Skor Anda {state.scores[0]} · #{myRank}
           </Badge>
-          <PassVoicePicker />
           <Button variant="outline" size="sm" onClick={restart}>
             Main ulang
           </Button>

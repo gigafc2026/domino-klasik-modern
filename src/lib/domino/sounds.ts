@@ -155,58 +155,17 @@ export function playTick(secondsLeft: number) {
   tone(c, { freq: freq * 2, dur: 0.07, type: "sine", gain: 0.1 }); // harmonik biar jelas
 }
 
-/** Pilihan suara manusia yang mengucapkan "Lewat" (dipilih pemain). */
-export type PassVoice = "pria" | "wanita" | "anak" | "tua" | "serak";
-
-export const PASS_VOICES: { id: PassVoice; label: string; hint: string }[] = [
-  { id: "pria", label: "Pria", hint: "Ucapan “le-wat” jelas & tenang" },
-  { id: "wanita", label: "Wanita", hint: "Ucapan “le-wat” tinggi & tegas" },
-  { id: "anak", label: "Anak", hint: "Ucapan “le-wat” cepat & ceria" },
-  { id: "tua", label: "Tua", hint: "Ucapan “le-wat” berat & lambat" },
-  { id: "serak", label: "Serak", hint: "Ucapan “le-wat” serak & berbisik" },
-];
-
-const PASS_VOICE_KEY = "orao.passVoice";
-let passVoiceCache: PassVoice | null = null;
-
-/** Suara "Lewat" yang sedang dipakai (tersimpan di localStorage). */
-export function getPassVoice(): PassVoice {
-  if (passVoiceCache) return passVoiceCache;
-  try {
-    const raw = window.localStorage.getItem(PASS_VOICE_KEY);
-    if (raw && PASS_VOICES.some((v) => v.id === raw)) passVoiceCache = raw as PassVoice;
-  } catch {
-    /* localStorage bisa tidak tersedia — pakai bawaan */
-  }
-  return passVoiceCache ?? "pria";
-}
-
-/** Pilih & simpan suara "Lewat". */
-export function setPassVoice(v: PassVoice) {
-  passVoiceCache = v;
-  try {
-    window.localStorage.setItem(PASS_VOICE_KEY, v);
-  } catch {
-    /* abaikan */
-  }
-}
-
 /* ————————————————————————————————————————————————————————————————
-   Ucapan "Lewat" — dua jalur:
-   1. Suara sistem bahasa Indonesia (Web Speech API) bila tersedia di
-      perangkat → pengucapan asli orang Indonesia.
-   2. Sintesis fonetik lokal "le-wat" sebagai cadangan.
+   Ucapan "Lewat" & "Orado" — dua jalur:
+   1. Suara sistem bahasa Indonesia (Web Speech API) ber karakter orang tua
+      bila tersedia di perangkat → pengucapan asli orang Indonesia.
+   2. Sintesis fonetik lokal sebagai cadangan.
    ———————————————————————————————————————————————————————————————— */
 
 type TtsProfile = { prefer: "pria" | "wanita" | "bebas"; pitch: number; rate: number };
 
-const TTS_PROFILE: Record<PassVoice, TtsProfile> = {
-  pria: { prefer: "pria", pitch: 0.9, rate: 0.95 },
-  wanita: { prefer: "wanita", pitch: 1.15, rate: 1 },
-  anak: { prefer: "bebas", pitch: 1.6, rate: 1.08 },
-  tua: { prefer: "pria", pitch: 0.7, rate: 0.82 },
-  serak: { prefer: "pria", pitch: 0.6, rate: 0.86 },
-};
+/** Karakter orang tua — dipakai semua ucapan ("Lewat" & "Orado"). */
+const ELDERLY_TTS: TtsProfile = { prefer: "pria", pitch: 0.65, rate: 0.8 };
 
 const TTS_PRIA_RE = /(ardi|rizaldi|ridwan|bambang|pria|male|laki)/i;
 const TTS_WANITA_RE = /(gadis|damayanti|siti|nurhayati|wanita|perempuan|female|google)/i;
@@ -249,24 +208,25 @@ function pickTtsVoice(profile: TtsProfile): SpeechSynthesisVoice | null {
   return best;
 }
 
-/** Ucapan "Lewat" oleh suara sistem Indonesia. true = sedang diputar. */
-function speakLewatTts(v: PassVoice): boolean {
+/**
+ * Ucapan bahasa Indonesia oleh suara sistem (karakter orang tua).
+ * true = sedang diputar; bila gagal/tidak tersedia jalankan `fallback`.
+ */
+function speakIndonesian(text: string, fallback: () => void): boolean {
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-    const profile = TTS_PROFILE[v];
-    const voice = pickTtsVoice(profile);
+    const voice = pickTtsVoice(ELDERLY_TTS);
     if (!voice) return false; // tanpa suara Indonesia → jatuh ke sintesis lokal
     const synth = window.speechSynthesis;
-    const u = new SpeechSynthesisUtterance("Lewat.");
+    const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = voice.lang || "id-ID";
-    u.pitch = profile.pitch;
-    u.rate = profile.rate;
+    u.pitch = ELDERLY_TTS.pitch;
+    u.rate = ELDERLY_TTS.rate;
     u.onerror = (ev) => {
       // "canceled"/"interrupted" berarti ucapan lama dibatalkan, bukan gagal.
       if (ev.error === "canceled" || ev.error === "interrupted") return;
-      const c = ac();
-      if (c) speakLewat(c, v);
+      fallback();
     };
     if (synth.speaking || synth.pending) synth.cancel(); // cegah tumpang tindih
     synth.speak(u);
@@ -281,26 +241,28 @@ type LocalVoice = {
   tempo: number; // skala waktu (>1 = lebih lambat)
   fs: number; // skala formant (panjang traktus vokal)
   amp: number; // volume puncak
-  rough: number; // 0..1 — napas/kasar (suara tua & serak)
+  rough: number; // 0..1 — napas/kasar (karakter orang tua)
   jitter: number; // guncangan nada (cents) agar terdengar manusiawi
 };
 
-const LOCAL_VOICES: Record<PassVoice, LocalVoice> = {
-  pria: { f0: 114, tempo: 1, fs: 1, amp: 0.34, rough: 0, jitter: 5 },
-  wanita: { f0: 196, tempo: 0.97, fs: 1.12, amp: 0.3, rough: 0, jitter: 5 },
-  anak: { f0: 268, tempo: 0.86, fs: 1.2, amp: 0.3, rough: 0, jitter: 6 },
-  tua: { f0: 98, tempo: 1.24, fs: 1, amp: 0.32, rough: 0.1, jitter: 10 },
-  serak: { f0: 122, tempo: 1.06, fs: 1, amp: 0.32, rough: 0.22, jitter: 20 },
+/** Sintesis lokal cadangan — karakter orang tua: nada rendah, lambat, berat napas. */
+const LOCAL_ELDERLY: LocalVoice = {
+  f0: 98,
+  tempo: 1.18,
+  fs: 1,
+  amp: 0.32,
+  rough: 0.12,
+  jitter: 10,
 };
 
 /**
- * Sintesis fonetik lokal "le-wat": satu sumber glotal melewati tiga
- * resonansi formant yang digerakkan fonem per fonem —
+ * Sintesis fonetik lokal "le-wat" (cadangan, karakter orang tua): satu sumber
+ * glotal melewati tiga resonansi formant yang digerakkan fonem per fonem —
  * /l/ → /e/ → glides /w/ → /a/ (tekanan) → jeda tutup → letusan /t/ akhir.
  * Intonasi landai seperti bahasa Indonesia, tanpa nada dengung buatan.
  */
-function speakLewat(c: AudioContext, v: PassVoice) {
-  const p = LOCAL_VOICES[v];
+function speakLewat(c: AudioContext) {
+  const p = LOCAL_ELDERLY;
   const t0 = c.currentTime + 0.02;
   const at = (t: number) => t0 + t * p.tempo;
   const hz = (f: number) => f * p.fs;
@@ -402,15 +364,16 @@ function speakLewat(c: AudioContext, v: PassVoice) {
 }
 
 /**
- * Suara saat pemain/bot MELEWATI giliran: ucapan "Lewat" bergaya Indonesia.
- * `voice` opsional — tanpa argumen memakai suara yang dipilih pemain.
+ * Suara saat pemain/bot MELEWATI giliran: "Lewat" diucapkan dengan
+ * pengucapan orang Indonesia ber karakter orang tua.
  */
-export function playPass(voice?: PassVoice) {
-  const v = voice ?? getPassVoice();
-  if (speakLewatTts(v)) return; // pengucapan Indonesia asli bila tersedia
-  const c = ac();
-  if (!c) return;
-  speakLewat(c, v);
+export function playPass() {
+  const local = () => {
+    const c = ac();
+    if (c) speakLewat(c);
+  };
+  if (speakIndonesian("Lewat.", local)) return;
+  local();
 }
 
 /** Suara ronde berakhir: nada turun tiga kali. */
@@ -433,7 +396,7 @@ export function playShuffle() {
   noiseBurst(c, 1.2, 0.32, 850, 0.18); // sapuan akhir (batu dikumpulkan)
 }
 
-/** Sorak massa "ORRAADOOOO" — untuk habis dua ujung cocok (poin 2×). */
+/** Sorak massa + teriakan "Orado!" — saat batu habis di kedua ujung (poin 2×). */
 export function playCrowdRoar() {
   const c = ac();
   if (!c) return;
@@ -463,11 +426,15 @@ export function playCrowdRoar() {
   };
   swell(0, 1.9, 850, 0.5); // sorak tengah
   swell(0.05, 1.9, 300, 0.35); // gemuruh bawah
-  // Teriakan "OOO-RAAA-DOOO" (vokal manusia di atas sorakan).
-  vowel(c, 0, 0.44, 400, 800, 0.34, 118); // "ooo"
-  vowel(c, 0.44, 0.5, 760, 1200, 0.4, 126); // "raaa"
-  vowel(c, 0.94, 0.9, 360, 720, 0.34, 110); // "dooo"
-  tone(c, { freq: 659.25, at: 0.94, dur: 0.9, type: "sine", gain: 0.045 }); // harmonis di atas
+  // Teriakan "Orado!" — pengucapan Indonesia karakter orang tua bila tersedia;
+  // tanpa suara sistem, jatuh ke vokal sintetis di atas sorakan.
+  const shout = () => {
+    vowel(c, 0, 0.44, 400, 800, 0.34, 104); // "o"
+    vowel(c, 0.44, 0.5, 760, 1200, 0.4, 110); // "ra"
+    vowel(c, 0.94, 0.9, 360, 720, 0.34, 96); // "do"
+    tone(c, { freq: 587.33, at: 0.94, dur: 0.9, type: "sine", gain: 0.045 }); // harmonis di atas
+  };
+  if (!speakIndonesian("Orado!", shout)) shout();
 }
 
 /** Fanfare meriah saat set/permainan selesai. */
