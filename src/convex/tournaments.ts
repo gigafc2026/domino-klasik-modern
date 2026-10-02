@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { graceEndsAt, isRegistrationClosed } from "../lib/domino/tournament-timeline";
 
 /**
  * Jadwalkan otomatis-mulai tepat pada `startsAt`.
@@ -109,6 +110,7 @@ export const autoStartTournament = internalMutation({
       return;
     }
     await ctx.db.patch(id, { status: "ongoing" });
+    await ensureFirstTable(ctx, t);
   },
 });
 
@@ -125,7 +127,10 @@ export const sweepOverdue = internalMutation({
       .withIndex("by_status", (q) => q.eq("status", "open"))
       .collect();
     for (const t of open) {
-      if (t.startsAt <= now) await ctx.db.patch(t._id, { status: "ongoing" });
+      if (t.startsAt <= now) {
+        await ctx.db.patch(t._id, { status: "ongoing" });
+        await ensureFirstTable(ctx, t);
+      }
     }
   },
 });
@@ -170,6 +175,11 @@ export const register = mutation({
     if (!tournament) throw new Error("Turnamen tidak ditemukan");
     if (tournament.status !== "open")
       throw new Error("Pendaftaran turnamen ini sudah ditutup");
+    // Linimasa: pendaftaran ditutup 5 menit sebelum jadwal mulai.
+    if (isRegistrationClosed(tournament.startsAt))
+      throw new Error(
+        "Pendaftaran ditutup — turnamen mulai dalam kurang dari 5 menit",
+      );
 
     // ── Turnamen partner (2v2): hanya kapten yang mendaftarkan timnya ───
     if ((tournament.type ?? "single") === "partner") {
@@ -222,7 +232,13 @@ export const unregister = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
     const tournament = await ctx.db.get(tournamentId);
-    const isPartner = (tournament?.type ?? "single") === "partner";
+    if (!tournament) return;
+    // Linimasa: setelah pendaftaran ditutup (5 menit sebelum mulai), roster dikunci.
+    if (isRegistrationClosed(tournament.startsAt))
+      throw new Error(
+        "Pendaftaran sudah ditutup — pembatalan tidak dapat dilakukan lagi",
+      );
+    const isPartner = (tournament.type ?? "single") === "partner";
 
     if (isPartner) {
       const teams = await ctx.db.query("teams").collect();
@@ -317,6 +333,42 @@ function newRoomCode(): string {
 }
 
 /**
+ * Saat turnamen dimulai, buka meja pertama (masih kosong) sehingga hitung
+ * mundur "jadwal + 3 menit" berjalan sejak jadwal — peserta telat akan
+ * di-ghost-kan ke kursinya begitu batas terlampaui.
+ */
+async function ensureFirstTable(ctx: any, t: any): Promise<void> {
+  const exists = (await ctx.db.query("practiceRooms").collect()).some(
+    (r: any) => r.tournamentId === t._id,
+  );
+  if (exists) return;
+  let code = newRoomCode();
+  for (let i = 0; i < 8; i++) {
+    const taken = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!taken) break;
+    code = newRoomCode();
+  }
+  await ctx.db.insert("practiceRooms", {
+    code,
+    title: `Turnamen · ${t.name.slice(0, 44)}`,
+    mode: (t.type ?? "single") === "partner" ? "ganda" : "single",
+    status: "waiting",
+    playerIds: [null, null, null, null],
+    botSlots: [],
+    tournamentId: t._id,
+    updatedAt: Date.now(),
+  });
+  await ctx.scheduler.runAfter(
+    Math.max(0, graceEndsAt(t.startsAt) - Date.now()),
+    internal.practice.maybeAutoStart,
+    { code },
+  );
+}
+
+/**
  * Masuk ke meja permainan turnamen yang sedang berlangsung.
  * Mengembalikan kode ruang (practiceRooms) untuk dibuka di /latihan-online.
  * - Hanya peserta terdaftar yang boleh masuk.
@@ -331,8 +383,9 @@ export const enterTournament = mutation({
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
     const t = await ctx.db.get(tournamentId);
     if (!t) throw new Error("Turnamen tidak ditemukan");
-    if (t.status !== "ongoing")
-      throw new Error("Turnamen belum dimulai atau sudah selesai");
+    // Peserta terdaftar boleh masuk ruang tunggu sejak mendaftar (status open)
+    // dan selama turnamen berjalan — hanya turnamen yang selesai ditolak.
+    if (t.status === "completed") throw new Error("Turnamen sudah selesai");
 
     // Khusus peserta: pendaftaran diri (single) atau baris tim (partner).
     const reg = await ctx.db
@@ -381,7 +434,17 @@ export const enterTournament = mutation({
         }
       }
       playerIds[slot] = userId;
-      await ctx.db.patch(target._id, { playerIds, updatedAt: Date.now() });
+      // Kursi yang diduduki manusia tidak boleh ditandai bot lagi.
+      const botSlots = target.botSlots.filter((s: number) => s !== slot);
+      await ctx.db.patch(target._id, {
+        playerIds,
+        botSlots,
+        updatedAt: Date.now(),
+      });
+      // Cek auto-start: bila 4 kursi sudah lengkap, mulai sesuai linimasa.
+      await ctx.scheduler.runAfter(0, internal.practice.maybeAutoStart, {
+        code: target.code,
+      });
       return target.code;
     }
 
@@ -407,6 +470,12 @@ export const enterTournament = mutation({
       tournamentId,
       updatedAt: Date.now(),
     });
+    // Jaring waktu: permainan dipaksa mulai paling lambat jadwal + 3 menit.
+    await ctx.scheduler.runAfter(
+      Math.max(0, graceEndsAt(t.startsAt) - Date.now()),
+      internal.practice.maybeAutoStart,
+      { code },
+    );
     return code;
   },
 });

@@ -4,7 +4,9 @@
 // oleh satu sumber yang sama dengan mode lawan bot.
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { graceEndsAt } from "../lib/domino/tournament-timeline";
 import { isBalak, type BoardState, type Tile } from "../lib/domino/engine";
 import {
   applyTimeoutPenalty,
@@ -51,8 +53,8 @@ async function isAdmin(ctx: any, userId: string): Promise<boolean> {
 }
 
 async function userName(ctx: any, id: string): Promise<string | null> {
-  const u = (await ctx.db.get(id)) as { name?: string } | null;
-  return u?.name ?? null;
+  const u = (await ctx.db.get(id)) as { name?: string; username?: string } | null;
+  return u?.name ?? u?.username ?? null;
 }
 
 function parseState(doc: Stored): GameState | null {
@@ -138,6 +140,7 @@ export const view = query({
       .withIndex("by_code", (q: any) => q.eq("code", code))
       .first();
     if (!doc) return null;
+    const tourDoc = doc.tournamentId ? await ctx.db.get(doc.tournamentId) : null;
     const mySlot = doc.playerIds.indexOf(userId);
     const single = isSingle(doc);
     const s = single ? null : parseState(doc);
@@ -209,6 +212,7 @@ export const view = query({
       botSlots: doc.botSlots,
       names,
       tournamentId: doc.tournamentId ?? null,
+      tournamentStartsAt: tourDoc?.startsAt ?? null,
       state: single ? (sSingle ? hideSingle(sSingle) : null) : s ? hideHands(s) : null,
     };
   },
@@ -316,7 +320,18 @@ export const joinRoom = mutation({
     if (slot === -1) throw new Error("Ruang sudah penuh");
     const playerIds = [...doc.playerIds];
     playerIds[slot] = userId;
-    await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
+    if (doc.status === "waiting") {
+      // Kursi yang diduduki manusia tidak boleh ditandai bot lagi.
+      const botSlots = doc.botSlots.filter((s) => s !== slot);
+      await ctx.db.patch(doc._id, { playerIds, botSlots, updatedAt: Date.now() });
+      // Meja turnamen: cek apakah 4 kursi sudah lengkap (auto-start).
+      if (doc.tournamentId)
+        await ctx.scheduler.runAfter(0, internal.practice.maybeAutoStart, {
+          code: doc.code,
+        });
+    } else {
+      await ctx.db.patch(doc._id, { playerIds, updatedAt: Date.now() });
+    }
     return doc.code;
   },
 });
@@ -335,9 +350,9 @@ export const leaveRoom = mutation({
     const playerIds = doc.playerIds.map((p) => (p === userId ? null : p));
     const anyLeft = playerIds.some((p) => p !== null);
     if (!anyLeft) {
-      // Ruang buatan admin bertahan agar bisa dipakai pemain lain;
+      // Ruang buatan admin & meja turnamen bertahan agar bisa dipakai lagi;
       // ruang biasa dihapus saat kosong.
-      if (!doc.createdBy) {
+      if (!doc.createdBy && !doc.tournamentId) {
         await ctx.db.delete(doc._id);
         return;
       }
@@ -381,6 +396,21 @@ export const startGame = mutation({
     if (!doc) throw new Error("Ruang tidak ditemukan");
     if (doc.status !== "waiting") return;
     if (!doc.playerIds.includes(userId)) throw new Error("Bukan anggota ruang ini");
+    // ── Meja turnamen: ikuti linimasa (jadwal / 4 kursi / jadwal + 3 menit) ──
+    if (doc.tournamentId) {
+      const t = await ctx.db.get(doc.tournamentId);
+      if (!t) throw new Error("Turnamen tidak ditemukan");
+      const now = Date.now();
+      const allFour = doc.playerIds.every((p) => p !== null);
+      if (now < t.startsAt)
+        throw new Error("Turnamen belum dimulai — menunggu jadwal");
+      if (!allFour && now < graceEndsAt(t.startsAt))
+        throw new Error(
+          "Menunggu peserta lain — bila belum lengkap, permainan otomatis dimulai 3 menit setelah jadwal.",
+        );
+      await beginTournamentGame(ctx, doc);
+      return;
+    }
     const humans = doc.playerIds.filter((p) => p !== null).length;
     // Meja turnamen boleh dimulai 1 peserta — slot kosong otomatis jadi bot.
     if (humans < 2 && !doc.tournamentId) throw new Error("Butuh minimal 2 pemain");
@@ -610,5 +640,183 @@ export const _internalUtils = internalMutation({
     void ({} as BoardState);
     void ({} as Tile);
     void ({} as LogEntry[]);
+  },
+});
+
+// ── Linimasa turnamen ──────────────────────────────────────────────────────────
+
+/**
+ * Mulai permainan meja turnamen.
+ * Kursi kosong diisi peserta terdaftar yang belum duduk di meja mana pun
+ * ("ghost"): berjalan seperti bot tetapi tetap bernama pemain terdaftar,
+ * lalu diambil alih saat pemainnya benar-benar masuk (takeOverSeat).
+ */
+async function beginTournamentGame(ctx: any, doc: Stored): Promise<void> {
+  if (doc.status !== "waiting" || !doc.tournamentId) return;
+  const t = await ctx.db.get(doc.tournamentId);
+  if (!t) return;
+  const now = Date.now();
+  const allFour = doc.playerIds.every((p) => p !== null);
+  const started = now >= t.startsAt;
+  const graceOver = now >= graceEndsAt(t.startsAt);
+  // Hanya mulai bila: 4 kursi lengkap SETELAH jadwal, ATAU lewat jadwal + 3 menit.
+  if (!graceOver && !(allFour && started)) return;
+
+  // Peserta terdaftar yang belum duduk di meja mana pun (meja non-selesai).
+  const rooms = (await ctx.db.query("practiceRooms").collect()).filter(
+    (r: any) => r.tournamentId === doc.tournamentId && r.status !== "finished",
+  );
+  const seated = new Set<string>(
+    rooms.flatMap((r: any) =>
+      r.playerIds.filter((p: unknown): p is string => !!p),
+    ),
+  );
+  const regs = await ctx.db
+    .query("tournamentRegistrations")
+    .withIndex("by_tournament", (q: any) => q.eq("tournamentId", doc.tournamentId))
+    .collect();
+  regs.sort((a: any, b: any) => a.createdAt - b.createdAt);
+  type SeatId = (typeof doc.playerIds)[number];
+  const absent: SeatId[] = [];
+  for (const r of regs) {
+    const u: SeatId = r.userId;
+    if (u && !seated.has(u) && !absent.includes(u)) absent.push(u);
+  }
+  // Tidak ada satu pun peserta (duduk maupun terdaftar) → jangan mulai.
+  if (!doc.playerIds.some((p) => p !== null) && absent.length === 0) return;
+
+  const playerIds = [...doc.playerIds];
+  const ghostSlots: number[] = [];
+  for (let i = 0; i < playerIds.length; i++) {
+    if (playerIds[i] !== null) continue;
+    const ghost = absent.shift();
+    if (!ghost) break;
+    playerIds[i] = ghost;
+    ghostSlots.push(i);
+  }
+
+  const emptySlots = playerIds
+    .map((p, i) => (p === null ? i : -1))
+    .filter((i) => i >= 0);
+  const finalBots = Array.from(
+    new Set([...doc.botSlots, ...emptySlots, ...ghostSlots]),
+  );
+
+  const names = await Promise.all(
+    playerIds.map((id) => (id ? userName(ctx, id) : Promise.resolve(null))),
+  );
+  const stateName = (i: number) => {
+    if (names[i]) return names[i]!;
+    if (finalBots.includes(i)) return BOT_NAMES[i - 1] ?? `Bot ${i}`;
+    return `Pemain ${i + 1}`;
+  };
+
+  if (isSingle(doc)) {
+    const ss = createSingleGame("Pemain");
+    ss.players = ss.players.map((p, i) => ({
+      ...p,
+      name: stateName(i),
+      isBot: finalBots.includes(i),
+    }));
+    await ctx.db.patch(doc._id, {
+      status: "playing",
+      playerIds,
+      botSlots: finalBots,
+      state: JSON.stringify(ss),
+      updatedAt: Date.now(),
+    });
+    return;
+  }
+  const s = createGame("Pemain");
+  s.players = s.players.map((p, i) => ({
+    ...p,
+    name: stateName(i),
+    isBot: finalBots.includes(i),
+  }));
+  await ctx.db.patch(doc._id, {
+    status: "playing",
+    playerIds,
+    botSlots: finalBots,
+    state: encodeState(s),
+    updatedAt: Date.now(),
+  });
+}
+
+/**
+ * Auto-start meja turnamen (dijadwalkan saat meja dibuat & saat kursi diisi):
+ * - 4 kursi lengkap + jadwal tiba → mulai sekarang;
+ * - lewat jadwal + 3 menit → mulai walau belum lengkap (ghost mengisi kursi);
+ * - 4 kursi lengkap sebelum jadwal → tunda tepat ke jadwal.
+ */
+export const maybeAutoStart = internalMutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc || doc.status !== "waiting" || !doc.tournamentId) return;
+    const t = await ctx.db.get(doc.tournamentId);
+    if (!t) return;
+    const now = Date.now();
+    const allFour = doc.playerIds.every((p) => p !== null);
+    if (allFour && now >= t.startsAt) {
+      await beginTournamentGame(ctx, doc);
+      return;
+    }
+    if (now >= graceEndsAt(t.startsAt)) {
+      await beginTournamentGame(ctx, doc);
+      return;
+    }
+    if (allFour) {
+      await ctx.scheduler.runAt(t.startsAt, internal.practice.maybeAutoStart, {
+        code: doc.code,
+      });
+    }
+  },
+});
+
+/**
+ * Peserta telat mengambil alih kursinya dari bot saat benar-benar masuk:
+ * lepas tanda bot di botSlots & state, ganti nama dengan nama asli peserta.
+ */
+export const takeOverSeat = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return;
+    const doc = await ctx.db
+      .query("practiceRooms")
+      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .first();
+    if (!doc || doc.status !== "playing") return;
+    const slot = doc.playerIds.indexOf(userId);
+    if (slot === -1 || !doc.botSlots.includes(slot)) return;
+    const botSlots = doc.botSlots.filter((s) => s !== slot);
+    let state = doc.state;
+    if (state) {
+      try {
+        const parsed = JSON.parse(state) as {
+          players?: { isBot?: boolean; name?: string }[];
+        };
+        if (parsed.players?.[slot]) {
+          parsed.players[slot].isBot = false;
+          const u = (await ctx.db.get(userId)) as {
+            name?: string;
+            username?: string;
+          } | null;
+          const displayName = u?.name ?? u?.username;
+          if (displayName) parsed.players[slot].name = displayName;
+          state = JSON.stringify(parsed);
+        }
+      } catch {
+        // state rusak — botSlots tetap dilepas
+      }
+    }
+    await ctx.db.patch(doc._id, {
+      botSlots,
+      updatedAt: Date.now(),
+      ...(state !== undefined ? { state } : {}),
+    });
   },
 });

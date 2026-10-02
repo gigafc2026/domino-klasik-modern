@@ -27,6 +27,7 @@ import type { SingleState } from "@/lib/domino/single";
 import { ArrowLeft, Bot, Crown, LogOut, Timer, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
+import { graceEndsAt } from "@/lib/domino/tournament-timeline";
 import { toast } from "sonner";
 import {
   initAudio,
@@ -48,6 +49,7 @@ type RoomView = {
   botSlots: number[];
   names: (string | null)[];
   tournamentId: string | null;
+  tournamentStartsAt: number | null;
   state: GameState | SingleState | null;
 } | null;
 
@@ -74,6 +76,7 @@ export default function MejaOnline() {
   const nextRound = useMutation(api.practice.nextRound);
   const timeoutMove = useMutation(api.practice.timeoutMove);
   const botStep = useMutation(api.practice.botStep);
+  const takeOverSeat = useMutation(api.practice.takeOverSeat);
 
   const room = useQuery(api.practice.view, roomCode ? { code: roomCode } : "skip") as RoomView;
   const openRooms = useQuery(api.practice.listOpen, roomCode ? "skip" : {}) as
@@ -101,6 +104,13 @@ export default function MejaOnline() {
       setRoomCode(null);
     });
   }, [roomCode, room, joinRoom]);
+
+  // ── Linimasa turnamen: peserta telat mengambil alih kursinya dari bot ──
+  useEffect(() => {
+    if (!roomCode || !room || room.status !== "playing") return;
+    if (room.mySlot === -1 || !room.botSlots.includes(room.mySlot)) return;
+    takeOverSeat({ code: roomCode }).catch(() => {});
+  }, [roomCode, room, takeOverSeat]);
 
   // ── Suara: aktifkan + deteksi perubahan ──────────────────────────────
   const audioPrev = useRef<{ turn: number; phase: string; count: number; passStreak: number } | null>(null);
@@ -531,7 +541,16 @@ export default function MejaOnline() {
               </div>
               <p className="mt-3 text-center text-[11px] text-muted-foreground">
                 {room?.tournamentId
-                  ? "Meja turnamen — slot kosong otomatis menjadi bot saat mulai, walau baru 1 peserta."
+                  ? room.tournamentStartsAt
+                    ? `Meja turnamen — otomatis mulai saat 4 kursi terisi, atau paling lambat ${new Date(
+                        graceEndsAt(room.tournamentStartsAt),
+                      ).toLocaleString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })} (jadwal + 3 menit). Kursi telat dijalankan bot tetap bernama peserta.`
+                    : "Meja turnamen — menunggu jadwal pertandingan."
                   : "Butuh minimal 2 pemain manusia. Semua slot kosong otomatis menjadi bot saat mulai."}
               </p>
             </CardContent>

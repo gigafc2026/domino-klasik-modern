@@ -27,6 +27,7 @@ import {
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useState } from "react";
+import { registrationClosesAt } from "@/lib/domino/tournament-timeline";
 import {
   DEFAULT_SITE_THEME_ID,
   getSiteTheme,
@@ -631,10 +632,14 @@ export default function Lobby() {
               const isCaptain = myTeam?.isCaptain ?? false;
               const teamReady = myTeam != null && isCaptain && myTeam.memberCount >= 2;
 
+              const regClosed = Date.now() >= registrationClosesAt(t.startsAt);
               let label: string;
               let hint: string | null = null;
               let disabled: boolean;
               let onClick: () => void;
+              let label2: string | null = null;
+              let onClick2: (() => void) | null = null;
+              let disabled2 = false;
               if (t.status === "completed") {
                 label = "Turnamen selesai";
                 disabled = true;
@@ -652,12 +657,26 @@ export default function Lobby() {
                   onClick = () => {};
                   hint = "Anda tidak terdaftar di turnamen ini — pendaftaran sudah ditutup.";
                 }
+              } else if (registered) {
+                // Masih "open": peserta terdaftar boleh langsung masuk ke
+                // lobby ruang tunggu permainan kapan saja sejak mendaftar.
+                label = busy === t._id ? "Membuka meja…" : "Masuk Ruang Tunggu";
+                disabled = busy === t._id;
+                onClick = () => handleEnterTournament(t._id);
+                hint = "Anda terdaftar — masuk kapan saja ke ruang tunggu meja turnamen.";
+                if (!isPartner || isCaptain) {
+                  label2 = isPartner ? "Batalkan pendaftaran tim" : "Batal daftar";
+                  disabled2 = busy === t._id || regClosed;
+                  onClick2 = () => handleUnregister(t._id);
+                }
+                if (regClosed)
+                  hint = "Pendaftaran ditutup (5 menit sebelum mulai) — silakan masuk ruang tunggu.";
               } else if (isPartner) {
-                if (registered) {
-                  label = isCaptain ? "Batalkan pendaftaran tim" : "Tim terdaftar";
-                  disabled = busy === t._id;
-                  onClick = () => handleUnregister(t._id);
-                  if (!isCaptain) hint = "Hanya kapten yang dapat membatalkan pendaftaran.";
+                if (regClosed) {
+                  label = "Pendaftaran ditutup";
+                  disabled = true;
+                  onClick = () => {};
+                  hint = "Pendaftaran ditutup 5 menit sebelum turnamen dimulai.";
                 } else {
                   label = "Daftarkan tim";
                   disabled = busy === t._id || full || !teamReady;
@@ -671,9 +690,16 @@ export default function Lobby() {
                     hint = "Tim belum lengkap — butuh 2 orang anggota.";
                 }
               } else {
-                label = registered ? "Batal daftar" : full ? "Kuota penuh" : "Daftar gratis";
-                disabled = busy === t._id || (full && !registered);
-                onClick = () => (registered ? handleUnregister(t._id) : handleRegister(t._id));
+                if (regClosed) {
+                  label = "Pendaftaran ditutup";
+                  disabled = true;
+                  onClick = () => {};
+                  hint = "Pendaftaran ditutup 5 menit sebelum turnamen dimulai.";
+                } else {
+                  label = full ? "Kuota penuh" : "Daftar gratis";
+                  disabled = busy === t._id || full;
+                  onClick = () => handleRegister(t._id);
+                }
               }
               return (
                 <Card key={t._id} className="flex flex-col shadow-soft">
@@ -714,12 +740,23 @@ export default function Lobby() {
                     </div>
                     <Button
                       className="mt-4 w-full"
-                      variant={registered ? "outline" : "default"}
+                      variant={disabled ? "outline" : "default"}
                       disabled={disabled}
                       onClick={onClick}
                     >
                       {label}
                     </Button>
+                    {label2 && (
+                      <Button
+                        className="mt-2 w-full"
+                        variant="outline"
+                        size="sm"
+                        disabled={disabled2}
+                        onClick={() => onClick2?.()}
+                      >
+                        {label2}
+                      </Button>
+                    )}
                     {hint && (
                       <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">
                         {hint}
