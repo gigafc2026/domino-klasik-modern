@@ -8,7 +8,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSingleGame } from "@/hooks/use-single-game";
 import { DominoTile } from "@/lib/domino/DominoTile";
@@ -497,30 +496,6 @@ export default function Single() {
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-gold/60 shadow-[0_0_10px_rgba(214,175,55,0.6)] md:block" />
         </div>
       </main>
-
-      {/* Log permainan */}
-      <aside className="border-t border-border/60 bg-card/60 px-4 py-2">
-        <ScrollArea className="h-16">
-          <div className="space-y-0.5 pr-4 text-xs">
-            {[...state.log].reverse().slice(0, 8).map((l, i) => (
-              <div
-                key={i}
-                className={
-                  l.tone === "point"
-                    ? "text-emerald-400"
-                    : l.tone === "warn"
-                      ? "text-amber-400"
-                      : l.tone === "end"
-                        ? "font-semibold text-gold"
-                        : "text-muted-foreground"
-                }
-              >
-                • {l.text}
-              </div>
-            ))}
-          </div>
-        </ScrollArea>
-      </aside>
 
       {/* Intro animasi mengacak batu */}
       {shuffling && (
