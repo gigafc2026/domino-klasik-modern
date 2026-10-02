@@ -10,6 +10,7 @@ import { getTheme } from "@/lib/domino/themes";
 import { SiteThemeProvider } from "@/lib/domino/site-theme-context";
 import { DEFAULT_SITE_THEME_ID, getSiteTheme } from "@/lib/domino/site-themes";
 import { applyFavicon, getSelectedLogoSrc } from "@/lib/branding";
+import { playLandingJingleOnce } from "@/lib/landing-jingle";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
@@ -99,6 +100,12 @@ const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
 // Pasang favicon sesuai logo pilihan pengunjung (bila sudah memilih).
 applyFavicon(getSelectedLogoSrc());
+
+// Jingle pembuka: coba putar secepat mungkin saat tampilan awal (/) dibuka,
+// bahkan sebelum chunk Landing selesai dimuat — tanpa menunggu apa pun di
+// sisi kita. Bila browser memblokir (kebijakan autoplay), jingle otomatis
+// berbunyi pada gestur pertama pengunjung.
+if (window.location.pathname === "/") playLandingJingleOnce();
 
 /** Terapkan theme meja & batu domino pilihan admin ke seluruh halaman. */
 function ThemeGate({ children }: { children: React.ReactNode }) {
