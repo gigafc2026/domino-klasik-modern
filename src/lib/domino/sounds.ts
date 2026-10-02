@@ -392,12 +392,52 @@ export function playPass() {
   enqueueLocal(local, 1000);
 }
 
-/** Suara ronde berakhir: nada turun tiga kali. */
+/**
+ * Suara akhir ronde: MERIAH & GEMBIRA — sorak penonton + fanfare naik
+ * (do–mi–sol–do) + kilau konfeti + akor penutup ceria.
+ */
 export function playRoundEnd() {
   const c = ac();
   if (!c) return;
-  const seq = [659.25, 554.37, 440];
-  seq.forEach((f, i) => tone(c, { freq: f, at: i * 0.14, dur: 0.22, type: "triangle", gain: 0.14 }));
+
+  // Sorak penonton: gelombang noise dengan envelope naik-turun halus.
+  const cheer = (at: number, dur: number, freq: number, gain: number) => {
+    const t0 = c.currentTime + at;
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len);
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = 0.8;
+    const g = c.createGain();
+    g.gain.setValueAtTime(gain, t0);
+    src.connect(f);
+    f.connect(g);
+    g.connect(c.destination);
+    src.start(t0);
+    src.stop(t0 + dur);
+  };
+  cheer(0, 1.5, 950, 0.3); // sorak cerah
+  cheer(0.05, 1.5, 340, 0.22); // gemuruh gembira
+
+  // Fanfare naik — nada positif, penuh semangat.
+  const arp = [523.25, 659.25, 783.99, 1046.5];
+  arp.forEach((f, i) => {
+    tone(c, { freq: f, at: 0.05 + i * 0.11, dur: 0.2, type: "triangle", gain: 0.12 });
+    tone(c, { freq: f * 2, at: 0.05 + i * 0.11, dur: 0.16, type: "sine", gain: 0.05 });
+  });
+
+  // Kilau konfeti + akor penutup C mayor yang ceria.
+  noiseBurst(c, 0.5, 0.32, 5400, 0.11);
+  [523.25, 659.25, 783.99].forEach((f, i) =>
+    tone(c, { freq: f, at: 0.5, dur: 0.55, type: "triangle", gain: 0.075 - i * 0.01 }),
+  );
 }
 
 /** Suara pengacakan batu: derak cepat + sapuan mengumpulkan. */

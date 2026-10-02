@@ -237,6 +237,8 @@ export function playSingleTile(
     const passer = ns.turn;
     pushLog(ns, `${ns.players[passer].name} pass (tidak punya batu cocok).`, "info");
     awardPass(ns, passer);
+    const stopped = stopRoundAtTarget(ns);
+    if (stopped) return stopped;
     ns = {
       ...ns,
       passStreak: ns.passStreak + 1,
@@ -262,11 +264,15 @@ export function passSingleTurn(state: SingleState, idx: number): SingleState {
   };
   pushLog(s, `${state.players[idx].name} pass.`, "info");
   awardPass(s, idx);
+  const stopped = stopRoundAtTarget(s);
+  if (stopped) return stopped;
   for (let guard = 0; guard < 4; guard++) {
     if (hasSingleLegalMove(s, s.turn)) break;
     const passer = s.turn;
     pushLog(s, `${s.players[passer].name} pass (tidak punya batu cocok).`, "info");
     awardPass(s, passer);
+    const stopped = stopRoundAtTarget(s);
+    if (stopped) return stopped;
     s = {
       ...s,
       passStreak: s.passStreak + 1,
@@ -386,6 +392,24 @@ function maybeEndSingleGame(s: SingleState): boolean {
   s.gameEnd = decideGameEnd(s);
   pushLog(s, s.gameEnd.detail, "end");
   return true;
+}
+
+/**
+ * Ronde langsung berakhir BEGITU ada pemain mencapai ≥ 101 poin — termasuk
+ * saat poin tersebut datang dari aturan e (+7 membuat lawan pass) di tengah ronde.
+ * Mengembalikan state terminal (gameEnd) bila iya, atau null bila belum.
+ */
+function stopRoundAtTarget(s: SingleState): SingleState | null {
+  const max = Math.max(...s.scores);
+  if (max < TARGET_SCORE) return null;
+  s.phase = "gameEnd";
+  s.gameEnd = decideGameEnd(s);
+  pushLog(
+    s,
+    `${s.players[s.scores.indexOf(max)].name} mencapai ${max} poin (≥ ${TARGET_SCORE}) — ronde langsung berakhir. ${s.gameEnd.detail}`,
+    "end",
+  );
+  return s;
 }
 
 /** Aturan d: menang dengan skor seri → paling sedikit sisa → paling sedikit batu → seri terkecil. */
