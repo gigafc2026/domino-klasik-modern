@@ -163,7 +163,7 @@ export default function Lobby() {
                     style={{ background: siteTheme.accent }} onClick={() => navigate("/meja")}>
                     <Play className="size-4" /> Main melawan bot
                   </Button>
-                  <span className="text-xs text-white/60">Anda + 1 bot partner · melawan 3 bot (2v2)</span>
+                  <span className="text-xs text-white/60">Anda + 1 bot partner · melawan 2 bot (2v2)</span>
                 </div>
               </TabsContent>
               <TabsContent value="single" className="mt-4">
