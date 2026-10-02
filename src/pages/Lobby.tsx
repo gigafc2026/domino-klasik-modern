@@ -135,7 +135,7 @@ export default function Lobby() {
               variant="outline"
               style={{ borderColor: siteTheme.accent, color: siteTheme.accent }}
             >
-              <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, 1v3, Online
+              <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, 1v3, Multiplayer
             </Badge>
             <h1 className="max-w-md text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Selamat datang di meja, {displayName}
@@ -154,7 +154,7 @@ export default function Lobby() {
                   <Trophy className="size-4" /> 1v3 vs Bot
                 </TabsTrigger>
                 <TabsTrigger value="online" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
-                  <Globe className="size-4" /> Online
+                  <Globe className="size-4" /> Multiplayer
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="bot" className="mt-4">
