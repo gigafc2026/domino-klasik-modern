@@ -23,7 +23,10 @@ const U = 40;
 // + baris atas & bawah). Tinggi & lebar panggung tidak boleh berubah saat batu
 // ditambah, agar beludru meja tidak "melebar" naik-turun di awal permainan.
 const STAGE_W = 10 * U + 60;
-const STAGE_H = 7 * U + 60;
+// Tinggi panggung dirapatkan (dulu 7U+60) supaya batu di meja bisa tampil LEBIH BESAR
+// di layar pendek/HP lanskap: konten nyata hanya setinggi 6U, sisa 60px dulu cuma margin
+// kosong. Sisa margin 20px tetap cukup untuk zona drop ujung atas/bawah.
+const STAGE_H = 7 * U + 20;
 
 type Place = {
   x: number; // kiri kotak batu (dunia)
@@ -196,9 +199,10 @@ export function BoardView({
   // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
   const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
   // ── Skala tinggi: panggung harus muat di sisa ruang layar pendek (HP lanskap
-  // ~440px). Cadangan chrome halaman (header + kursi atas + baris tangan) ≈ 190px
+  // ~400-440px). Cadangan chrome halaman (header + kursi atas + baris tangan) ≈ 160px
   // — baris klasemen/pass dibuang, avatar menempel di barisan batu, kursi menumpuk
-  // di tepi beludru → meja jauh lebih besar. Layar tinggi tak terdampak.
+  // di tepi beludru, header & padding dirapatkan → batu meja jauh lebih besar
+  // (ramah mata pemain senior). Layar tinggi tak terdampak.
   const [vh, setVh] = useState(() =>
     typeof window === "undefined" ? 0 : window.innerHeight,
   );
@@ -212,7 +216,7 @@ export function BoardView({
       window.removeEventListener("orientationchange", onResize);
     };
   }, []);
-  const heightCap = vh > 0 ? Math.max(100, vh - 190) : Number.POSITIVE_INFINITY;
+  const heightCap = vh > 0 ? Math.max(100, vh - 160) : Number.POSITIVE_INFINITY;
   const scaleH = boxH > heightCap ? heightCap / boxH : 1;
   const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
   const scale = Math.min(availW > 0 ? Math.min(1, availW / fitW) : 1, scaleH);

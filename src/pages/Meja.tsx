@@ -109,7 +109,7 @@ export function Seat({
           <div className="text-[10px] text-white/50">{tileCount} batu</div>
         </div>
       </div>
-      <div className={cn("flex", vertical ? "flex-col gap-1" : "flex-row gap-1")}>
+      <div className={cn(vertical ? "flex flex-col gap-0.5" : "flex flex-row flex-wrap justify-center gap-1")}>
         {reveal && hand
           ? hand.map((t, i) => (
               <DominoTile
@@ -119,7 +119,7 @@ export function Seat({
                 className={
                   vertical
                     ? "h-8 w-5 landscape-tight:h-7 landscape-tight:w-4"
-                    : "h-5 w-8"
+                    : "h-7 w-12 landscape-tight:h-6 landscape-tight:w-10"
                 }
               />
             ))
@@ -132,7 +132,7 @@ export function Seat({
                 className={
                   vertical
                     ? "h-8 w-5 landscape-tight:h-7 landscape-tight:w-4"
-                    : "h-5 w-8"
+                    : "h-7 w-12 landscape-tight:h-6 landscape-tight:w-10"
                 }
               />
             ))}
@@ -226,7 +226,7 @@ export default function Meja() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       {/* Header meja */}
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1.5">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -262,11 +262,11 @@ export default function Meja() {
       </header>
 
       {/* Meja persegi: 4 sisi, 4 pemain */}
-      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-1 md:px-4 md:py-6">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-0.5 md:px-4 md:py-6">
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="red" />
-          <div className="col-span-2 flex justify-center landscape:-mb-7 landscape:col-span-1 landscape:z-10 md:col-span-1">
+          <div className="col-span-2 flex justify-center landscape:-mb-9 landscape:col-span-1 landscape:z-10 md:col-span-1">
             <Seat
               {...seatProps(state, 2)}
               position="top"
@@ -387,7 +387,7 @@ export default function Meja() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none landscape-tight:h-14 landscape-tight:w-7",
+                      "touch-none landscape-tight:h-16 landscape-tight:w-8",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}

@@ -717,7 +717,7 @@ export default function MejaOnline() {
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1.5">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
             <ArrowLeft className="size-4" />
@@ -777,10 +777,10 @@ export default function MejaOnline() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-1 md:px-4 md:py-6">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-0.5 md:px-4 md:py-6">
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
-          <div className="col-span-2 flex justify-center landscape:-mb-7 landscape:col-span-1 landscape:z-10 md:col-span-1">
+          <div className="col-span-2 flex justify-center landscape:-mb-9 landscape:col-span-1 landscape:z-10 md:col-span-1">
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(2)].name}
@@ -923,7 +923,7 @@ export default function MejaOnline() {
                     playable={playable}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none landscape-tight:h-14 landscape-tight:w-7",
+                      "touch-none landscape-tight:h-16 landscape-tight:w-8",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isMyTurn && "ring-1 ring-gold/50",
                     )}
