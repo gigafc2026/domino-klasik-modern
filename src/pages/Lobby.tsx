@@ -37,6 +37,8 @@ import { getSelectedLogoSrc } from "@/lib/branding";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AvatarPicker } from "@/components/AvatarPicker";
+import { FullscreenButton } from "@/components/FullscreenButton";
+import { LandscapeHint } from "@/components/LandscapeHint";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Turnamen: "🏆",
@@ -228,7 +230,7 @@ export default function Lobby() {
   };
 
   return (
-    <div className="relative min-h-screen bg-background">
+    <div className="relative min-h-dvh bg-background">
       {/* Cahaya latar sesuai tema lobby */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-72"
@@ -254,6 +256,7 @@ export default function Lobby() {
             <span className="font-semibold tracking-tight">Orado Metro</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm">
+            <FullscreenButton />
             <Button variant="ghost" size="sm" asChild>
               <Link to="/berita">Berita</Link>
             </Button>
@@ -289,11 +292,11 @@ export default function Lobby() {
         current={user?.image ?? null}
       />
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-16 landscape-short:pb-8">
         {/* Hero lobby */}
-        <section className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <section className="mt-8 grid gap-6 landscape-short:mt-4 landscape-short:gap-4 landscape:grid-cols-[1.6fr_1fr] lg:grid-cols-[1.6fr_1fr]">
           <div
-            className="relative overflow-hidden rounded-3xl border border-emerald-950/60 p-8 shadow-soft"
+            className="relative overflow-hidden rounded-3xl border border-emerald-950/60 p-8 shadow-soft landscape-short:p-5"
             style={siteHeroStyle(siteTheme)}
           >
             <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_30px_rgba(0,0,0,0.45)]" />
@@ -304,14 +307,14 @@ export default function Lobby() {
             >
               <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, 1v3, Multiplayer
             </Badge>
-            <div className="mt-6 flex items-center gap-4">
+            <div className="mt-6 flex items-center gap-4 landscape-short:mt-3">
               <button
                 type="button"
                 onClick={() => setAvatarOpen(true)}
                 title="Ganti foto profil"
                 className="group relative shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >
-                <Avatar className="size-14 rounded-full ring-2 ring-white/20 transition group-hover:ring-gold">
+                <Avatar className="size-14 rounded-full ring-2 ring-white/20 transition group-hover:ring-gold landscape-short:size-10">
                   <AvatarImage src={user?.image ?? undefined} alt={displayName} className="object-cover" />
                   <AvatarFallback className="bg-gold/20 text-lg font-bold text-gold">
                     {displayName.trim().slice(0, 1).toUpperCase() || "P"}
@@ -330,7 +333,7 @@ export default function Lobby() {
               Main 2v2, coba mode <b className="text-gold">1v3</b> 4 pemain bebas (pertama capai 101),
               lawan bot atau bergabung dengan pemain lain secara online.
             </p>
-            <Tabs defaultValue="bot" className="mt-6 w-full max-w-md">
+            <Tabs defaultValue="bot" className="mt-6 w-full max-w-md landscape-short:mt-4">
               <TabsList className="grid w-full grid-cols-3 bg-black/30">
                 <TabsTrigger value="bot" className="gap-1.5 data-[state=active]:bg-gold data-[state=active]:text-emerald-950">
                   <Bot className="size-4" /> 2v2 vs Bot
@@ -407,7 +410,7 @@ export default function Lobby() {
         </section>
 
         {/* ── Tim Turnamen Partner (2v2) ── */}
-        <section className="mt-10">
+        <section className="mt-10 landscape-short:mt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
               <Users className="size-5 text-primary" /> Tim Turnamen Partner
@@ -641,7 +644,7 @@ export default function Lobby() {
         </section>
 
         {/* Turnamen */}
-        <section className="mt-10">
+        <section className="mt-10 landscape-short:mt-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
               <Trophy className="size-5 text-gold" /> Turnamen Aktif
@@ -809,7 +812,7 @@ export default function Lobby() {
         </section>
 
         {/* Berita */}
-        <section className="mt-10">
+        <section className="mt-10 landscape-short:mt-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
               <Newspaper className="size-5 text-primary" /> Berita Terbaru
@@ -842,7 +845,7 @@ export default function Lobby() {
         </section>
 
         {/* Info footer */}
-        <section className="mt-12 rounded-2xl border border-border/60 bg-card/60 p-6 text-center">
+        <section className="mt-12 rounded-2xl border border-border/60 bg-card/60 p-6 text-center landscape-short:mt-6 landscape-short:p-4">
           <ShieldCheck className="mx-auto size-6 text-primary" />
           <h3 className="mt-2 font-semibold">Aturan klasik ditegakkan otomatis</h3>
           <p className="mx-auto mt-1 max-w-lg text-xs leading-5 text-muted-foreground">
@@ -852,6 +855,8 @@ export default function Lobby() {
           </p>
         </section>
       </main>
+
+      <LandscapeHint />
     </div>
   );
 }

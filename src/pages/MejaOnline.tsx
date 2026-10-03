@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
+import { FullscreenButton } from "@/components/FullscreenButton";
+import { LandscapeHint } from "@/components/LandscapeHint";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { DominoTile } from "@/lib/domino/DominoTile";
@@ -319,7 +321,7 @@ export default function MejaOnline() {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground">
         Memuat…
       </div>
     );
@@ -328,7 +330,7 @@ export default function MejaOnline() {
   // ── Lobi: buat / gabung ruang ────────────────────────────────────────
   if (!roomCode) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
@@ -503,7 +505,7 @@ export default function MejaOnline() {
     const names = room?.names ?? [null, null, null, null];
     const avatars = room?.avatars ?? [null, null, null, null];
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
@@ -671,7 +673,7 @@ export default function MejaOnline() {
   const s = state;
   if (!s) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground">
         Memuat meja…
       </div>
     );
@@ -702,8 +704,8 @@ export default function MejaOnline() {
   const me = s.players[mySlot] ?? { idx: -1, name: "Penonton", isBot: false, hand: [] };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
+    <div className="relative flex min-h-dvh flex-col bg-background">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-short:py-2">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
             <ArrowLeft className="size-4" />
@@ -747,6 +749,7 @@ export default function MejaOnline() {
               </>
             )}
           </Badge>
+          <FullscreenButton />
           <Button
             variant="ghost"
             size="icon"
@@ -762,10 +765,10 @@ export default function MejaOnline() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-2 py-4 md:px-4 md:py-6">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
-          <div className="col-span-2 flex justify-center md:col-span-1">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-phone:px-3 landscape-phone:py-2 md:px-4 md:py-6">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
+          <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(2)].name}
@@ -796,7 +799,7 @@ export default function MejaOnline() {
               />
             )}
           </div>
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
 
           <div className="flex items-center justify-start">
             {isSingle ? (
@@ -830,7 +833,7 @@ export default function MejaOnline() {
             )}
           </div>
 
-          <div className="col-span-2 flex flex-col items-center justify-center gap-3 md:col-span-1">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-3 landscape:col-span-1 md:col-span-1">
             <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
               <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
@@ -914,8 +917,8 @@ export default function MejaOnline() {
             )}
           </div>
 
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
-          <section className="col-span-2 md:col-span-1">
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
+          <section className="col-span-2 landscape:col-span-1 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
@@ -967,7 +970,7 @@ export default function MejaOnline() {
               })}
             </div>
           </section>
-          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
         </div>
       </main>
 
@@ -1062,6 +1065,8 @@ export default function MejaOnline() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <LandscapeHint />
     </div>
   );
 }

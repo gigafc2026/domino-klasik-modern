@@ -18,6 +18,8 @@ import { TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/dom
 import type { SingleState } from "@/lib/domino/single";
 import { useAuth } from "@/hooks/use-auth";
 import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
+import { FullscreenButton } from "@/components/FullscreenButton";
+import { LandscapeHint } from "@/components/LandscapeHint";
 import { ArrowLeft, Crown, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
@@ -263,9 +265,9 @@ export default function Single() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background">
+    <div className="relative flex min-h-dvh flex-col bg-background">
       {/* Header meja */}
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-short:py-2">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -285,6 +287,7 @@ export default function Single() {
           <Button variant="outline" size="sm" onClick={restart}>
             Main ulang
           </Button>
+          <FullscreenButton />
           <Button
             variant="ghost"
             size="icon"
@@ -325,11 +328,11 @@ export default function Single() {
       </div>
 
       {/* Meja persegi: 4 sisi, 4 pemain FFA */}
-      <main className="flex flex-1 items-center justify-center px-2 py-3 md:px-4 md:py-3">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
+      <main className="flex flex-1 items-center justify-center px-2 py-3 landscape-phone:px-3 landscape-phone:py-2 md:px-4 md:py-3">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
           {/* Baris atas */}
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
-          <div className="col-span-2 flex justify-center md:col-span-1">
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
+          <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
             <SingleSeat
               {...seatProps(state, 2)}
               position="top"
@@ -339,7 +342,7 @@ export default function Single() {
               secondsLeft={state.turn === 2 && state.phase === "playing" ? secondsLeft : undefined}
             />
           </div>
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
 
           {/* Baris tengah: kiri — papan — kanan */}
           <div className="flex items-center justify-start">
@@ -353,7 +356,7 @@ export default function Single() {
             />
           </div>
 
-          <div className="col-span-2 flex flex-col items-center justify-center gap-2 md:col-span-1">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-2 landscape:col-span-1 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau */}
             <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
@@ -445,8 +448,8 @@ export default function Single() {
           </div>
 
           {/* Baris bawah: tangan pemain */}
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
-          <section className="col-span-2 md:col-span-1">
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
+          <section className="col-span-2 landscape:col-span-1 md:col-span-1">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
@@ -498,7 +501,7 @@ export default function Single() {
               })}
             </div>
           </section>
-          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] md:block" />
+          <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
         </div>
       </main>
 
@@ -582,6 +585,8 @@ export default function Single() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <LandscapeHint />
     </div>
   );
 }

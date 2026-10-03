@@ -21,6 +21,8 @@ import { useEffect } from "react";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { getSelectedLogoSrc } from "@/lib/branding";
 import { playLandingJingleOnce } from "@/lib/landing-jingle";
+import { FullscreenButton } from "@/components/FullscreenButton";
+import { LandscapeHint } from "@/components/LandscapeHint";
 
 const FEATURES = [
   {
@@ -59,7 +61,7 @@ export default function Landing() {
   const playHref = isAuthenticated ? "/lobby" : "/auth?returnTo=%2Flobby";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       {/* Navbar */}
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
@@ -78,6 +80,7 @@ export default function Landing() {
             <span className="text-lg font-bold tracking-tight">Orado Metro</span>
           </div>
           <nav className="flex items-center gap-1">
+            <FullscreenButton />
             <a href="#fitur" className="hidden rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground sm:block">
               Fitur
             </a>
@@ -103,21 +106,21 @@ export default function Landing() {
           className="absolute inset-0"
           style={{ background: "radial-gradient(90% 120% at 70% -10%, var(--felt) 0%, transparent 60%)" }}
         />
-        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
+        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 landscape-short:gap-5 landscape-short:py-7 landscape:grid-cols-[1.1fr_0.9fr] lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
           <div>
-            <Badge variant="outline" className="mb-5 gap-1.5 border-gold/40 bg-gold/10 text-gold">
+            <Badge variant="outline" className="mb-5 gap-1.5 border-gold/40 bg-gold/10 text-gold landscape-short:mb-3">
               <Sparkles className="size-3" /> Domino gaple 4 pemain · aturan resmi Indonesia
             </Badge>
-            <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl lg:text-6xl">
               Meja domino klasik,{" "}
               <span className="text-primary">elegan</span> di genggaman Anda
             </h1>
-            <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
+            <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground landscape-short:mt-3 landscape-short:text-sm landscape-short:leading-6">
               Bermain domino gaple dengan aturan lengkap: balak pembuka wajib, beradu, habis dua ujung,
               Apollo, hingga penalti 30 detik. Duduk melawan bot atau daftar turnamen gratis dan
               tempati papan peringkat.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3 landscape-short:mt-4">
               <Button size="lg" className="gap-2" onClick={() => navigate(playHref)}>
                 <Play className="size-4" /> Main sekarang
               </Button>
@@ -125,7 +128,7 @@ export default function Landing() {
                 Baca berita <ArrowRight className="size-4" />
               </Button>
             </div>
-            <div className="mt-8 flex flex-wrap gap-6 text-sm text-muted-foreground">
+            <div className="mt-8 flex flex-wrap gap-6 text-sm text-muted-foreground landscape-short:mt-4 landscape-short:gap-4">
               <div className="flex items-center gap-2">
                 <Crown className="size-4 text-gold" /> Gratis 100%
               </div>
@@ -139,7 +142,7 @@ export default function Landing() {
           </div>
 
           {/* Hero visual: kartu meja mini */}
-          <div className="relative hidden items-center justify-center lg:flex">
+          <div className="relative hidden items-center justify-center landscape:flex lg:flex">
             <motion.div
               initial={{ opacity: 0, y: 24, rotate: -2 }}
               animate={{ opacity: 1, y: 0, rotate: 0 }}
@@ -176,7 +179,7 @@ export default function Landing() {
       </section>
 
       {/* Fitur */}
-      <section id="fitur" className="mx-auto w-full max-w-6xl px-4 py-16">
+      <section id="fitur" className="mx-auto w-full max-w-6xl px-4 py-16 landscape-short:py-8">
         <h2 className="text-center text-3xl font-bold tracking-tight">Semua yang Anda butuhkan di meja</h2>
         <p className="mx-auto mt-3 max-w-xl text-center text-sm leading-6 text-muted-foreground">
           Dibangun khusus untuk domino klasik gaya Indonesia — bukan port permainan kartu lain.
@@ -205,8 +208,8 @@ export default function Landing() {
       </section>
 
       {/* Aturan */}
-      <section id="aturan" className="border-y border-border/60 bg-card/50 py-16">
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 lg:grid-cols-2">
+      <section id="aturan" className="border-y border-border/60 bg-card/50 py-16 landscape-short:py-8">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 landscape-short:gap-5 landscape:grid-cols-2 lg:grid-cols-2">
           <div>
             <Badge variant="secondary" className="mb-4">Aturan Resmi</Badge>
             <h2 className="text-3xl font-bold tracking-tight">Dari balak kosong sampai Apollo</h2>
@@ -252,7 +255,7 @@ export default function Landing() {
       </section>
 
       {/* Turnamen CTA */}
-      <section id="turnamen" className="mx-auto w-full max-w-6xl px-4 py-16">
+      <section id="turnamen" className="mx-auto w-full max-w-6xl px-4 py-16 landscape-short:py-8">
         <div
           className="relative overflow-hidden rounded-3xl border border-border/60 p-8 shadow-soft sm:p-12"
           style={{ background: "radial-gradient(120% 160% at 20% 0%, var(--felt) 0%, var(--felt-deep) 75%)" }}
@@ -280,7 +283,7 @@ export default function Landing() {
 
       {/* Berita preview */}
       {news && news.length > 0 && (
-        <section className="mx-auto w-full max-w-6xl px-4 pb-16">
+        <section className="mx-auto w-full max-w-6xl px-4 pb-16 landscape-short:pb-8">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-2xl font-bold tracking-tight">Berita terbaru</h2>
             <Link to="/berita" className="text-sm text-primary hover:underline">
@@ -318,6 +321,8 @@ export default function Landing() {
           </div>
         </div>
       </footer>
+
+      <LandscapeHint />
     </div>
   );
 }

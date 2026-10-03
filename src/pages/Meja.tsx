@@ -17,6 +17,8 @@ import { teamOf, TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@
 import { useAuth } from "@/hooks/use-auth";
 import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { FullscreenButton } from "@/components/FullscreenButton";
+import { LandscapeHint } from "@/components/LandscapeHint";
 import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
@@ -131,7 +133,7 @@ export function Seat({
 
 function CornerGem({ color }: { color: "red" | "blue" }) {
   return (
-    <div className="hidden items-center justify-center md:flex">
+    <div className="hidden items-center justify-center landscape:flex md:flex">
       <span
         className={cn(
           "size-2 rotate-45 rounded-[2px]",
@@ -213,9 +215,9 @@ export default function Meja() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background">
+    <div className="relative flex min-h-dvh flex-col bg-background">
       {/* Header meja */}
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-short:py-2">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -235,6 +237,7 @@ export default function Meja() {
           <Button variant="outline" size="sm" onClick={restart}>
             Ulangi set
           </Button>
+          <FullscreenButton />
           <Button
             variant="ghost"
             size="icon"
@@ -250,11 +253,11 @@ export default function Meja() {
       </header>
 
       {/* Meja persegi: 4 sisi, 4 pemain */}
-      <main className="flex flex-1 items-center justify-center px-2 py-4 md:px-4 md:py-6">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-phone:px-3 landscape-phone:py-2 md:px-4 md:py-6">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="red" />
-          <div className="col-span-2 flex justify-center md:col-span-1">
+          <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
             <Seat
               {...seatProps(state, 2)}
               position="top"
@@ -278,7 +281,7 @@ export default function Meja() {
             />
           </div>
 
-          <div className="col-span-2 flex flex-col items-center justify-center gap-3 md:col-span-1">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-3 landscape:col-span-1 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau bertekstur */}
             <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
               {/* baut kuningan di empat sudut bingkai */}
@@ -375,7 +378,7 @@ export default function Meja() {
 
           {/* Baris bawah: sudut — tangan pemain — sudut */}
           <CornerGem color="red" />
-          <section className="col-span-2 md:col-span-1">
+          <section className="col-span-2 landscape:col-span-1 md:col-span-1">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
@@ -515,6 +518,8 @@ export default function Meja() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      <LandscapeHint />
     </div>
   );
 }
