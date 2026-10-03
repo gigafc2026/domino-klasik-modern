@@ -145,6 +145,16 @@ export function useDominoGame(playerName: string) {
     setState(createGame(playerName));
   }, [playerName]);
 
+  // Lewat otomatis: saat pemain tidak punya batu yang cocok, giliran dilewati
+  // otomatis (tombol Lewat sudah dibuang dari baris tangan; pass tetap sah —
+  // pass palsu tetap diblokir oleh guard di dalam pass()).
+  const canPass = isPlayerTurn && !hasLegalMove(state, 0);
+  useEffect(() => {
+    if (!canPass || shuffling) return;
+    const t = window.setTimeout(() => pass(), 1100);
+    return () => window.clearTimeout(t);
+  }, [canPass, shuffling, pass]);
+
   const myMoves = state.turn === 0 && state.phase === "playing" ? legalMoves(state, 0) : [];
 
   return {
@@ -157,6 +167,6 @@ export function useDominoGame(playerName: string) {
     nextRound,
     restart,
     shuffling,
-    canPass: isPlayerTurn && !hasLegalMove(state, 0),
+    canPass,
   };
 }

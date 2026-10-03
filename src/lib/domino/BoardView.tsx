@@ -196,9 +196,9 @@ export function BoardView({
   // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
   const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
   // ── Skala tinggi: panggung harus muat di sisa ruang layar pendek (HP lanskap
-  // ~440px). Cadangan chrome halaman (header + kursi atas + baris tangan) ≈ 250px
-  // — baris klasemen & baris timer/pass sudah dibuang, kursi menumpuk di tepi
-  // beludru, jadi sisa ruang untuk meja lebih besar. Layar tinggi tak terdampak.
+  // ~440px). Cadangan chrome halaman (header + kursi atas + baris tangan) ≈ 190px
+  // — baris klasemen/pass dibuang, avatar menempel di barisan batu, kursi menumpuk
+  // di tepi beludru → meja jauh lebih besar. Layar tinggi tak terdampak.
   const [vh, setVh] = useState(() =>
     typeof window === "undefined" ? 0 : window.innerHeight,
   );
@@ -212,7 +212,7 @@ export function BoardView({
       window.removeEventListener("orientationchange", onResize);
     };
   }, []);
-  const heightCap = vh > 0 ? Math.max(100, vh - 250) : Number.POSITIVE_INFINITY;
+  const heightCap = vh > 0 ? Math.max(100, vh - 190) : Number.POSITIVE_INFINITY;
   const scaleH = boxH > heightCap ? heightCap / boxH : 1;
   const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
   const scale = Math.min(availW > 0 ? Math.min(1, availW / fitW) : 1, scaleH);
@@ -342,6 +342,9 @@ export function BoardView({
               const legal = side === "left" ? dropZone.legalLeft : dropZone.legalRight;
               const hot = dropZone.hoverSide === side && legal;
               const value = side === "left" ? dropZone.openLeft : dropZone.openRight;
+              // Zona drop ±1 domino: ukuran visual dikompensasi agar tetap ±U (40px)
+              // di layar berapa pun skalanya — sasaran drag&drop jauh lebih responsif.
+              const zone = Math.max(46, Math.round(U / Math.max(scale, 0.2)));
               return (
                 <div
                   key={`dz-${side}`}
@@ -354,7 +357,7 @@ export function BoardView({
                         ? "border-amber-300/60 bg-amber-300/10 text-amber-200/90"
                         : "border-white/15 bg-black/40 text-white/30 opacity-50",
                   )}
-                  style={{ left: ax + ox - 23, top: ay + oy - 23, width: 46, height: 46 }}
+                  style={{ left: ax + ox - zone / 2, top: ay + oy - zone / 2, width: zone, height: zone }}
                 >
                   {value ?? "–"}
                 </div>

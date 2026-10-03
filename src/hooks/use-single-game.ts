@@ -147,6 +147,16 @@ export function useSingleGame(playerName: string) {
     setState(createSingleGame(playerName));
   }, [playerName]);
 
+  // Lewat otomatis: saat pemain tidak punya batu yang cocok, giliran dilewati
+  // otomatis (tombol Lewat sudah dibuang dari baris tangan; pass tetap sah —
+  // pass palsu tetap diblokir oleh guard di dalam pass()).
+  const canPass = isPlayerTurn && !hasSingleLegalMove(state, 0);
+  useEffect(() => {
+    if (!canPass || shuffling) return;
+    const t = window.setTimeout(() => pass(), 1100);
+    return () => window.clearTimeout(t);
+  }, [canPass, shuffling, pass]);
+
   const myMoves = state.turn === 0 && state.phase === "playing" ? singleLegalMoves(state, 0) : [];
 
   return {
@@ -159,6 +169,6 @@ export function useSingleGame(playerName: string) {
     nextRound,
     restart,
     shuffling,
-    canPass: isPlayerTurn && !hasSingleLegalMove(state, 0),
+    canPass,
   };
 }

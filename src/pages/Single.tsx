@@ -210,7 +210,7 @@ export default function Single() {
   const playerName = user?.name ?? "Anda";
   const theme = useDominoTheme();
   const game = useSingleGame(playerName);
-  const { state, isPlayerTurn, secondsLeft, myMoves, play, pass, nextRound, restart, shuffling } = game;
+  const { state, isPlayerTurn, secondsLeft, myMoves, play, nextRound, restart, shuffling } = game;
   const me = state.players[0];
   // Jeda 1.5 detik: batu terakhir harus terlihat jelas sebelum skor ronde muncul.
   const roundEnded = state.phase === "roundEnd" || state.phase === "gameEnd";
@@ -309,7 +309,7 @@ export default function Single() {
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-2 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
           {/* Baris atas */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
-          <div className="col-span-2 flex justify-center landscape:-mb-5 landscape:col-span-1 landscape:z-10 md:col-span-1">
+          <div className="col-span-2 flex justify-center landscape:-mb-7 landscape:col-span-1 landscape:z-10 md:col-span-1">
             <SingleSeat
               {...seatProps(state, 2)}
               position="top"
@@ -400,44 +400,17 @@ export default function Single() {
           {/* Baris bawah: tangan pemain */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
           <section className="col-span-2 landscape:-mt-3 landscape:col-span-1 landscape:z-10 md:col-span-1">
-            <div className="mb-2 flex items-center justify-between landscape-tight:mb-1">
-              <div className="flex items-center gap-2">
-                <Avatar className="size-7 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
-                  <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
-                  <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
-                    {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <h2 className="text-sm font-semibold text-foreground landscape-tight:text-xs">Batu Anda ({me.hand.length})</h2>
-                {isPlayerTurn && (
-                  <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
-                    GILIRAN ANDA · {secondsLeft}s
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {isPlayerTurn && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="h-7 px-3 text-xs"
-                    disabled={!game.canPass}
-                    onClick={pass}
-                  >
-                    Lewat (Pass)
-                  </Button>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground landscape-tight:hidden">
-                {isPlayerTurn
-                  ? "Seret batu ke zona ujung kiri/kanan · batu berbingkai emas bisa di kedua sisi"
-                  : `Skor Anda: ${state.scores[0]} · peringkat #${myRank} dari 4`}
-              </p>
-            </div>
-            <div
-              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-3 landscape-tight:p-2"
-              style={troughStyle(theme)}
-            >
+            <div className="flex items-center gap-2">
+              <Avatar className="size-8 shrink-0 ring-1 ring-white/15 landscape-tight:size-7">
+                <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
+                <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
+                  {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div
+                className="relative flex flex-1 flex-wrap items-center justify-center gap-2 rounded-2xl p-3 landscape-tight:p-2"
+                style={troughStyle(theme)}
+              >
               <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
               {me.hand.map((t, i) => {
                 const playable = myTurnPlayable.has(`${t.a}-${t.b}`);
@@ -462,6 +435,7 @@ export default function Single() {
                   />
                 );
               })}
+            </div>
             </div>
           </section>
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
