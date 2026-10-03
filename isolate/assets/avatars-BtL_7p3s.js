@@ -1,0 +1,1 @@
+const n=Array.from({length:8},(a,r)=>`/avatars/men/${r}.jpg`),t=Array.from({length:8},(a,r)=>`/avatars/women/${r}.jpg`),e=[...n.map(a=>({src:a,gender:"male"})),...t.map(a=>({src:a,gender:"female"}))];function o(a){const r=a==="male"?n:t;return r[Math.floor(Math.random()*r.length)]}export{e as A,o as r};
