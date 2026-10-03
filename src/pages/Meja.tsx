@@ -165,9 +165,15 @@ export default function Meja() {
     game;
   const theme = useDominoTheme();
   const me = state.players[0];
-  // Jeda 1.5 detik: batu terakhir harus terlihat jelas sebelum skor ronde muncul.
   const roundEnded = state.phase === "roundEnd" || state.phase === "setEnd";
   const showScore = useRoundEndDelay(roundEnded);
+
+  // Jeda 3 detik setelah ronde/set berakhir; ronde berikutnya otomatis dimulai,
+  // tanpa tombol "Lanjut ronde" — klik tombol di dialog ini tidak pernah terjadi.
+  useEffect(() => {
+    if (!showScore) return;
+    void nextRound();
+  }, [showScore, nextRound]);
 
   const myTurnPlayable = new Set(myMoves.map((m) => `${m.tile.a}-${m.tile.b}`));
   const revealHands = state.phase !== "playing"; // ronde berakhir: buka semua batu tersisa
@@ -460,7 +466,6 @@ export default function Meja() {
               <TeamScoreboard scores={state.scores} winnerTeam={state.setResult.winnerTeam} />
               <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
-                <Button onClick={nextRound}>Set berikutnya</Button>
                 <Button variant="outline" asChild>
                   <Link to="/lobby">Kembali ke lobby</Link>
                 </Button>
@@ -479,7 +484,9 @@ export default function Meja() {
               />
               <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
-                <Button onClick={nextRound}>Lanjut ronde {state.round + 1}</Button>
+                <Button variant="outline" asChild>
+                  <Link to="/lobby">Kembali ke lobby</Link>
+                </Button>
               </DialogFooter>
             </>
           ) : null}

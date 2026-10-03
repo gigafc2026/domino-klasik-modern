@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 
 /**
- * Tunda munculnya dialog/skor akhir ronde selama 1.5 detik setelah ronde
- * berakhir, agar batu terakhir yang diturunkan terlihat jelas di meja
- * terlebih dahulu sebelum perhitungan skor ditampilkan.
+ * Jeda 3 detik setelah ronde/set berakhir, lalu ronde/set berikutnya
+ * AUTOMATIS dimulai — user tidak perlu klik Lanjut ronde.
  *
  * @param ended   true bila ronde/set/permainan baru saja berakhir
- * @param delayMs jeda sebelum skor boleh tampil (default 1500 ms)
- * @return true hanya bila ronde berakhir DAN jeda sudah lewat
+ * @return true hanya bila ronde berakhir DAN jeda 3 detik sudah lewat
  */
-export function useRoundEndDelay(ended: boolean, delayMs = 1500): boolean {
+export function useRoundEndDelay(ended: boolean, delayMs = 3000): boolean {
   const [passed, setPassed] = useState(false);
 
   useEffect(() => {
@@ -18,10 +16,11 @@ export function useRoundEndDelay(ended: boolean, delayMs = 1500): boolean {
       return;
     }
     setPassed(false);
+    // Dijalankan di efek (bukan render), jadi tanpa setPassed(sync) di render.
     const timer = window.setTimeout(() => setPassed(true), delayMs);
     return () => window.clearTimeout(timer);
   }, [ended, delayMs]);
 
-  // `ended &&` memastikan dialog langsung tertutuh saat ronde berikutnya dimulai.
+  // `ended &&` memastikan dialog tertutup saat ronde berikutnya dimulai.
   return ended && passed;
 }

@@ -220,9 +220,15 @@ export default function Single() {
   const game = useSingleGame(playerName);
   const { state, isPlayerTurn, secondsLeft, myMoves, play, nextRound, restart, shuffling } = game;
   const me = state.players[0];
-  // Jeda 1.5 detik: batu terakhir harus terlihat jelas sebelum skor ronde muncul.
   const roundEnded = state.phase === "roundEnd" || state.phase === "gameEnd";
   const showScore = useRoundEndDelay(roundEnded);
+
+  // Jeda 3 detik setelah ronde/set berakhir; ronde berikutnya otomatis dimulai,
+  // tanpa tombol "Lanjut ronde" — klik tombol di dialog ini tidak pernah terjadi.
+  useEffect(() => {
+    if (!showScore) return;
+    void nextRound();
+  }, [showScore, nextRound]);
 
   const leaderScore = Math.max(...state.scores);
   const myRank = [0, 1, 2, 3].filter((i) => state.scores[i] > state.scores[0]).length + 1;
@@ -524,7 +530,9 @@ export default function Single() {
               <Standings state={state} />
               <RemainingSingle state={state} />
               <DialogFooter className="flex-row justify-center gap-2">
-                <Button onClick={nextRound}>Lanjut ronde {state.round + 1}</Button>
+                <Button variant="outline" asChild>
+                  <Link to="/lobby">Kembali ke lobby</Link>
+                </Button>
               </DialogFooter>
             </>
           ) : null}

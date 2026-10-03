@@ -101,10 +101,14 @@ export default function MejaOnline() {
 
   const state = room?.state ?? null;
   const isSingle = room?.mode === "single";
-  // Jeda 1.5 detik: batu terakhir harus terlihat jelas sebelum skor ronde muncul.
+  // Jeda 3 detik setelah ronde/set berakhir; ronde berikutnya otomatis dimulai,
+  // tanpa tombol "Lanjut ronde".
   const roundEnded =
-    state !== null &&
-    (state.phase === "roundEnd" || state.phase === "setEnd" || state.phase === "gameEnd");
+    state !== null && (
+      state.phase === "roundEnd" ||
+      state.phase === "setEnd" ||
+      state.phase === "gameEnd"
+    );
   const showScore = useRoundEndDelay(roundEnded);
 
   // Tautan ?kode= dari admin: gabung otomatis bila masih ada kursi kosong.
@@ -118,6 +122,12 @@ export default function MejaOnline() {
       setRoomCode(null);
     });
   }, [roomCode, room, joinRoom]);
+
+  // Jeda 3 detik selesai → ronde berikutnya otomatis dimulai tanpa klik.
+  useEffect(() => {
+    if (!showScore) return;
+    void nextRound({ code: roomCode! });
+  }, [showScore, nextRound]);
 
   // ── Linimasa turnamen: peserta telat mengambil alih kursinya dari bot ──
   useEffect(() => {
@@ -986,7 +996,9 @@ export default function MejaOnline() {
                 <Standings state={s as SingleState} />
                 <RemainingSingle state={s as SingleState} />
                 <DialogFooter className="flex-row justify-center gap-2">
-                  <Button onClick={() => void nextRound({ code })}>Lanjut ronde {s.round + 1}</Button>
+                  <Button variant="outline" onClick={() => void exitTable()}>
+                    Keluar ruang
+                  </Button>
                 </DialogFooter>
               </>
             ) : null
@@ -1007,7 +1019,6 @@ export default function MejaOnline() {
               />
               <RemainingHands players={s.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
-                <Button onClick={() => void nextRound({ code })}>Set berikutnya</Button>
                 <Button variant="outline" onClick={() => void exitTable()}>
                   Keluar ruang
                 </Button>
@@ -1027,7 +1038,9 @@ export default function MejaOnline() {
               />
               <RemainingHands players={s.players.map((p) => ({ name: p.name, hand: p.hand }))} />
               <DialogFooter className="flex-row justify-center gap-2">
-                <Button onClick={() => void nextRound({ code })}>Lanjut ronde {s.round + 1}</Button>
+                <Button variant="outline" onClick={() => void exitTable()}>
+                  Keluar ruang
+                </Button>
               </DialogFooter>
             </>
           ) : null}
