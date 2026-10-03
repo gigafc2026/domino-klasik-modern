@@ -59,12 +59,28 @@ const schema = defineSchema(
       prizePool: v.string(), // teks bebas, mis. "Rp 500.000"
       startsAt: v.number(),
       maxPlayers: v.number(),
+      // "cancelled" = otomatis dibatalkan saat tutup pendaftaran (T-5 menit)
+      // karena kuota peserta (user + bot) tidak terpenuhi.
       status: v.union(
         v.literal("open"),
         v.literal("ongoing"),
         v.literal("completed"),
+        v.literal("cancelled"),
       ),
       winnerId: v.optional(v.id("users")),
+      // Bagan pertandingan — dibagi otomatis pada T-5 menit bila kuota penuh.
+      // Tiap entri = satu meja (4 kursi): playerIds = alokasi peserta manusia
+      // per kursi (null = bot/kosong), botSlots = kursi yang diisi bot.
+      bracket: v.optional(
+        v.array(
+          v.object({
+            no: v.number(),
+            code: v.string(),
+            playerIds: v.array(v.union(v.id("users"), v.null())),
+            botSlots: v.array(v.number()),
+          }),
+        ),
+      ),
       // Model pendaftaran: "single" = 1v3 daftar mandiri, "partner" = 2v2 lewat tim.
       type: v.optional(v.union(v.literal("single"), v.literal("partner"))),
       // Peserta bot buatan admin — untuk menguji alur turnamen tanpa pemain sungguhan.

@@ -462,7 +462,7 @@ export default function Admin() {
                                     startsAt: t.startsAt,
                                     maxPlayers: t.maxPlayers,
                                     type: t.type ?? "single",
-                                    status: v as "open" | "ongoing" | "completed",
+                                    status: v as "open" | "ongoing" | "completed" | "cancelled",
                                   });
                                   toast.success("Status diperbarui");
                                 } catch (e) {
@@ -477,6 +477,7 @@ export default function Admin() {
                                 <SelectItem value="open">Dibuka</SelectItem>
                                 <SelectItem value="ongoing">Berlangsung</SelectItem>
                                 <SelectItem value="completed">Selesai</SelectItem>
+                                <SelectItem value="cancelled">Dibatalkan</SelectItem>
                               </SelectContent>
                             </Select>
                           </TableCell>
@@ -538,7 +539,9 @@ export default function Admin() {
                     <b className="text-foreground">Bot</b> untuk pengujian: pada turnamen
                     <b className="text-foreground"> Single</b> satu bot = satu pemain, pada turnamen
                     <b className="text-foreground"> Partner</b> satu bot = satu tim. Bot ikut
-                    mengisi kuota (maksimal sebanyak kapasitas turnamen).
+                    mengisi kuota (maksimal sebanyak kapasitas turnamen) — kuota yang
+                    belum terpenuhi saat tutup pendaftaran membuat turnamen otomatis
+                    dibatalkan.
                   </p>
                 </CardContent>
               </Card>
@@ -1083,9 +1086,12 @@ export default function Admin() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Pendaftaran turnamen selalu gratis untuk pemain. Turnamen otomatis
-              berstatus <b>Berlangsung</b> (pendaftaran ditutup) saat <b>Waktu mulai</b>{" "}
-              tiba — tidak perlu dibuka manual.
+              Pendaftaran turnamen selalu gratis untuk pemain. 5 menit sebelum{" "}
+              <b>Waktu mulai</b> sistem menutup pendaftaran: bila kuota peserta
+              (user + bot) belum terpenuhi, turnamen otomatis <b>Dibatalkan</b>;
+              bila terpenuhi, bagan otomatis dibagi (mis. 16 peserta → 4 meja)
+              dan peserta masuk lewat tombol <b>Masuk Ke Pertandingan</b>.
+              Turnamen berstatus <b>Berlangsung</b> saat <b>Waktu mulai</b> tiba.
             </p>
           </div>
           <DialogFooter>

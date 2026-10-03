@@ -686,13 +686,19 @@ export default function Lobby() {
                 label = "Turnamen selesai";
                 disabled = true;
                 onClick = () => {};
+              } else if (t.status === "cancelled") {
+                // Otomatis dibatalkan saat tutup pendaftaran: kuota kurang.
+                label = "Turnamen Dibatalkan";
+                disabled = true;
+                onClick = () => {};
+                hint = "Kuota peserta (user/bot) tidak mencukupi saat pendaftaran ditutup — 5 menit sebelum jadwal mulai.";
               } else if (t.status === "ongoing") {
-                // Turnamen berjalan — peserta masuk langsung ke meja permainan.
+                // Turnamen berjalan — peserta masuk ke meja hasil pembagian bagan.
                 if (registered) {
-                  label = busy === t._id ? "Membuka meja…" : "Masuk Permainan";
+                  label = busy === t._id ? "Membuka meja…" : "Masuk Ke Pertandingan";
                   disabled = busy === t._id;
                   onClick = () => handleEnterTournament(t._id);
-                  hint = "Turnamen sedang berlangsung — Anda akan masuk ke meja turnamen.";
+                  hint = "Turnamen sedang berlangsung — Anda akan masuk ke meja pertandingan.";
                 } else {
                   label = "Bukan peserta";
                   disabled = true;
@@ -700,19 +706,29 @@ export default function Lobby() {
                   hint = "Anda tidak terdaftar di turnamen ini — pendaftaran sudah ditutup.";
                 }
               } else if (registered) {
-                // Masih "open": peserta terdaftar boleh langsung masuk ke
-                // lobby ruang tunggu permainan kapan saja sejak mendaftar.
-                label = busy === t._id ? "Membuka meja…" : "Masuk Ruang Tunggu";
+                // Masih "open": pra-bagan → ruang tunggu (seluruh peserta & bot);
+                // sesudah bagan dibagi (T-5 menit) → langsung ke meja pertandingan.
+                const bracketReady = (t.bracket?.length ?? 0) > 0;
+                label =
+                  busy === t._id
+                    ? "Membuka meja…"
+                    : bracketReady
+                      ? "Masuk Ke Pertandingan"
+                      : "Masuk Ruang Tunggu";
                 disabled = busy === t._id;
-                onClick = () => handleEnterTournament(t._id);
-                hint = "Anda terdaftar — masuk kapan saja ke ruang tunggu meja turnamen.";
+                onClick = bracketReady
+                  ? () => handleEnterTournament(t._id)
+                  : () => navigate(`/turnamen/${t._id}`);
+                hint = bracketReady
+                  ? "Bagan sudah dibagi — masuk ke meja pertandingan Anda."
+                  : "Anda terdaftar — masuk ruang tunggu untuk melihat seluruh peserta & bagan.";
                 if (!isPartner || isCaptain) {
                   label2 = isPartner ? "Batalkan pendaftaran tim" : "Batal daftar";
                   disabled2 = busy === t._id || regClosed;
                   onClick2 = () => handleUnregister(t._id);
                 }
-                if (regClosed)
-                  hint = "Pendaftaran ditutup (5 menit sebelum mulai) — silakan masuk ruang tunggu.";
+                if (regClosed && !bracketReady)
+                  hint = "Pendaftaran ditutup (5 menit sebelum mulai) — bagan sedang dibagi, tunggu sebentar.";
               } else if (isPartner) {
                 if (regClosed) {
                   label = "Pendaftaran ditutup";
@@ -748,8 +764,23 @@ export default function Lobby() {
                   <CardContent className="flex flex-1 flex-col pt-6">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold leading-tight">{t.name}</h3>
-                      <Badge variant={t.status === "open" ? "secondary" : "outline"} className="shrink-0 text-[10px]">
-                        {t.status === "open" ? "Dibuka" : t.status === "ongoing" ? "Berlangsung" : "Selesai"}
+                      <Badge
+                        variant={
+                          t.status === "cancelled"
+                            ? "destructive"
+                            : t.status === "open"
+                              ? "secondary"
+                              : "outline"
+                        }
+                        className="shrink-0 text-[10px]"
+                      >
+                        {t.status === "open"
+                          ? "Dibuka"
+                          : t.status === "ongoing"
+                            ? "Berlangsung"
+                            : t.status === "cancelled"
+                              ? "Dibatalkan"
+                              : "Selesai"}
                       </Badge>
                     </div>
                     <div className="mt-2">

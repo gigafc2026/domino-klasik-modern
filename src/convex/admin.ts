@@ -25,6 +25,7 @@ export const registrationsWithNames = query({
         userId: r.userId,
         teamId: r.teamId ?? null,
         name: u?.name ?? u?.email ?? "Tamu",
+        image: u?.image ?? null,
         createdAt: r.createdAt,
       });
     }

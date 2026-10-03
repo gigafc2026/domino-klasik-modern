@@ -30,6 +30,7 @@ const Aturan = lazy(() => import("./pages/Aturan.tsx"));
 const Admin = lazy(() => import("./pages/Admin.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const PilihLogo = lazy(() => import("./pages/PilihLogo.tsx"));
+const RuangTungguTurnamen = lazy(() => import("./pages/RuangTungguTurnamen.tsx"));
 
 // Simple loading fallback for route transitions
 function RouteLoading() {
@@ -195,6 +196,14 @@ createRoot(document.getElementById("root")!).render(
                 element={
                   <RequireAuth>
                     <MejaOnline />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/turnamen/:id"
+                element={
+                  <RequireAuth>
+                    <RuangTungguTurnamen />
                   </RequireAuth>
                 }
               />
