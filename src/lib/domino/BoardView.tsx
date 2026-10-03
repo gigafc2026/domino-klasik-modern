@@ -13,6 +13,9 @@ import { DominoTile } from "./DominoTile";
  *  - Batu ke-10 dari ujung KANAN : belok ATAS  maks 2 batu, lalu berbelok ke KIRI (baris atas).
  *  - Balak di baris pertama tampil tegak (menyilang garis); di baris kedua direbahkan
  *    mendatar searah aliran baris (termasuk balak urutan ke-7).
+ *  - KHUSUS: balak yang jatuh tepat di posisi ke-4 dari balak pembuka (batu ke-10
+ *    dari ujung kiri/kanan, yaitu batu pertama kolom belokan) diletakkan MENYAMPING
+ *    (mendatar, 2U x U) agar tidak menyilang baris dan tidak menabrak kolom belokan.
  *
  * Koordinat dunia: x ke kanan, y ke bawah, satuan U = sisi pendek batu (40px).
  * Batu horizontal = 2U × U, batu tegak = U × 2U. Batu saling menempel ujung ke ujung.
@@ -52,7 +55,13 @@ function layoutSnake(board: BoardState): { places: Place[]; chain: Tile[] } {
   for (let k = 1; k < board.right.length; k++) {
     const i = c + k;
     if (k <= 4) {
-      if (isBalak(chain[i])) {
+      // Balak ke-4 dari balak pembuka (batu ke-10 dari ujung kanan) direbahkan
+      // MENYAMPING: kalau dibiarkan tegak, badannya (U x 2U) menabrak kolom belokan
+      // yang naik dari titik ini. Mendatar 2U x U menutup baris dengan rapi.
+      if (isBalak(chain[i]) && k === 4) {
+        places[i] = { x: xr, y: 0, w: 2 * U, h: U, vertical: false, swap: false };
+        xr += 2 * U;
+      } else if (isBalak(chain[i])) {
         places[i] = { x: xr, y: -U / 2, w: U, h: 2 * U, vertical: true, swap: false };
         xr += U;
       } else {
@@ -86,7 +95,12 @@ function layoutSnake(board: BoardState): { places: Place[]; chain: Tile[] } {
   for (let j = 1; j <= board.left.length; j++) {
     const i = c - j;
     if (j <= 4) {
-      if (isBalak(chain[i])) {
+      // Cermin sisi kanan: balak ke-4 dari balak pembuka (batu ke-10 dari ujung
+      // kiri) direbahkan MENYAMPING agar tidak menabrak kolom belokan yang turun.
+      if (isBalak(chain[i]) && j === 4) {
+        places[i] = { x: xl - 2 * U, y: 0, w: 2 * U, h: U, vertical: false, swap: false };
+        xl -= 2 * U;
+      } else if (isBalak(chain[i])) {
         places[i] = { x: xl - U, y: -U / 2, w: U, h: 2 * U, vertical: true, swap: false };
         xl -= U;
       } else {
