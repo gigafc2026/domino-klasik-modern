@@ -28,7 +28,7 @@ import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { GameState } from "@/lib/domino/game";
 import type { SingleState } from "@/lib/domino/single";
-import { ArrowLeft, Bot, Crown, Eye, EyeOff, LogOut, Timer, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Bot, Crown, Eye, EyeOff, LogOut, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { graceEndsAt } from "@/lib/domino/tournament-timeline";
@@ -732,7 +732,7 @@ export default function MejaOnline() {
                 className="h-4 w-8 data-[state=checked]:bg-gold"
               />
               <span
-                className="cursor-pointer whitespace-nowrap text-xs font-semibold text-gold select-none"
+                className="cursor-pointer whitespace-nowrap text-xs font-semibold text-gold select-none landscape-tight:hidden"
                 onClick={() => setPeek((v) => !v)}
               >
                 {peek ? "Kartu pemain terlihat" : "Lihat kartu pemain"}
@@ -768,7 +768,7 @@ export default function MejaOnline() {
       <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-1 md:px-4 md:py-6">
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
-          <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
+          <div className="col-span-2 flex justify-center landscape:-mb-5 landscape:col-span-1 landscape:z-10 md:col-span-1">
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(2)].name}
@@ -801,7 +801,7 @@ export default function MejaOnline() {
           </div>
           <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
 
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-start landscape:-mr-6 landscape:z-10">
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(3)].name}
@@ -851,42 +851,10 @@ export default function MejaOnline() {
               </div>
             </div>
 
-            {/* Timer & status giliran — disembunyikan di layar lanskap pendek; info giliran ada di badge kursi & tangan */}
-            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2 landscape-tight:hidden">
-              {s.phase === "playing" && (
-                <div
-                  className={cn(
-                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs landscape-tight:px-2 landscape-tight:py-0.5",
-                    secondsNow <= 10
-                      ? "border-destructive/50 bg-destructive/10 text-destructive"
-                      : "border-border bg-card text-muted-foreground",
-                  )}
-                >
-                  <Timer className="size-3.5" />
-                  {isMyTurn ? (
-                    <span>Giliran Anda — {secondsNow}s</span>
-                  ) : (
-                    <span className="animate-pulse">{s.players[s.turn].name} berpikir…</span>
-                  )}
-                  {s.timeoutsThisTurn > 0 &&
-                    (isSingle ? (
-                      <span className="font-semibold text-amber-400">
-                        · otomatis (lewat waktu)
-                      </span>
-                    ) : (
-                      <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
-                    ))}
-                </div>
-              )}
-              {isMyTurn && !legal.length && (
-                <Button size="sm" variant="secondary" onClick={() => void passMove({ code })}>
-                  Lewat (Pass)
-                </Button>
-              )}
-            </div>
+            {/* Baris timer dihapus — info giliran & hitung mundur ada di badge kursi/baris tangan, pass di baris tangan */}
           </div>
 
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-end landscape:-ml-6 landscape:z-10">
             {isSingle ? (
               <SingleSeat
                 name={s.players[abs(1)].name}
@@ -919,7 +887,7 @@ export default function MejaOnline() {
           </div>
 
           <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
-          <section className="col-span-2 landscape:col-span-1 md:col-span-1">
+          <section className="col-span-2 landscape:-mt-3 landscape:col-span-1 landscape:z-10 md:col-span-1">
             <div className="mb-2 flex items-center justify-between landscape-tight:mb-1">
               <div className="flex items-center gap-2">
                 <Avatar className="size-7 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
@@ -935,7 +903,7 @@ export default function MejaOnline() {
                   </span>
                 )}
               </div>
-              <div className="hidden items-center gap-2 landscape-tight:flex">
+              <div className="flex items-center gap-2">
                 {isMyTurn && !legal.length && (
                   <Button
                     size="sm"
@@ -969,7 +937,7 @@ export default function MejaOnline() {
                     playable={playable}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none landscape-tight:h-12 landscape-tight:w-6",
+                      "touch-none landscape-tight:h-14 landscape-tight:w-7",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isMyTurn && "ring-1 ring-gold/50",
                     )}

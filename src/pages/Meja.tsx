@@ -19,7 +19,7 @@ import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
-import { ArrowLeft, LogOut, Timer, Trophy } from "lucide-react";
+import { ArrowLeft, LogOut, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -118,8 +118,8 @@ export function Seat({
                 orientation={vertical ? "vertical" : "horizontal"}
                 className={
                   vertical
-                    ? "h-8 w-5 landscape-tight:h-6 landscape-tight:w-4"
-                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
+                    ? "h-8 w-5 landscape-tight:h-7 landscape-tight:w-4"
+                    : "h-5 w-8"
                 }
               />
             ))
@@ -131,8 +131,8 @@ export function Seat({
                 orientation={vertical ? "vertical" : "horizontal"}
                 className={
                   vertical
-                    ? "h-8 w-5 landscape-tight:h-6 landscape-tight:w-4"
-                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
+                    ? "h-8 w-5 landscape-tight:h-7 landscape-tight:w-4"
+                    : "h-5 w-8"
                 }
               />
             ))}
@@ -267,7 +267,7 @@ export default function Meja() {
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="red" />
-          <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
+          <div className="col-span-2 flex justify-center landscape:-mb-5 landscape:col-span-1 landscape:z-10 md:col-span-1">
             <Seat
               {...seatProps(state, 2)}
               position="top"
@@ -280,7 +280,7 @@ export default function Meja() {
           <CornerGem color="red" />
 
           {/* Baris tengah: lawan kiri — papan — lawan kanan */}
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-start landscape:-mr-6 landscape:z-10">
             <Seat
               {...seatProps(state, 3)}
               position="left"
@@ -345,37 +345,10 @@ export default function Meja() {
               </div>
             </div>
 
-            {/* Timer & status giliran — disembunyikan di layar lanskap pendek (hemat tempat); info giliran ada di badge kursi & tangan */}
-            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2 landscape-tight:hidden">
-              {state.phase === "playing" && (
-                <div
-                  className={cn(
-                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs landscape-tight:px-2 landscape-tight:py-0.5",
-                    secondsLeft <= 10
-                      ? "border-destructive/50 bg-destructive/10 text-destructive"
-                      : "border-border bg-card text-muted-foreground",
-                  )}
-                >
-                  <Timer className="size-3.5" />
-                  {isPlayerTurn ? (
-                    <span>Giliran Anda — {secondsLeft}s</span>
-                  ) : (
-                    <span className="animate-pulse">{state.players[state.turn].name} berpikir…</span>
-                  )}
-                  {state.timeoutsThisTurn > 0 && (
-                    <span className="font-semibold text-destructive">· penalti 1× (+11)</span>
-                  )}
-                </div>
-              )}
-              {isPlayerTurn && (
-                <Button size="sm" variant="secondary" disabled={!game.canPass} onClick={pass}>
-                  Lewat (Pass)
-                </Button>
-              )}
-            </div>
+            {/* Baris timer dihapus — info giliran & hitung mundur ada di badge kursi/baris tangan, tombol pass di baris tangan */}
           </div>
 
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-end landscape:-ml-6 landscape:z-10">
             <Seat
               {...seatProps(state, 1)}
               position="right"
@@ -388,7 +361,7 @@ export default function Meja() {
 
           {/* Baris bawah: sudut — tangan pemain — sudut */}
           <CornerGem color="red" />
-          <section className="col-span-2 landscape:col-span-1 md:col-span-1">
+          <section className="col-span-2 landscape:-mt-3 landscape:col-span-1 landscape:z-10 md:col-span-1">
           <div className="mb-2 flex items-center justify-between landscape-tight:mb-1">
             <div className="flex items-center gap-2">
               <Avatar className="size-7 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
@@ -406,7 +379,7 @@ export default function Meja() {
                 </span>
               )}
             </div>
-            <div className="hidden items-center gap-2 landscape-tight:flex">
+            <div className="flex items-center gap-2">
               {isPlayerTurn && (
                 <Button
                   size="sm"
@@ -444,7 +417,7 @@ export default function Meja() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none landscape-tight:h-12 landscape-tight:w-6",
+                      "touch-none landscape-tight:h-14 landscape-tight:w-7",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}

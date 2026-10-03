@@ -20,7 +20,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
-import { ArrowLeft, Crown, LogOut, Timer, Trophy } from "lucide-react";
+import { ArrowLeft, Crown, LogOut, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -110,11 +110,7 @@ export function SingleSeat({
                 key={i}
                 tile={t}
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={
-                  vertical
-                    ? "h-7 w-5 landscape-tight:h-6 landscape-tight:w-4"
-                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
-                }
+                className={vertical ? "h-7 w-5" : "h-5 w-8"}
               />
             ))
           : Array.from({ length: tileCount }).map((_, i) => (
@@ -123,11 +119,7 @@ export function SingleSeat({
                 tile={{ a: 0, b: 0 }}
                 faceDown
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={
-                  vertical
-                    ? "h-7 w-5 landscape-tight:h-6 landscape-tight:w-4"
-                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
-                }
+                className={vertical ? "h-7 w-5" : "h-5 w-8"}
               />
             ))}
       </div>
@@ -312,37 +304,12 @@ export default function Single() {
         </div>
       </header>
 
-      {/* Klasemen FFA */}
-      <div className="border-b border-border/60 bg-card/40 px-4 py-1.5 landscape-tight:px-3 landscape-tight:py-1">
-        <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-gold">Klasemen</span>
-          <div className="flex flex-1 gap-1.5 overflow-x-auto">
-            {[0, 1, 2, 3]
-              .sort((a, b) => state.scores[b] - state.scores[a])
-              .map((i, rank) => (
-                <span
-                  key={i}
-                  className={cn(
-                    "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px]",
-                    rank === 0
-                      ? "border-gold/50 bg-gold/10 text-gold"
-                      : "border-border/60 bg-card text-muted-foreground",
-                  )}
-                >
-                  <span className="font-bold">{state.scores[i]}</span>
-                  <span className="max-w-24 truncate">{state.players[i].name}</span>
-                </span>
-              ))}
-          </div>
-        </div>
-      </div>
-
       {/* Meja persegi: 4 sisi, 4 pemain FFA */}
       <main className="flex flex-1 items-center justify-center px-2 py-3 landscape-tight:px-3 landscape-tight:py-1 md:px-4 md:py-3">
         <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-2 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
           {/* Baris atas */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
-          <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
+          <div className="col-span-2 flex justify-center landscape:-mb-5 landscape:col-span-1 landscape:z-10 md:col-span-1">
             <SingleSeat
               {...seatProps(state, 2)}
               position="top"
@@ -355,7 +322,7 @@ export default function Single() {
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
 
           {/* Baris tengah: kiri — papan — kanan */}
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-start landscape:-mr-6 landscape:z-10">
             <SingleSeat
               {...seatProps(state, 3)}
               position="left"
@@ -416,37 +383,10 @@ export default function Single() {
               </div>
             </div>
 
-            {/* Timer & status giliran — disembunyikan di layar lanskap pendek (hemat tempat); info giliran ada di badge kursi & tangan */}
-            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2 landscape-tight:hidden">
-              {state.phase === "playing" && (
-                <div
-                  className={cn(
-                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs landscape-tight:px-2 landscape-tight:py-0.5",
-                    secondsLeft <= 10
-                      ? "border-destructive/50 bg-destructive/10 text-destructive"
-                      : "border-border bg-card text-muted-foreground",
-                  )}
-                >
-                  <Timer className="size-3.5" />
-                  {isPlayerTurn ? (
-                    <span>Giliran Anda — {secondsLeft}s</span>
-                  ) : (
-                    <span className="animate-pulse">{state.players[state.turn].name} berpikir…</span>
-                  )}
-                  {state.timeoutsThisTurn > 0 && (
-                    <span className="font-semibold text-amber-400">· lewat waktu — tanpa penalti</span>
-                  )}
-                </div>
-              )}
-              {isPlayerTurn && (
-                <Button size="sm" variant="secondary" disabled={!game.canPass} onClick={pass}>
-                  Lewat (Pass)
-                </Button>
-              )}
-            </div>
+            {/* Baris timer dihapus — info giliran & hitung mundur ada di badge kursi, tombol pass di baris tangan */}
           </div>
 
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-end landscape:-ml-6 landscape:z-10">
             <SingleSeat
               {...seatProps(state, 1)}
               position="right"
@@ -459,7 +399,7 @@ export default function Single() {
 
           {/* Baris bawah: tangan pemain */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
-          <section className="col-span-2 landscape:col-span-1 md:col-span-1">
+          <section className="col-span-2 landscape:-mt-3 landscape:col-span-1 landscape:z-10 md:col-span-1">
             <div className="mb-2 flex items-center justify-between landscape-tight:mb-1">
               <div className="flex items-center gap-2">
                 <Avatar className="size-7 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
@@ -475,7 +415,7 @@ export default function Single() {
                   </span>
                 )}
               </div>
-              <div className="hidden items-center gap-2 landscape-tight:flex">
+              <div className="flex items-center gap-2">
                 {isPlayerTurn && (
                   <Button
                     size="sm"
@@ -512,7 +452,7 @@ export default function Single() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none h-20 w-10 landscape-tight:h-12 landscape-tight:w-6",
+                      "touch-none h-20 w-10 landscape-tight:h-14 landscape-tight:w-7",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}

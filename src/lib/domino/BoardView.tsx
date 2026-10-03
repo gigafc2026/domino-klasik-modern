@@ -196,9 +196,9 @@ export function BoardView({
   // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
   const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
   // ── Skala tinggi: panggung harus muat di sisa ruang layar pendek (HP lanskap
-  // ~440px). Cadangan chrome halaman (header + klasemen + kursi atas + tangan)
-  // ≈ 285px — baris timer "X berpikir / Lewat" sudah tidak ada di mode ini, jadi
-  // sisa untuk meja beludru lebih besar. Layar tinggi (desktop) tidak terdampak.
+  // ~440px). Cadangan chrome halaman (header + kursi atas + baris tangan) ≈ 250px
+  // — baris klasemen & baris timer/pass sudah dibuang, kursi menumpuk di tepi
+  // beludru, jadi sisa ruang untuk meja lebih besar. Layar tinggi tak terdampak.
   const [vh, setVh] = useState(() =>
     typeof window === "undefined" ? 0 : window.innerHeight,
   );
@@ -212,7 +212,7 @@ export function BoardView({
       window.removeEventListener("orientationchange", onResize);
     };
   }, []);
-  const heightCap = vh > 0 ? Math.max(100, vh - 285) : Number.POSITIVE_INFINITY;
+  const heightCap = vh > 0 ? Math.max(100, vh - 250) : Number.POSITIVE_INFINITY;
   const scaleH = boxH > heightCap ? heightCap / boxH : 1;
   const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
   const scale = Math.min(availW > 0 ? Math.min(1, availW / fitW) : 1, scaleH);
