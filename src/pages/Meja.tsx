@@ -59,7 +59,9 @@ export function Seat({
     <div
       className={cn(
         "relative flex max-w-full rounded-2xl border backdrop-blur-sm transition-all duration-200",
-        vertical ? "flex-row items-center gap-3 px-3 py-3" : "flex-col items-center gap-2 px-4 py-3",
+        vertical
+          ? "flex-row items-center gap-3 px-3 py-3 landscape-tight:gap-2 landscape-tight:px-2.5 landscape-tight:py-2"
+          : "flex-col items-center gap-2 px-4 py-3 landscape-tight:flex-row landscape-tight:items-center landscape-tight:justify-center landscape-tight:gap-3 landscape-tight:px-3 landscape-tight:py-1.5",
         active
           ? "border-gold/70 bg-gold/15 shadow-[0_0_26px_rgba(214,175,55,0.45)]"
           : accent === "red"
@@ -84,7 +86,7 @@ export function Seat({
       <div className={cn("flex min-w-0 items-center gap-2.5", vertical && "flex-col text-center")}>
         <Avatar
           className={cn(
-            "size-8 shrink-0 ring-1",
+            "size-8 shrink-0 ring-1 landscape-tight:size-6",
             team === 0
               ? "ring-emerald-300/40"
               : "ring-rose-300/40",
@@ -114,7 +116,11 @@ export function Seat({
                 key={i}
                 tile={t}
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={vertical ? "h-8 w-5" : "h-5 w-8"}
+                className={
+                  vertical
+                    ? "h-8 w-5 landscape-tight:h-6 landscape-tight:w-4"
+                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
+                }
               />
             ))
           : Array.from({ length: tileCount }).map((_, i) => (
@@ -123,7 +129,11 @@ export function Seat({
                 tile={{ a: 0, b: 0 }}
                 faceDown
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={vertical ? "h-8 w-5" : "h-5 w-8"}
+                className={
+                  vertical
+                    ? "h-8 w-5 landscape-tight:h-6 landscape-tight:w-4"
+                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
+                }
               />
             ))}
       </div>
@@ -217,7 +227,7 @@ export default function Meja() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       {/* Header meja */}
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-short:py-2">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1.5">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -253,8 +263,8 @@ export default function Meja() {
       </header>
 
       {/* Meja persegi: 4 sisi, 4 pemain */}
-      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-phone:px-3 landscape-phone:py-2 md:px-4 md:py-6">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-1 md:px-4 md:py-6">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="red" />
           <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
@@ -281,9 +291,9 @@ export default function Meja() {
             />
           </div>
 
-          <div className="col-span-2 flex flex-col items-center justify-center gap-3 landscape:col-span-1 md:col-span-1">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-3 landscape-tight:gap-2 landscape:col-span-1 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau bertekstur */}
-            <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
+            <div className="relative w-full rounded-[2.2rem] p-3 landscape-tight:p-2" style={woodStyle(theme)}>
               {/* baut kuningan di empat sudut bingkai */}
               {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
                 <span
@@ -314,7 +324,7 @@ export default function Meja() {
                     Gaple
                   </span>
                 </div>
-                <div className="relative px-2 py-4">
+                <div className="relative px-2 py-4 landscape-tight:py-2">
                   <BoardView
                     board={state.board}
                     highlightEnds={isPlayerTurn}
@@ -336,11 +346,11 @@ export default function Meja() {
             </div>
 
             {/* Timer & status giliran */}
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2">
               {state.phase === "playing" && (
                 <div
                   className={cn(
-                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs",
+                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs landscape-tight:px-2 landscape-tight:py-0.5",
                     secondsLeft <= 10
                       ? "border-destructive/50 bg-destructive/10 text-destructive"
                       : "border-border bg-card text-muted-foreground",
@@ -379,15 +389,15 @@ export default function Meja() {
           {/* Baris bawah: sudut — tangan pemain — sudut */}
           <CornerGem color="red" />
           <section className="col-span-2 landscape:col-span-1 md:col-span-1">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between landscape-tight:mb-1">
             <div className="flex items-center gap-2">
-              <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
+              <Avatar className="size-7 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
                 <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
                 <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
                   {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-semibold text-foreground landscape-tight:text-xs">
                 Batu Anda ({me.hand.length})
               </h2>
               {isPlayerTurn && (
@@ -396,14 +406,14 @@ export default function Meja() {
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground landscape-tight:hidden">
               {isPlayerTurn
                 ? "Seret batu ke zona ujung kiri/kanan · batu berbingkai emas bisa di kedua sisi"
                 : `Partner: ${partner.name} · Skor tim Anda: ${state.scores[0]}`}
             </p>
           </div>
             <div
-              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
+              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4 landscape-tight:p-2"
               style={troughStyle(theme)}
             >
               {/* aksen merah sisi bawah (kursi pemain) */}
@@ -421,7 +431,7 @@ export default function Meja() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none",
+                      "touch-none landscape-tight:h-12 landscape-tight:w-6",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}

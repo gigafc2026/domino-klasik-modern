@@ -125,7 +125,8 @@
 
 /* Varian mode lanskap: tampilan presisi pada layar hp/tablet yang lebih pendek */
 @custom-variant landscape-short (@media (orientation: landscape) and (max-width: 1023px));
-@custom-variant landscape-phone (@media (orientation: landscape) and (max-width: 767px));
+/* Lanskap dengan tinggi layar pendek (hp, jendela kecil) — kompresi chrome meja */
+@custom-variant landscape-tight (@media (orientation: landscape) and (max-height: 640px));
 
 /* Animasi intro pengacakan batu di meja */
 @keyframes shuffle-toss {

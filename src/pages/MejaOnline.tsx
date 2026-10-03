@@ -705,7 +705,7 @@ export default function MejaOnline() {
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-short:py-2">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1.5">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
             <ArrowLeft className="size-4" />
@@ -765,8 +765,8 @@ export default function MejaOnline() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-phone:px-3 landscape-phone:py-2 md:px-4 md:py-6">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
+      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-1 md:px-4 md:py-6">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
           <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
           <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
             {isSingle ? (
@@ -833,8 +833,8 @@ export default function MejaOnline() {
             )}
           </div>
 
-          <div className="col-span-2 flex flex-col items-center justify-center gap-3 landscape:col-span-1 md:col-span-1">
-            <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
+          <div className="col-span-2 flex flex-col items-center justify-center gap-3 landscape-tight:gap-2 landscape:col-span-1 md:col-span-1">
+            <div className="relative w-full rounded-[2.2rem] p-3 landscape-tight:p-2" style={woodStyle(theme)}>
               <div className="pointer-events-none absolute inset-y-4 left-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
               <div className="pointer-events-none absolute inset-y-4 right-0 w-1.5 rounded-full bg-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.6)]" />
               <div className="pointer-events-none absolute inset-x-4 top-0 h-1.5 rounded-full bg-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.6)]" />
@@ -845,17 +845,17 @@ export default function MejaOnline() {
               >
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
-                <div className="relative px-2 py-4">
+                <div className="relative px-2 py-4 landscape-tight:py-2">
                   <BoardView board={s.board} highlightEnds={isMyTurn} highlightLast={roundEnded} dropZone={dropZone} />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2">
               {s.phase === "playing" && (
                 <div
                   className={cn(
-                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs",
+                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs landscape-tight:px-2 landscape-tight:py-0.5",
                     secondsNow <= 10
                       ? "border-destructive/50 bg-destructive/10 text-destructive"
                       : "border-border bg-card text-muted-foreground",
@@ -919,29 +919,29 @@ export default function MejaOnline() {
 
           <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
           <section className="col-span-2 landscape:col-span-1 md:col-span-1">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between landscape-tight:mb-1">
               <div className="flex items-center gap-2">
-                <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
+                <Avatar className="size-7 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
                   <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
                   <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
                     {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
+                <h2 className="text-sm font-semibold text-foreground landscape-tight:text-xs">Batu Anda ({me.hand.length})</h2>
                 {isMyTurn && (
                   <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
                     GILIRAN ANDA · {secondsNow}s
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground landscape-tight:hidden">
                 {isSingle
                   ? `Skor Anda: ${s.scores[mySlot]} · peringkat #${myRank} dari 4`
                   : `Partner: ${s.players[abs(2)].name} · Skor tim Anda: ${s.scores[0]}`}
               </p>
             </div>
             <div
-              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4"
+              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-4 landscape-tight:p-2"
               style={troughStyle(theme)}
             >
               <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
@@ -956,7 +956,7 @@ export default function MejaOnline() {
                     playable={playable}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none",
+                      "touch-none landscape-tight:h-12 landscape-tight:w-6",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isMyTurn && "ring-1 ring-gold/50",
                     )}

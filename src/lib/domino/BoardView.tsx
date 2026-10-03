@@ -195,8 +195,26 @@ export function BoardView({
 
   // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
   const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
+  // ── Skala tinggi: panggung harus muat di sisa ruang layar pendek (HP lanskap
+  // ~440px). Cadangan chrome halaman (header + kursi atas + baris timer + tangan)
+  // ≈ 315px, sisanya untuk meja beludru. Layar tinggi (desktop) tidak terdampak.
+  const [vh, setVh] = useState(() =>
+    typeof window === "undefined" ? 0 : window.innerHeight,
+  );
+  useEffect(() => {
+    const onResize = () => setVh(window.innerHeight);
+    onResize();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, []);
+  const heightCap = vh > 0 ? Math.max(100, vh - 315) : Number.POSITIVE_INFINITY;
+  const scaleH = boxH > heightCap ? heightCap / boxH : 1;
   const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
-  const scale = availW > 0 ? Math.min(1, availW / fitW) : 1;
+  const scale = Math.min(availW > 0 ? Math.min(1, availW / fitW) : 1, scaleH);
   const offsetX = availW > 0 ? Math.max(0, (availW - boxW * scale) / 2) : 0;
   const stageStyle = {
     width: boxW,

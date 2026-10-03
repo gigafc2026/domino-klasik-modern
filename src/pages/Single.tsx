@@ -58,7 +58,9 @@ export function SingleSeat({
     <div
       className={cn(
         "relative flex max-w-full rounded-2xl border backdrop-blur-sm transition-all duration-200",
-        vertical ? "flex-row items-center gap-2.5 px-2.5 py-2.5" : "flex-col items-center gap-2 px-4 py-2.5",
+        vertical
+          ? "flex-row items-center gap-2.5 px-2.5 py-2.5 landscape-tight:gap-2 landscape-tight:py-2"
+          : "flex-col items-center gap-2 px-4 py-2.5 landscape-tight:flex-row landscape-tight:items-center landscape-tight:justify-center landscape-tight:gap-2.5 landscape-tight:px-3 landscape-tight:py-1.5",
         active
           ? "border-gold/70 bg-gold/15 shadow-[0_0_26px_rgba(214,175,55,0.45)]"
           : "border-emerald-400/25 bg-emerald-950/30 shadow-[0_0_14px_rgba(16,185,129,0.12)]",
@@ -70,7 +72,7 @@ export function SingleSeat({
         </span>
       )}
       <div className={cn("flex min-w-0 items-center gap-2.5", vertical && "flex-col text-center")}>
-        <Avatar className="size-8 shrink-0 ring-1 ring-white/15">
+        <Avatar className="size-8 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
           <AvatarImage src={avatar} alt={name} className="object-cover" />
           <AvatarFallback
             className={cn(
@@ -108,7 +110,11 @@ export function SingleSeat({
                 key={i}
                 tile={t}
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={vertical ? "h-7 w-5" : "h-5 w-8"}
+                className={
+                  vertical
+                    ? "h-7 w-5 landscape-tight:h-6 landscape-tight:w-4"
+                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
+                }
               />
             ))
           : Array.from({ length: tileCount }).map((_, i) => (
@@ -117,7 +123,11 @@ export function SingleSeat({
                 tile={{ a: 0, b: 0 }}
                 faceDown
                 orientation={vertical ? "vertical" : "horizontal"}
-                className={vertical ? "h-7 w-5" : "h-5 w-8"}
+                className={
+                  vertical
+                    ? "h-7 w-5 landscape-tight:h-6 landscape-tight:w-4"
+                    : "h-5 w-8 landscape-tight:h-4 landscape-tight:w-6"
+                }
               />
             ))}
       </div>
@@ -267,7 +277,7 @@ export default function Single() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       {/* Header meja */}
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-short:py-2">
+      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1.5">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -303,7 +313,7 @@ export default function Single() {
       </header>
 
       {/* Klasemen FFA */}
-      <div className="border-b border-border/60 bg-card/40 px-4 py-1.5">
+      <div className="border-b border-border/60 bg-card/40 px-4 py-1.5 landscape-tight:px-3 landscape-tight:py-1">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-gold">Klasemen</span>
           <div className="flex flex-1 gap-1.5 overflow-x-auto">
@@ -328,8 +338,8 @@ export default function Single() {
       </div>
 
       {/* Meja persegi: 4 sisi, 4 pemain FFA */}
-      <main className="flex flex-1 items-center justify-center px-2 py-3 landscape-phone:px-3 landscape-phone:py-2 md:px-4 md:py-3">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-2 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
+      <main className="flex flex-1 items-center justify-center px-2 py-3 landscape-tight:px-3 landscape-tight:py-1 md:px-4 md:py-3">
+        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-2 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
           {/* Baris atas */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
           <div className="col-span-2 flex justify-center landscape:col-span-1 md:col-span-1">
@@ -356,9 +366,9 @@ export default function Single() {
             />
           </div>
 
-          <div className="col-span-2 flex flex-col items-center justify-center gap-2 landscape:col-span-1 md:col-span-1">
+          <div className="col-span-2 flex flex-col items-center justify-center gap-2 landscape-tight:gap-1.5 landscape:col-span-1 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau */}
-            <div className="relative w-full rounded-[2.2rem] p-3" style={woodStyle(theme)}>
+            <div className="relative w-full rounded-[2.2rem] p-3 landscape-tight:p-2" style={woodStyle(theme)}>
               {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
                 <span
                   key={pos}
@@ -385,7 +395,7 @@ export default function Single() {
                     Single
                   </span>
                 </div>
-                <div className="relative px-2 py-4">
+                <div className="relative px-2 py-4 landscape-tight:py-2">
                   <BoardView
                     board={state.board}
                     highlightEnds={isPlayerTurn}
@@ -407,11 +417,11 @@ export default function Single() {
             </div>
 
             {/* Timer & status giliran */}
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2">
               {state.phase === "playing" && (
                 <div
                   className={cn(
-                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs",
+                    "flex items-center gap-2 rounded-full border px-3 py-1 text-xs landscape-tight:px-2 landscape-tight:py-0.5",
                     secondsLeft <= 10
                       ? "border-destructive/50 bg-destructive/10 text-destructive"
                       : "border-border bg-card text-muted-foreground",
@@ -450,29 +460,29 @@ export default function Single() {
           {/* Baris bawah: tangan pemain */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
           <section className="col-span-2 landscape:col-span-1 md:col-span-1">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between landscape-tight:mb-1">
               <div className="flex items-center gap-2">
-                <Avatar className="size-7 shrink-0 ring-1 ring-white/15">
+                <Avatar className="size-7 shrink-0 ring-1 ring-white/15 landscape-tight:size-6">
                   <AvatarImage src={user?.image ?? undefined} alt="Anda" className="object-cover" />
                   <AvatarFallback className="bg-primary/20 text-[10px] font-bold text-primary">
                     {(user?.name ?? "A").trim().slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <h2 className="text-sm font-semibold text-foreground">Batu Anda ({me.hand.length})</h2>
+                <h2 className="text-sm font-semibold text-foreground landscape-tight:text-xs">Batu Anda ({me.hand.length})</h2>
                 {isPlayerTurn && (
                   <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
                     GILIRAN ANDA · {secondsLeft}s
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground landscape-tight:hidden">
                 {isPlayerTurn
                   ? "Seret batu ke zona ujung kiri/kanan · batu berbingkai emas bisa di kedua sisi"
                   : `Skor Anda: ${state.scores[0]} · peringkat #${myRank} dari 4`}
               </p>
             </div>
             <div
-              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-3"
+              className="relative flex flex-wrap items-center justify-center gap-2 rounded-2xl p-3 landscape-tight:p-2"
               style={troughStyle(theme)}
             >
               <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
@@ -489,7 +499,7 @@ export default function Single() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none h-20 w-10",
+                      "touch-none h-20 w-10 landscape-tight:h-12 landscape-tight:w-6",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}
