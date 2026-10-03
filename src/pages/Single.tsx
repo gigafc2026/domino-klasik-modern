@@ -395,7 +395,7 @@ export default function Single() {
                     Single
                   </span>
                 </div>
-                <div className="relative px-2 py-4 landscape-tight:py-2">
+                <div className="relative px-2 py-4 landscape-tight:py-1">
                   <BoardView
                     board={state.board}
                     highlightEnds={isPlayerTurn}
@@ -416,8 +416,8 @@ export default function Single() {
               </div>
             </div>
 
-            {/* Timer & status giliran */}
-            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2">
+            {/* Timer & status giliran — disembunyikan di layar lanskap pendek (hemat tempat); info giliran ada di badge kursi & tangan */}
+            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2 landscape-tight:hidden">
               {state.phase === "playing" && (
                 <div
                   className={cn(
@@ -473,6 +473,19 @@ export default function Single() {
                   <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
                     GILIRAN ANDA · {secondsLeft}s
                   </span>
+                )}
+              </div>
+              <div className="hidden items-center gap-2 landscape-tight:flex">
+                {isPlayerTurn && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 px-3 text-xs"
+                    disabled={!game.canPass}
+                    onClick={pass}
+                  >
+                    Lewat (Pass)
+                  </Button>
                 )}
               </div>
               <p className="text-xs text-muted-foreground landscape-tight:hidden">

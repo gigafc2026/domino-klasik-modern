@@ -845,13 +845,14 @@ export default function MejaOnline() {
               >
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
-                <div className="relative px-2 py-4 landscape-tight:py-2">
+                <div className="relative px-2 py-4 landscape-tight:py-1">
                   <BoardView board={s.board} highlightEnds={isMyTurn} highlightLast={roundEnded} dropZone={dropZone} />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2">
+            {/* Timer & status giliran — disembunyikan di layar lanskap pendek; info giliran ada di badge kursi & tangan */}
+            <div className="flex items-center justify-center gap-3 landscape-tight:gap-2 landscape-tight:hidden">
               {s.phase === "playing" && (
                 <div
                   className={cn(
@@ -932,6 +933,18 @@ export default function MejaOnline() {
                   <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-black shadow-[0_0_12px_rgba(214,175,55,0.6)]">
                     GILIRAN ANDA · {secondsNow}s
                   </span>
+                )}
+              </div>
+              <div className="hidden items-center gap-2 landscape-tight:flex">
+                {isMyTurn && !legal.length && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 px-3 text-xs"
+                    onClick={() => void passMove({ code })}
+                  >
+                    Lewat (Pass)
+                  </Button>
                 )}
               </div>
               <p className="text-xs text-muted-foreground landscape-tight:hidden">
