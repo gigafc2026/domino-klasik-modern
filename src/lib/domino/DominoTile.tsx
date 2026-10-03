@@ -4,13 +4,21 @@ import { type Tile } from "./engine";
 import { useDominoTheme } from "./theme-context";
 import { type PipPalette } from "./themes";
 
-function pipColor(n: number, col: number, theme: { pipRed: PipPalette; pipBlack: PipPalette }) {
-  if (n === 6) return col === 0 ? theme.pipRed : theme.pipBlack; // 6: kolom kiri merah, kanan "hitam"
+function pipColor(
+  n: number,
+  row: number,
+  col: number,
+  horizontal: boolean,
+  theme: { pipRed: PipPalette; pipBlack: PipPalette },
+) {
+  // 6: satu grup merah, satu "hitam" — pemisahnya ikut arah batu,
+  // jadi saat batu rebah garis merah/hitam ikut menyamping (baris atas merah).
+  if (n === 6) return (horizontal ? row === 0 : col === 0) ? theme.pipRed : theme.pipBlack;
   return n === 1 || n === 4 ? theme.pipRed : theme.pipBlack;
 }
 
 /** Titik (pip) satu sisi domino — efek terbor (concave) seperti batu sungguhan. */
-function Pips({ n }: { n: number }) {
+function Pips({ n, horizontal }: { n: number; horizontal: boolean }) {
   const theme = useDominoTheme();
   const dots: Record<number, [number, number][]> = {
     0: [],
@@ -46,14 +54,20 @@ function Pips({ n }: { n: number }) {
       [2, 2],
     ],
   };
+  // Batu MENYAMPING: susunan titik 6 ikut direbahkan (kolom → baris),
+  // bukan tetap tegak. Angka lain (0/1/4/5 simetris; 2/3 pula diagonal)
+  // sudah tampak benar tanpa diputar.
+  const pts = horizontal && n === 6
+    ? dots[n].map(([r, c]) => [c, r] as [number, number])
+    : dots[n];
   return (
     <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-[5%] p-[12%]">
       {Array.from({ length: 9 }).map((_, i) => {
         const row = Math.floor(i / 3);
         const col = i % 3;
-        const on = dots[n].some(([r, c]) => r === row && c === col);
+        const on = pts.some(([r, c]) => r === row && c === col);
         if (!on) return <span key={i} />;
-        const c = pipColor(n, col, theme);
+        const c = pipColor(n, row, col, horizontal, theme);
         const one = n === 1; // titik angka 1 sedikit lebih besar
         return (
           <span key={i} className="flex items-center justify-center">
@@ -141,10 +155,10 @@ export function DominoTile({
             className={cn("flex-1", horizontal ? "border-r" : "border-b")}
             style={{ borderColor: theme.separator }}
           >
-            <Pips n={tile.a} />
+            <Pips n={tile.a} horizontal={horizontal} />
           </div>
           <div className="flex-1">
-            <Pips n={tile.b} />
+            <Pips n={tile.b} horizontal={horizontal} />
           </div>
           {/* garis pembatas + kilau permukaan */}
           <div className="pointer-events-none absolute inset-0">
