@@ -28,7 +28,7 @@ import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
 import type { GameState } from "@/lib/domino/game";
 import type { SingleState } from "@/lib/domino/single";
-import { ArrowLeft, Bot, Crown, Eye, EyeOff, LogOut, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Bot, Crown, Eye, EyeOff, Loader2, LogOut, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { graceEndsAt } from "@/lib/domino/tournament-timeline";
@@ -653,22 +653,28 @@ export default function MejaOnline() {
                 >
                   <LogOut className="mr-1 size-4" /> Keluar ruang
                 </Button>
-                <Button
-                  className="bg-gold text-emerald-950 hover:bg-gold/90"
-                  disabled={
-                    (room?.playerIds.filter(Boolean).length ?? 0) < 2 &&
-                    !room?.tournamentId
-                  }
-                  onClick={async () => {
-                    try {
-                      await startGame({ code });
-                    } catch (e) {
-                      toast.error(e instanceof Error ? e.message : "Gagal mulai");
-                    }
-                  }}
-                >
-                  Mulai bermain
-                </Button>
+                {room?.tournamentId ? (
+                  // Meja turnamen: mulai otomatis oleh server (4 kursi + jadwal,
+                  // atau jadwal + 3 menit) — tanpa intervensi siapa pun.
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Loader2 className="size-4 animate-spin" />
+                    Mulai otomatis
+                  </span>
+                ) : (
+                  <Button
+                    className="bg-gold text-emerald-950 hover:bg-gold/90"
+                    disabled={(room?.playerIds.filter(Boolean).length ?? 0) < 2}
+                    onClick={async () => {
+                      try {
+                        await startGame({ code });
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Gagal mulai");
+                      }
+                    }}
+                  >
+                    Mulai pertandingan
+                  </Button>
+                )}
               </div>
               <p className="mt-3 text-center text-[11px] text-muted-foreground">
                 {room?.tournamentId

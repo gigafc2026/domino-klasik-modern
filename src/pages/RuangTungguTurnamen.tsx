@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
@@ -23,8 +23,6 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-
-function sisa(ms: number): string {
 
 function sisa(ms: number): string {
   if (ms <= 0) return "sekarang";
@@ -109,6 +107,13 @@ export default function RuangTungguTurnamen() {
     </div>
   );
 
+  // Identitas bot (nama Indonesia + foto) stabil antar-render — hanya dihitung ulang saat jumlah bot berubah.
+  const botCount = tournament?.bots ?? 0;
+  const botIdentities = useMemo<Identity[]>(
+    () => randomBotIdentities(botCount),
+    [botCount],
+  );
+
   if (tournament === undefined) {
     return shell(
       <p className="py-16 text-center text-sm text-muted-foreground">
@@ -130,21 +135,6 @@ export default function RuangTungguTurnamen() {
   }
 
   const t = tournament;
-  const botIdentities: Identity[] = [];
-  for (let i = 0; i < bots; i++) {
-    const identity = randomBotIdentities(1)[0];
-    if (identity) botIdentities.push(identity);
-  }
-  const isMyBot = (i: number): boolean =>
-    myId != null && botIdentities[i]?.name != null && botIdentities[i]?.name !== "Pemain";
-
-  const botIdentities: Identity[] = [];
-  for (let i = 0; i < bots; i++) {
-    const identity = randomBotIdentities(1)[0];
-    if (identity) botIdentities.push(identity);
-  }
-  const isMyBot = (i: number): boolean =>
-    myId != null && botIdentities[i]?.name != null && botIdentities[i]?.name !== "Pemain";
 
   const isPartner = t.type === "partner";
   const regs = (allRegs ?? []).filter((r) => r.tournamentId === t._id);
@@ -155,13 +145,6 @@ export default function RuangTungguTurnamen() {
   const imageOf = (uid: string) => info.get(uid)?.image ?? null;
   const registered = myRegs?.some((r) => r.tournamentId === t._id) ?? false;
   const bots = t.bots ?? 0;
-  const botIdentities: Identity[] = [];
-  for (let i = 0; i < bots; i++) {
-    const identity = randomBotIdentities(1)[0];
-    if (identity) botIdentities.push(identity);
-  }
-  const isMyBot = (i: number): boolean =>
-    myId != null && botIdentities[i]?.name != null && botIdentities[i]?.name !== "Pemain";
 
   const count = isPartner
     ? new Set(regs.map((r) => r.teamId ?? r.userId)).size + bots
@@ -335,7 +318,7 @@ export default function RuangTungguTurnamen() {
             <Users className="size-4 text-primary" /> Peserta yang terdaftar saat
             dibatalkan
           </h2>
-          <RosterList roster={roster} bots={bots} isPartner={isPartner} />
+          <RosterList roster={roster} bots={bots} isPartner={isPartner} botIdentities={botIdentities} />
         </CardContent>
       </Card>
     );
@@ -359,7 +342,7 @@ export default function RuangTungguTurnamen() {
             {t.maxPlayers} peserta menjadi {Math.max(1, Math.ceil(t.maxPlayers / 4))}{" "}
             meja.
           </p>
-          <RosterList roster={roster} bots={bots} isPartner={isPartner} />
+          <RosterList roster={roster} bots={bots} isPartner={isPartner} botIdentities={botIdentities} />
           {registered ? (
             <p className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-3 text-xs leading-5 text-muted-foreground">
               <b className="text-gold">Menunggu pembagian bagan…</b> Setelah batas
@@ -395,8 +378,11 @@ export default function RuangTungguTurnamen() {
           </p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {bracket.map((entry) => {
+            {bracket.map((entry, tableIdx) => {
               const mine = myId != null && entry.playerIds.includes(myId);
+              const botOffset = bracket
+                .slice(0, tableIdx)
+                .reduce((sum, e) => sum + e.botSlots.length, 0);
               return (
                 <div
                   key={entry.code}
@@ -419,6 +405,11 @@ export default function RuangTungguTurnamen() {
                     {[0, 1, 2, 3].map((i) => {
                       const uid = entry.playerIds[i];
                       const isBot = !uid && entry.botSlots.includes(i);
+                      const bot = isBot
+                        ? botIdentities[
+                            botOffset + entry.botSlots.filter((s) => s < i).length
+                          ]
+                        : undefined;
                       return (
                         <li key={i} className="flex items-center gap-2 text-xs">
                           {uid ? (
@@ -438,23 +429,22 @@ export default function RuangTungguTurnamen() {
                                 {uid === myId && " (Anda)"}
                               </span>
                             </>
-                          )
                           ) : isBot ? (
                             <>
                               <span className="flex size-6 items-center justify-center rounded-full bg-muted">
                                 <Bot className="size-3.5 text-muted-foreground" />
                               </span>
                               <span className="text-xs font-semibold">
-                                {botIdentities[i]?.name ?? "Bot"}
+                                {bot?.name ?? "Bot"}
                               </span>
                               <Avatar className="size-4">
                                 <AvatarImage
-                                  src={botIdentities[i]?.avatar ?? undefined}
-                                  alt={botIdentities[i]?.name ?? ""}
+                                  src={bot?.avatar ?? undefined}
+                                  alt={bot?.name ?? ""}
                                   className="object-cover"
                                 />
                                 <AvatarFallback className="bg-muted text-[10px]">
-                                  {botIdentities[i]?.name?.trim().slice(0, 1).toUpperCase() ?? "?"}
+                                  {bot?.name?.trim().slice(0, 1).toUpperCase() ?? "?"}
                                 </AvatarFallback>
                               </Avatar>
                             </>
@@ -462,10 +452,11 @@ export default function RuangTungguTurnamen() {
                             <span className="pl-7 text-muted-foreground/60">
                               Menunggu peserta…
                             </span>
-                          )
+                          )}
                         </li>
                       );
                     })}
+                  </ul>
                 </div>
               );
             })}
@@ -506,10 +497,12 @@ function RosterList({
   roster,
   bots,
   isPartner,
+  botIdentities,
 }: {
   roster: { key: string; label: string; sub?: string; image: string | null; mine: boolean }[];
   bots: number;
   isPartner: boolean;
+  botIdentities: Identity[];
 }) {
   return (
     <div className="mt-4 flex flex-wrap gap-2">
@@ -534,16 +527,34 @@ function RosterList({
           {p.mine && <span className="text-[10px] font-bold text-gold">ANDA</span>}
         </div>
       ))}
-      {Array.from({ length: bots }, (_, i) => (
-        <div
-          key={`bot-${i}`}
-          className="flex items-center gap-2 rounded-full border border-dashed border-border bg-muted/30 py-1.5 pl-2.5 pr-3 text-sm text-muted-foreground"
-        >
-          <Bot className="size-4" />
-          Bot {i + 1}
-          {isPartner && <span className="text-[10px]">tim</span>}
-        </div>
-      ))}
+      {Array.from({ length: bots }, (_, i) => {
+        const b = botIdentities[i];
+        const label = b?.name ?? `Bot ${i + 1}`;
+        return (
+          <div
+            key={`bot-${i}`}
+            className="flex items-center gap-2 rounded-full border border-dashed border-border bg-muted/30 py-1.5 pl-1.5 pr-3 text-sm text-muted-foreground"
+          >
+            <span className="relative">
+              <Avatar className="size-6">
+                <AvatarImage
+                  src={b?.avatar ?? undefined}
+                  alt={label}
+                  className="object-cover"
+                />
+                <AvatarFallback className="bg-muted text-[10px]">
+                  {label.trim().slice(0, 1).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full bg-background ring-1 ring-border">
+                <Bot className="size-2.5 text-muted-foreground" />
+              </span>
+            </span>
+            <span className="max-w-32 truncate">{label}</span>
+            {isPartner && <span className="text-[10px]">tim</span>}
+          </div>
+        );
+      })}
       {roster.length === 0 && bots === 0 && (
         <p className="text-sm text-muted-foreground">Belum ada peserta terdaftar.</p>
       )}
