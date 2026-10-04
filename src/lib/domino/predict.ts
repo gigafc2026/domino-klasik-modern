@@ -242,6 +242,71 @@ export function buildReport(opts: {
     }
   }
 
+  // 5. Batu penyeimbang: saat pemain membuang batu yang membuat KEDUA ujung meja
+  //    bernilai sama (mis. ujung meja {2,6} lalu ia membuang 6:2 sehingga kedua
+  //    ujung menjadi 6), pemain itu cenderung masih memegang batu berangka ujung
+  //    tsb. Kita runut ujung meja sepanjang log (memakai info "pas" sebagai acuan
+  //    dan menyimpulkan sisi permainan dari langkah sesudahnya bila memungkinkan).
+  type EqualizeEvent = { seat: number; tile: Tile; ends: number[] };
+  const equalizeEvents: EqualizeEvent[] = [];
+  {
+    let tableEnds: [number, number] | null = null;
+    for (let i = 0; i < log.length; i++) {
+      const e = log[i]!;
+      if (e.kind === "pass") {
+        tableEnds = e.ends;
+        continue;
+      }
+      const t = normTile(e.tile);
+      if (!tableEnds) {
+        // Batu pertama yang dicatat membentuk meja.
+        tableEnds = [t.a, t.b];
+        continue;
+      }
+      const [x, y]: [number, number] = tableEnds;
+      const fitsX = t.a === x || t.b === x;
+      const fitsY = t.a === y || t.b === y;
+      if (!fitsX && !fitsY) {
+        // Tidak cocok dengan ujung mana pun — resync dari batu ini.
+        tableEnds = [t.a, t.b];
+        continue;
+      }
+      if (t.a === t.b) continue; // balak tidak mengubah ujung meja
+      if (fitsX && fitsY && x !== y) {
+        // Menjembatani kedua ujung yang berbeda → ujung berikutnya jadi sama.
+        // Ujung baru bisa x atau y tergantung sisi yang dimainkan; persempit
+        // dengan langkah berikutnya (pas yang sudah sama, atau batu berikutnya).
+        let cands: number[] = [x, y];
+        const next = i + 1 < log.length ? log[i + 1]! : null;
+        if (next && next.kind === "pass") {
+          if (next.ends[0] === next.ends[1]) cands = [next.ends[0]!];
+        } else if (next) {
+          const u = normTile(next.tile);
+          const filtered = cands.filter((n) => u.a === n || u.b === n);
+          if (filtered.length) cands = filtered;
+        }
+        equalizeEvents.push({ seat: e.slot, tile: t, ends: cands });
+        tableEnds = [cands[0]!, cands[0]!];
+      } else if (fitsX && fitsY && x === y) {
+        // Kedua ujung sudah sama; membuang {x,z} mengubah ujung menjadi z.
+        const other = t.a === x ? t.b : t.a;
+        tableEnds = [x, other];
+      } else if (fitsX) {
+        const other = t.a === x ? t.b : t.a;
+        tableEnds = [other, y];
+      } else {
+        const other = t.a === y ? t.b : t.a;
+        tableEnds = [x, other];
+      }
+    }
+  }
+  // Hitung berapa kali tiap kursi "menyeimbangkan" ujung ke sebuah angka.
+  const equalizeBoostBySeat: Record<number, number[]> = {};
+  for (const ev of equalizeEvents) {
+    const arr = (equalizeBoostBySeat[ev.seat] ??= [0, 0, 0, 0, 0, 0, 0]);
+    for (const n of ev.ends) arr[n] = (arr[n] ?? 0) + 1;
+  }
+
   const eliminatedKeysBySeat: Record<number, Set<string>> = {};
   for (const seat of seats) {
     const banned = new Set<number>();
@@ -342,6 +407,13 @@ export function buildReport(opts: {
     // Seri (angka) yang sisanya tipis lebih mungkin ditahan.
     score += Math.max(0, 3 - (numbers[t.a]?.remaining ?? 0)) * 3;
     score += Math.max(0, 3 - (numbers[t.b]?.remaining ?? 0)) * 3;
+    // Efek batu penyeimbang: pemain yang membuat kedua ujung meja sama
+    // cenderung masih memegang batu berangka ujung tsb.
+    const eqBoost = equalizeBoostBySeat[seatIdx];
+    if (eqBoost) {
+      if (eqBoost[t.a]) score += eqBoost[t.a]! * 30;
+      if (t.b !== t.a && eqBoost[t.b]) score += eqBoost[t.b]! * 30;
+    }
     return score;
   };
 
@@ -444,6 +516,16 @@ export function buildReport(opts: {
         text: `${seat.label} wajib sisa ${seat.remainingCount} batu, tetapi hanya ${seat.candidates.length} kemungkinan — periksa lagi batu yang dicatat.`,
       });
     }
+  }
+  // Batu penyeimbang — pemain yang menyamakan kedua ujung meja.
+  for (const ev of equalizeEvents) {
+    if (ev.seat === 0) continue; // batu Anda sendiri, bukan tebakan
+    const label = SEAT_LABELS[ev.seat] ?? `Kursi ${ev.seat}`;
+    const endsLabel = ev.ends.join(" atau ");
+    notes.push({
+      kind: "pola",
+      text: `${label} membuang ${tileDigits(ev.tile)} hingga kedua ujung meja menjadi sama (${endsLabel}) → kemungkinan besar masih memegang minimal 1 batu berangka ${endsLabel}.`,
+    });
   }
   for (const b of balaks) {
     if (!b.out && b.seen >= 4) {
