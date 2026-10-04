@@ -428,10 +428,10 @@ export default function Lobby() {
                     Menu Prediksi
                   </h2>
                   <p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">
-                    Alat bantu terpisah dari meja: masukkan batu Anda dan batu yang sudah turun,
-                    lalu tebak batu yang dipegang tiap pemain lain — untuk meja <b>1v3</b> maupun{" "}
-                    <b>2v2</b>. Input cukup 2 angka per batu (00 = 0:0, 12 = 1:2) dengan waktu
-                    berpikir 30 detik.
+                    Alat bantu terpisah dari meja: masukkan batu Anda, tekan <b>Prediksi</b>, lalu
+                    catat batu yang dikeluarkan pemain lain <b>langkah demi langkah</b> — kolom tiap
+                    pemain memperkirakan batu apa saja yang masih mereka pegang. Untuk meja{" "}
+                    <b>1v3</b> maupun <b>2v2</b>. Input cukup 2 angka per batu (00 = 0:0, 12 = 1:2).
                   </p>
                 </div>
               </div>

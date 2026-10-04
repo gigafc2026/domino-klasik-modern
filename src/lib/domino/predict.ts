@@ -1,15 +1,25 @@
 // Menu Prediksi — bantu pemain memperkirakan batu yang dipegang pemain lain.
 //
-// Sesuai aturan orado/gaple yang dipakai engine aplikasi:
-//  - Satu set = 28 batu (semua pasangan a:b dengan 0 ≤ a ≤ b ≤ 6, FULL_SET).
+// Alur sesuai kebutuhan:
+//  1. Pemain memasukkan 7 batu miliknya, lalu menekan "Prediksi".
+//  2. Pemain mencatat batu yang sudah dikeluarkan pemain lain, LANGKAH DEMI
+//     LANGKAH (tiap langkah = satu kursi + satu batu).
+//  3. Pada tiap langkah, kolom prediksi tiap pemain diperbarui: batu apa saja
+//     yang masih MUNGKIN dipegang pemain itu (bukan satu kolom gabungan).
+//
+// Aturan orado/gaple dari engine aplikasi:
+//  - Satu set = 28 batu (FULL_SET: semua pasangan a:b dengan 0 ≤ a ≤ b ≤ 6).
 //  - Tiap pemain memegang 7 batu; batu yang sudah turun ke meja terlihat semua.
-//  - Karena itu batu yang BELUM terlihat = 28 − (batu kita) − (batu yang turun),
-//    dan hanya batu dari pool inilah yang mungkin dipegang pemain lain.
-// Modul ini murni perhitungan (tanpa state) agar mudah dipakai & diuji.
+//  - Sisa batu tiap pemain = 7 − jumlah batu yang sudah ia keluarkan.
+//  - Batu belum terlihat = 28 − (batu kita) − (batu yang turun) → inilah yang
+//    mungkin dipegang pemain lain.
 import { FULL_SET, type Tile } from "./engine";
 
 /** Mode meja: "single" = 1v3 (4 pemain bebas), "ganda" = 2v2 (berpasangan). */
 export type PredictMode = "single" | "ganda";
+
+/** Tiap pemain mulai dengan 7 batu. */
+export const TILES_PER_PLAYER = 7;
 
 /** Urutan belahan batu dinormalkan agar `12` dan `21` dianggap batu yang sama. */
 export const normTile = (t: Tile): Tile => (t.a <= t.b ? t : { a: t.b, b: t.a });
@@ -88,7 +98,7 @@ export type Seat = {
 
 const SEAT_LABELS = ["Bawah (Anda)", "Kanan", "Atas", "Kiri"];
 
-/** Kursi lawan/partner yang harus diprediksi (selain kursi Anda = 0). */
+/** Kursi pemain lain yang harus diprediksi (selain kursi Anda = 0). */
 export function seatsForMode(mode: PredictMode): Seat[] {
   return [1, 2, 3].map((idx) => {
     // 2v2: tim 0 = kursi 0 & 2 → kursi 2 adalah partner; kursi 1 & 3 lawan.
@@ -98,92 +108,109 @@ export function seatsForMode(mode: PredictMode): Seat[] {
   });
 }
 
-// ── Analisis konsistensi prediksi ───────────────────────────────────────────
+// ── Log langkah batu yang dikeluarkan pemain lain ───────────────────────────
 
-export type PredictionAnalysis = {
-  /** jumlah batu yang diprediksi per kursi (index = seat idx) */
-  perSeatCount: number[];
-  /** batu yang diprediksi ganda (di kursi berbeda atau dobel di kursi yang sama) */
-  duplicates: Tile[];
-  /** prediksi di luar pool belum-terlihat (batu itu sudah terlihat / tidak mungkin) */
-  outsidePool: Tile[];
-  /** banyak batu belum-terlihat yang belum dialokasikan ke siapa pun */
-  unassigned: number;
-  /** total batu diprediksi */
-  totalPredicted: number;
-  /** true bila seluruh pool belum-terlihat habis dibagi ke ketiga kursi */
+/** Satu langkah: batu yang dikeluarkan oleh seorang pemain (berdasarkan kursinya). */
+export type PlayedStep = { slot: number; tile: Tile };
+
+/** Jumlah batu yang sudah dikeluarkan tiap kursi (index = seat idx). */
+export function playedCounts(steps: PlayedStep[]): number[] {
+  const counts = [0, 0, 0, 0];
+  for (const s of steps) counts[s.slot] = (counts[s.slot] ?? 0) + 1;
+  return counts;
+}
+
+// ── Prediksi per pemain ─────────────────────────────────────────────────────
+
+export type SeatPrediction = {
+  idx: number;
+  label: string;
+  role: SeatRole;
+  /** batu tebakan yang diketik pemain (dinormalkan & tanpa duplikat) */
+  predicted: Tile[];
+  /** batu tebakan yang masih mungkin (ada di pool belum-terlihat) */
+  valid: Tile[];
+  /** batu tebakan yang sudah terlihat (sudah turun / milik kita) */
+  conflicts: Tile[];
+  /** batu tebakan yang sama juga ditebak untuk kursi lain */
+  sharedWithOthers: Tile[];
+  /** batu yang MASIH MUNGKIN dipegang kursi ini (pool minus tebakan kursi lain) */
+  candidates: Tile[];
+  /** sisa batu yang masih dipegang kursi ini = 7 − batu yang sudah ia keluarkan */
+  remainingCount: number;
+};
+
+export type PredictionBoard = {
+  seats: SeatPrediction[];
+  /** batu belum terlihat (pool) */
+  pool: Tile[];
+  /** total batu belum-terlihat yang belum ditebak siapa pun */
+  unassigned: Tile[];
+  /** true bila seluruh pool sudah tertebak tepat sekali (tanpa bentrok) */
   complete: boolean;
-  /** peringatan siap-tampil (bahasa manusia) */
-  warnings: string[];
 };
 
 /**
- * Periksa apakah prediksi konsisten dengan aturan orado: batu yang diprediksi
- * harus berasal dari pool belum-terlihat, tidak boleh dipakai dua kali, dan
- * jumlah per pemain tidak melebihi sisa batu yang wajar.
+ * Susun papan prediksi per pemain. Setiap kolom berisi:
+ *  - `predicted`: tebakan pemain untuk kursi itu,
+ *  - `candidates`: batu yang masih mungkin dipegang kursi itu — pool belum
+ *    terlihat dikurangi batu yang sudah ditebak untuk kursi LAIN (karena satu
+ *    batu hanya bisa ada di satu tangan),
+ *  - `remainingCount`: sisa batu yang pasti (7 − batu yang sudah ia keluarkan).
  */
-export function analyzePredictions(opts: {
-  pool: Tile[];
+export function buildPredictionBoard(opts: {
+  mode: PredictMode;
+  own: Tile[];
+  steps: PlayedStep[];
   predictions: Record<number, Tile[]>;
-}): PredictionAnalysis {
-  const { pool, predictions } = opts;
+}): PredictionBoard {
+  const { mode, own, steps, predictions } = opts;
+  const seats = seatsForMode(mode);
+  const playedTiles = steps.map((s) => s.tile);
+  const pool = unseenPool(own, playedTiles);
   const poolKeys = new Set(pool.map(tileKey));
-  const counts = new Map<string, number>();
-  const outsidePool: Tile[] = [];
-  const perSeatCount = [0, 0, 0, 0];
-  let totalPredicted = 0;
+  const counts = playedCounts(steps);
 
-  for (const [seatStr, tiles] of Object.entries(predictions)) {
-    const seat = Number(seatStr);
-    perSeatCount[seat] = (perSeatCount[seat] ?? 0) + tiles.length;
-    for (const t of tiles) {
-      totalPredicted += 1;
-      const k = tileKey(t);
-      counts.set(k, (counts.get(k) ?? 0) + 1);
-      if (!poolKeys.has(k)) outsidePool.push(normTile(t));
-    }
+  // Kumpulan kunci yang ditebak untuk tiap kursi (untuk mendeteksi bentrok antar kolom).
+  const keyedBySeat: Record<number, Set<string>> = {};
+  for (const seat of seats) {
+    keyedBySeat[seat.idx] = new Set((predictions[seat.idx] ?? []).map(tileKey));
   }
 
-  const duplicates: Tile[] = [];
-  for (const [k, n] of counts) {
-    if (n > 1) {
-      const [a, b] = k.split(":").map(Number);
-      duplicates.push({ a: a!, b: b! });
-    }
-  }
-
-  // Batu pool yang sudah tercakup minimal satu prediksi valid (di dalam pool).
-  let covered = 0;
-  for (const t of pool) {
-    if (counts.has(tileKey(t))) covered += 1;
-  }
-  const unassigned = Math.max(0, pool.length - covered);
-  const complete = pool.length > 0 && unassigned === 0 && duplicates.length === 0;
-
-  const warnings: string[] = [];
-  if (outsidePool.length) {
-    warnings.push(
-      `${outsidePool.length} prediksi bukan batu belum-terlihat (sudah terlihat di tangan Anda atau di meja): ${outsidePool
-        .map(tileDigits)
-        .join(", ")}.`,
+  const seatPreds: SeatPrediction[] = seats.map((seat) => {
+    const predicted = dedupeTiles(predictions[seat.idx] ?? []);
+    const valid = predicted.filter((t) => poolKeys.has(tileKey(t)));
+    const conflicts = predicted.filter((t) => !poolKeys.has(tileKey(t)));
+    const sharedWithOthers = predicted.filter((t) =>
+      seats.some((other) => other.idx !== seat.idx && keyedBySeat[other.idx]!.has(tileKey(t))),
     );
-  }
-  if (duplicates.length) {
-    warnings.push(
-      `Batu yang sama diprediksi lebih dari sekali: ${duplicates.map(tileDigits).join(", ")}.`,
+    // Kandidat = pool dikurangi tebakan yang sudah dipakai untuk kursi lain.
+    const candidates = pool.filter(
+      (t) =>
+        !seats.some(
+          (other) => other.idx !== seat.idx && keyedBySeat[other.idx]!.has(tileKey(t)),
+        ),
     );
-  }
-  if (pool.length > 0 && unassigned > 0 && totalPredicted > 0) {
-    warnings.push(`Masih ada ${unassigned} batu belum-terlihat yang belum Anda prediksikan.`);
-  }
+    const remainingCount = Math.max(0, TILES_PER_PLAYER - (counts[seat.idx] ?? 0));
+    return {
+      idx: seat.idx,
+      label: seat.label,
+      role: seat.role,
+      predicted,
+      valid,
+      conflicts,
+      sharedWithOthers,
+      candidates,
+      remainingCount,
+    };
+  });
 
-  return {
-    perSeatCount,
-    duplicates,
-    outsidePool,
-    unassigned,
-    totalPredicted,
-    complete,
-    warnings,
-  };
+  // Batu pool yang belum ditebak tepat sekali.
+  const claimed = new Set<string>();
+  for (const seat of seatPreds) for (const t of seat.valid) claimed.add(tileKey(t));
+  const unassigned = pool.filter((t) => !claimed.has(tileKey(t)));
+  const hasDuplicates = seatPreds.some((s) => s.sharedWithOthers.length > 0);
+  const complete = pool.length > 0 && unassigned.length === 0 && !hasDuplicates;
+
+  return { seats: seatPreds, pool, unassigned, complete };
 }
