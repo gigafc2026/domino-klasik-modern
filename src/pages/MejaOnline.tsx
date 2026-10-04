@@ -32,6 +32,7 @@ import { ArrowLeft, Bot, Crown, Eye, EyeOff, Loader2, LogOut, Trophy, Users } fr
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import { graceEndsAt } from "@/lib/domino/tournament-timeline";
+import { useBotThinkingMs } from "@/hooks/use-bot-thinking";
 import { toast } from "sonner";
 import {
   initAudio,
@@ -73,6 +74,8 @@ export default function MejaOnline() {
   const [hoverSide, setHoverSide] = useState<"left" | "right" | null>(null);
   // Opsi admin: intip kartu pemain lain saat ikut bermain.
   const [peek, setPeek] = useState(false);
+  // Waktu berpikir bot — dapat diatur admin (1–30 detik) di dasbor.
+  const botDelayMs = useBotThinkingMs();
   const theme = useDominoTheme();
 
   const createRoom = useMutation(api.practice.createRoom);
@@ -190,7 +193,7 @@ export default function MejaOnline() {
     if (botDriving.current) return;
     botDriving.current = true;
     const elapsed = Date.now() - state.turnStartedAt;
-    const delay = absentTurn ? Math.max(400, 30_000 - elapsed) : 5000;
+    const delay = absentTurn ? Math.max(400, 30_000 - elapsed) : botDelayMs;
     const t = window.setTimeout(async () => {
       try {
         await botStep({ code: roomCode });
@@ -204,7 +207,7 @@ export default function MejaOnline() {
       window.clearTimeout(t);
       botDriving.current = false;
     };
-  }, [roomCode, state, room?.status, botStep]);
+  }, [roomCode, state, room?.status, botStep, botDelayMs]);
 
   // ── Tick 1 detik: hitung mundur & deteksi timeout tetap jalan walau tidak
   // ada update server (Convex hanya push saat dokumen berubah).

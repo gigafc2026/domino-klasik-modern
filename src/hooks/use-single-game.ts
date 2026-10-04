@@ -11,6 +11,7 @@ import {
   type SingleState,
 } from "@/lib/domino/single";
 import { Tile } from "@/lib/domino/engine";
+import { useBotThinkingMs } from "@/hooks/use-bot-thinking";
 import {
   initAudio,
   playCrowdRoar,
@@ -28,6 +29,9 @@ export function useSingleGame(playerName: string) {
   const [secondsLeft, setSecondsLeft] = useState(30);
   const botTimer = useRef<number | null>(null);
   const audioPrev = useRef<{ turn: number; phase: string; count: number; passStreak: number } | null>(null);
+
+  // Waktu berpikir bot — dapat diatur admin (1–30 detik) di dasbor.
+  const botDelayMs = useBotThinkingMs();
 
   // Intro animasi mengacak batu sebelum ronde dimulai (1,6 detik, suara shuffle).
   const [shuffling, setShuffling] = useState(true);
@@ -114,10 +118,10 @@ export function useSingleGame(playerName: string) {
     setState((s) => applySingleTimeoutPenalty(s));
   }, [secondsLeft, state.phase, state.turnStartedAt]);
 
-  // Bot berpikir 5 detik sebelum menjalankan batu.
+  // Bot berpikir beberapa detik (dapat diatur admin) sebelum menjalankan batu.
   useEffect(() => {
     if (state.phase !== "playing" || !state.players[state.turn]?.isBot) return;
-    const delay = 5000;
+    const delay = botDelayMs;
     botTimer.current = window.setTimeout(() => {
       setState((s) => {
         if (s.phase !== "playing" || !s.players[s.turn].isBot) return s;
@@ -129,7 +133,7 @@ export function useSingleGame(playerName: string) {
     return () => {
       if (botTimer.current) window.clearTimeout(botTimer.current);
     };
-  }, [state.turn, state.phase, state.round]);
+  }, [state.turn, state.phase, state.round, botDelayMs]);
 
   const play = useCallback((tile: Tile, side: "left" | "right") => {
     setState((s) => (s.turn === 0 ? playSingleTile(s, 0, tile, side) : s));

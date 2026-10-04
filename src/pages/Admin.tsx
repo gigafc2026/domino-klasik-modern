@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
@@ -42,6 +43,10 @@ import {
 } from "@/lib/domino/site-themes";
 import { cn } from "@/lib/utils";
 import {
+  BOT_THINKING_MAX_SECONDS,
+  BOT_THINKING_MIN_SECONDS,
+} from "@/lib/bot-timing";
+import {
   ArrowLeft,
   Bot,
   Copy,
@@ -51,6 +56,7 @@ import {
   Palette,
   Plus,
   ShieldCheck,
+  Timer,
   Trash2,
   Trophy,
   Users,
@@ -108,6 +114,12 @@ export default function Admin() {
   const setAppearance = useMutation(api.settings.setAppearance);
   const siteAppearance = useQuery(api.settings.getSiteAppearance, {});
   const setSiteAppearance = useMutation(api.settings.setSiteAppearance);
+  // Waktu berpikir bot (1–30 detik) — dipakai semua mode permainan.
+  const botThinking = useQuery(api.settings.getBotThinking, {});
+  const setBotThinking = useMutation(api.settings.setBotThinking);
+  const [botDraft, setBotDraft] = useState<number | null>(null);
+  const botSeconds = botDraft ?? botThinking?.seconds ?? 5;
+  const [botBusy, setBotBusy] = useState(false);
 
   const [newsForm, setNewsForm] = useState({ ...EMPTY_NEWS, id: null as string | null });
   const [newsDialog, setNewsDialog] = useState(false);
@@ -279,6 +291,9 @@ export default function Admin() {
               </TabsTrigger>
               <TabsTrigger value="tema-web" className="gap-1.5">
                 <LayoutDashboard className="size-3.5" /> Tema Web
+              </TabsTrigger>
+              <TabsTrigger value="bot" className="gap-1.5">
+                <Timer className="size-3.5" /> Waktu Bot
               </TabsTrigger>
             </TabsList>
 
@@ -926,6 +941,68 @@ export default function Admin() {
                   );
                 })}
               </div>
+            </TabsContent>
+
+            {/* ── Waktu berpikir bot (semua mode) ── */}
+            <TabsContent value="bot">
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      Atur waktu berpikir bot <b>sebelum menurunkan batu</b>. Berlaku untuk semua
+                      mode: 2v2 vs bot, 1v3 vs bot, dan bot di latihan online.
+                      <b> Maksimal tetap {BOT_THINKING_MAX_SECONDS} detik.</b>
+                    </p>
+                    <Badge variant="secondary" className="text-[10px]">
+                      Aktif: {botThinking === undefined ? "memuat…" : `${botThinking.seconds} detik`}
+                    </Badge>
+                  </div>
+
+                  <div className="max-w-md rounded-xl border border-border/60 bg-muted/30 p-4">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="bot-seconds">Waktu berpikir bot</Label>
+                      <span className="text-lg font-bold">{botSeconds} detik</span>
+                    </div>
+                    <Slider
+                      id="bot-seconds"
+                      className="mt-4"
+                      min={BOT_THINKING_MIN_SECONDS}
+                      max={BOT_THINKING_MAX_SECONDS}
+                      step={1}
+                      value={[botSeconds]}
+                      onValueChange={(v) => setBotDraft(v[0] ?? BOT_THINKING_MIN_SECONDS)}
+                    />
+                    <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                      <span>{BOT_THINKING_MIN_SECONDS} detik</span>
+                      <span>{BOT_THINKING_MAX_SECONDS} detik (maksimal)</span>
+                    </div>
+                    <Button
+                      className="mt-4 gap-1.5"
+                      disabled={botBusy || botDraft === null || botThinking === undefined}
+                      onClick={async () => {
+                        setBotBusy(true);
+                        try {
+                          const res = await setBotThinking({ seconds: botSeconds });
+                          setBotDraft(null);
+                          toast.success(`Waktu berpikir bot → ${res.seconds} detik`);
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "Gagal menyimpan");
+                        } finally {
+                          setBotBusy(false);
+                        }
+                      }}
+                    >
+                      <Timer className="size-4" />
+                      Simpan waktu bot
+                    </Button>
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      {botDraft === null
+                        ? "Geser slider lalu tekan Simpan."
+                        : "Ada perubahan yang belum disimpan."}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
           </Tabs>
         )}

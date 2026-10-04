@@ -146,6 +146,8 @@ const schema = defineSchema(
     settings: defineTable({
       key: v.string(), // kunci pengaturan, mis. "appearance"
       theme: v.optional(v.string()), // id theme meja & batu domino
+      // Nilai numerik pengaturan lain, mis. waktu berpikir bot (detik) pada key "botThinking".
+      value: v.optional(v.number()),
       updatedAt: v.number(),
     }).index("by_key", ["key"]),
 
