@@ -1,18 +1,19 @@
-// Menu Prediksi — bantu pemain memperkirakan batu yang dipegang pemain lain.
+// Menu Prediksi — mesin penalaran untuk memperkirakan batu yang dipegang lawan.
 //
-// Alur sesuai kebutuhan:
-//  1. Pemain memasukkan 7 batu miliknya, lalu menekan "Prediksi".
-//  2. Pemain mencatat batu yang sudah dikeluarkan pemain lain, LANGKAH DEMI
-//     LANGKAH (tiap langkah = satu kursi + satu batu).
-//  3. Pada tiap langkah, kolom prediksi tiap pemain diperbarui: batu apa saja
-//     yang masih MUNGKIN dipegang pemain itu (bukan satu kolom gabungan).
+// Pemain memasukkan batu miliknya, lalu mencatat langkah-langkah di meja:
+//  - "buang": siapa membuang batu apa (untuk hitung kartu & baca pola), dan
+//  - "pas": siapa lewat saat ujung meja menunjukkan angka berapa (info paling
+//    berharga — mengeliminasi seluruh batu berangka ujung tsb dari pemain itu).
 //
-// Aturan orado/gaple dari engine aplikasi:
-//  - Satu set = 28 batu (FULL_SET: semua pasangan a:b dengan 0 ≤ a ≤ b ≤ 6).
-//  - Tiap pemain memegang 7 batu; batu yang sudah turun ke meja terlihat semua.
-//  - Sisa batu tiap pemain = 7 − jumlah batu yang sudah ia keluarkan.
-//  - Batu belum terlihat = 28 − (batu kita) − (batu yang turun) → inilah yang
-//    mungkin dipegang pemain lain.
+// Logika yang dipakai (aturan orado/gaple):
+//  1. Eliminasi angka: tiap angka 0–6 muncul 7× dalam set 28 batu. Sisa angka di
+//     luar = 7 − (angka yang terlihat di tangan kita + di meja).
+//  2. "Pas": lawan yang pas saat ujung = {x,y} tidak memegang batu berangka x
+//     maupun y → semua batu berangka itu dicoret dari kemungkinan miliknya.
+//  3. Dominasi balak: balak n-n yang belum keluar padahal angka n sudah sering
+//     terlihat → peluang besar ditahan pemain yang memegang angka n.
+//  4. Pola serangan: angka yang paling sering dibuang seorang pemain → tanda ia
+//     memegang banyak angka tsb.
 import { FULL_SET, type Tile } from "./engine";
 
 /** Mode meja: "single" = 1v3 (4 pemain bebas), "ganda" = 2v2 (berpasangan). */
@@ -20,6 +21,9 @@ export type PredictMode = "single" | "ganda";
 
 /** Tiap pemain mulai dengan 7 batu. */
 export const TILES_PER_PLAYER = 7;
+/** Tiap angka 0–6 muncul sebanyak 7 kali dalam satu set 28 batu. */
+export const APPEARANCES_PER_NUMBER = 7;
+export const NUMBERS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 /** Urutan belahan batu dinormalkan agar `12` dan `21` dianggap batu yang sama. */
 export const normTile = (t: Tile): Tile => (t.a <= t.b ? t : { a: t.b, b: t.a });
@@ -40,8 +44,7 @@ export type ParseResult = { tiles: Tile[]; error: string | null };
 
 /**
  * Cara input simple: cukup ketik dua angka per batu — `00` = batu 0:0,
- * `12` = batu 1:2, `21` juga dibaca sebagai 1:2. Spasi/koma diabaikan,
- * jadi `00 12 34` sama dengan `001234`. Angka harus 0–6 dan jumlahnya genap.
+ * `12` = batu 1:2, `21` juga dibaca sebagai 1:2. Spasi/koma diabaikan.
  */
 export function parseTileInput(input: string): ParseResult {
   const digits = input.replace(/\D+/g, "");
@@ -64,6 +67,19 @@ export function parseTileInput(input: string): ParseResult {
   return { tiles, error: null };
 }
 
+/** Parse angka ujung meja (2 angka, mis. `46` = ujung 4 dan 6). */
+export function parseEndsInput(input: string): { ends: [number, number] | null; error: string | null } {
+  const digits = input.replace(/\D+/g, "");
+  if (digits.length === 0) return { ends: null, error: null };
+  if (digits.length !== 2) {
+    return { ends: null, error: "Isi 2 angka ujung meja (contoh 46, atau 44 bila sama)." };
+  }
+  const a = Number(digits[0]);
+  const b = Number(digits[1]);
+  if (a > 6 || b > 6) return { ends: null, error: "Angka ujung hanya 0–6." };
+  return { ends: [a, b], error: null };
+}
+
 /** Buang batu duplikat (berdasarkan kunci), mempertahankan urutan kemunculan. */
 export function dedupeTiles(tiles: Tile[]): Tile[] {
   const seen = new Set<string>();
@@ -78,8 +94,8 @@ export function dedupeTiles(tiles: Tile[]): Tile[] {
 }
 
 /**
- * Batu yang belum terlihat = seluruh set dikurangi batu kita dan batu yang
- * sudah turun ke meja. Hanya batu inilah yang mungkin dipegang pemain lain.
+ * Batu yang belum terlihat = seluruh set (28) dikurangi batu kita dan batu
+ * yang sudah turun ke meja. Hanya batu inilah yang mungkin dipegang pemain lain.
  */
 export function unseenPool(own: Tile[], played: Tile[]): Tile[] {
   const known = new Set<string>([...own, ...played].map(tileKey));
@@ -89,128 +105,319 @@ export function unseenPool(own: Tile[], played: Tile[]): Tile[] {
 // ── Kursi pemain ────────────────────────────────────────────────────────────
 
 export type SeatRole = "you" | "partner" | "opponent";
-export type Seat = {
-  idx: number;
-  /** posisi meja: 0 bawah (Anda), 1 kanan, 2 atas, 3 kiri */
-  label: string;
-  role: SeatRole;
-};
+export type Seat = { idx: number; label: string; role: SeatRole };
 
 const SEAT_LABELS = ["Bawah (Anda)", "Kanan", "Atas", "Kiri"];
 
-/** Kursi pemain lain yang harus diprediksi (selain kursi Anda = 0). */
+/** Kursi pemain lain yang diprediksi (selain kursi Anda = 0). */
 export function seatsForMode(mode: PredictMode): Seat[] {
   return [1, 2, 3].map((idx) => {
-    // 2v2: tim 0 = kursi 0 & 2 → kursi 2 adalah partner; kursi 1 & 3 lawan.
-    // 1v3: tidak ada partner, semua kursi lain lawan.
     const role: SeatRole = mode === "ganda" && idx === 2 ? "partner" : "opponent";
     return { idx, label: SEAT_LABELS[idx]!, role };
   });
 }
 
-// ── Log langkah batu yang dikeluarkan pemain lain ───────────────────────────
+// ── Log langkah di meja ─────────────────────────────────────────────────────
 
-/** Satu langkah: batu yang dikeluarkan oleh seorang pemain (berdasarkan kursinya). */
-export type PlayedStep = { slot: number; tile: Tile };
+export type LogEntry =
+  | { kind: "play"; slot: number; tile: Tile }
+  | { kind: "pass"; slot: number; ends: [number, number] };
 
-/** Jumlah batu yang sudah dikeluarkan tiap kursi (index = seat idx). */
-export function playedCounts(steps: PlayedStep[]): number[] {
-  const counts = [0, 0, 0, 0];
-  for (const s of steps) counts[s.slot] = (counts[s.slot] ?? 0) + 1;
-  return counts;
-}
+// ── Laporan penalaran ───────────────────────────────────────────────────────
 
-// ── Prediksi per pemain ─────────────────────────────────────────────────────
+export type NumberStat = {
+  n: number;
+  /** berapa kali angka n terlihat (tangan kita + meja) */
+  seen: number;
+  /** berapa batu berangka n yang masih di luar (dipegang pemain lain) */
+  remaining: number;
+};
 
-export type SeatPrediction = {
+export type NoteKind = "eliminasi" | "pas" | "balak" | "pola" | "umum";
+export type Note = { kind: NoteKind; text: string };
+
+export type SeatReport = {
   idx: number;
   label: string;
   role: SeatRole;
-  /** batu tebakan yang diketik pemain (dinormalkan & tanpa duplikat) */
-  predicted: Tile[];
-  /** batu tebakan yang masih mungkin (ada di pool belum-terlihat) */
-  valid: Tile[];
-  /** batu tebakan yang sudah terlihat (sudah turun / milik kita) */
-  conflicts: Tile[];
-  /** batu tebakan yang sama juga ditebak untuk kursi lain */
-  sharedWithOthers: Tile[];
-  /** batu yang MASIH MUNGKIN dipegang kursi ini (pool minus tebakan kursi lain) */
-  candidates: Tile[];
-  /** sisa batu yang masih dipegang kursi ini = 7 − batu yang sudah ia keluarkan */
+  playedTiles: Tile[];
+  playedCount: number;
+  /** sisa batu yang dipegang = 7 − batu yang sudah ia buang */
   remainingCount: number;
+  /** frekuensi angka yang ia buang (index = angka 0–6) — untuk baca pola */
+  pattern: number[];
+  /** semua batu pool yang MASIH MUNGKIN ia pegang (setelah eliminasi "pas") */
+  candidates: Tile[];
+  /** batu pool yang tercoret karena pemain ini pernah pas di angka tsb */
+  eliminated: Tile[];
+  /** tebakan terurut (hasil alokasi global; panjang ≤ remainingCount) */
+  predicted: Tile[];
+  /** true bila kandidat lebih sedikit dari sisa batu wajib (input tidak konsisten) */
+  inconsistent: boolean;
 };
 
-export type PredictionBoard = {
-  seats: SeatPrediction[];
-  /** batu belum terlihat (pool) */
+export type BalakStat = {
+  n: number;
+  tile: Tile;
+  /** sudah keluar ke meja (terlihat) */
+  out: boolean;
+  /** berapa kali angka n terlihat */
+  seen: number;
+  /** kursi-kursi yang masih mungkin memegang balak ini */
+  possibleHolders: number[];
+};
+
+export type PredictionReport = {
   pool: Tile[];
-  /** total batu belum-terlihat yang belum ditebak siapa pun */
+  numbers: NumberStat[];
+  seats: SeatReport[];
+  balaks: BalakStat[];
+  /** batu pool yang belum dialokasikan ke pemain mana pun */
   unassigned: Tile[];
-  /** true bila seluruh pool sudah tertebak tepat sekali (tanpa bentrok) */
-  complete: boolean;
+  notes: Note[];
 };
 
 /**
- * Susun papan prediksi per pemain. Setiap kolom berisi:
- *  - `predicted`: tebakan pemain untuk kursi itu,
- *  - `candidates`: batu yang masih mungkin dipegang kursi itu — pool belum
- *    terlihat dikurangi batu yang sudah ditebak untuk kursi LAIN (karena satu
- *    batu hanya bisa ada di satu tangan),
- *  - `remainingCount`: sisa batu yang pasti (7 − batu yang sudah ia keluarkan).
+ * Susun laporan prediksi dari batu sendiri + log langkah.
+ * Murni perhitungan, tanpa efek samping, agar mudah diuji.
  */
-export function buildPredictionBoard(opts: {
+export function buildReport(opts: {
   mode: PredictMode;
   own: Tile[];
-  steps: PlayedStep[];
-  predictions: Record<number, Tile[]>;
-}): PredictionBoard {
-  const { mode, own, steps, predictions } = opts;
+  log: LogEntry[];
+}): PredictionReport {
+  const { mode, own, log } = opts;
   const seats = seatsForMode(mode);
-  const playedTiles = steps.map((s) => s.tile);
-  const pool = unseenPool(own, playedTiles);
+  const played = log.filter((e): e is { kind: "play"; slot: number; tile: Tile } => e.kind === "play").map((e) => e.tile);
+  const pool = unseenPool(own, played);
   const poolKeys = new Set(pool.map(tileKey));
-  const counts = playedCounts(steps);
 
-  // Kumpulan kunci yang ditebak untuk tiap kursi (untuk mendeteksi bentrok antar kolom).
-  const keyedBySeat: Record<number, Set<string>> = {};
+  // 1. Eliminasi angka — hitung batu yang terlihat. Tiap angka 0–6 muncul pada
+  //    7 batu, jadi sebuah batu menambah 1 untuk tiap angka yang dibawanya
+  //    (balak 5-5 menambah 1 untuk angka 5, bukan 2).
+  const bumpNumber = (arr: number[], t: Tile) => {
+    arr[t.a] = (arr[t.a] ?? 0) + 1;
+    if (t.b !== t.a) arr[t.b] = (arr[t.b] ?? 0) + 1;
+  };
+  const seenCount = [0, 0, 0, 0, 0, 0, 0];
+  for (const t of [...own, ...played]) bumpNumber(seenCount, t);
+  const numbers: NumberStat[] = NUMBERS.map((n) => ({
+    n,
+    seen: seenCount[n] ?? 0,
+    remaining: Math.max(0, APPEARANCES_PER_NUMBER - (seenCount[n] ?? 0)),
+  }));
+
+  // 2. "Pas" — coret batu berangka ujung dari pemain yang pas.
+  const passEndsBySeat: Record<number, [number, number][]> = {};
+  const playedBySeat: Record<number, Tile[]> = {};
+  const patternBySeat: Record<number, number[]> = {};
   for (const seat of seats) {
-    keyedBySeat[seat.idx] = new Set((predictions[seat.idx] ?? []).map(tileKey));
+    passEndsBySeat[seat.idx] = [];
+    playedBySeat[seat.idx] = [];
+    patternBySeat[seat.idx] = [0, 0, 0, 0, 0, 0, 0];
+  }
+  for (const e of log) {
+    if (e.kind === "play") {
+      (playedBySeat[e.slot] ??= []).push(e.tile);
+      const pat = (patternBySeat[e.slot] ??= [0, 0, 0, 0, 0, 0, 0]);
+      pat[e.tile.a] = (pat[e.tile.a] ?? 0) + 1;
+      if (e.tile.b !== e.tile.a) pat[e.tile.b] = (pat[e.tile.b] ?? 0) + 1;
+    } else {
+      (passEndsBySeat[e.slot] ??= []).push(e.ends);
+    }
   }
 
-  const seatPreds: SeatPrediction[] = seats.map((seat) => {
-    const predicted = dedupeTiles(predictions[seat.idx] ?? []);
-    const valid = predicted.filter((t) => poolKeys.has(tileKey(t)));
-    const conflicts = predicted.filter((t) => !poolKeys.has(tileKey(t)));
-    const sharedWithOthers = predicted.filter((t) =>
-      seats.some((other) => other.idx !== seat.idx && keyedBySeat[other.idx]!.has(tileKey(t))),
+  const eliminatedKeysBySeat: Record<number, Set<string>> = {};
+  for (const seat of seats) {
+    const banned = new Set<number>();
+    for (const [x, y] of passEndsBySeat[seat.idx] ?? []) {
+      banned.add(x);
+      banned.add(y);
+    }
+    const elim = new Set<string>();
+    for (const t of pool) {
+      if (banned.has(t.a) || banned.has(t.b)) elim.add(tileKey(t));
+    }
+    eliminatedKeysBySeat[seat.idx] = elim;
+  }
+
+  // Pemain mana saja yang masih mungkin memegang sebuah angka (setelah eliminasi).
+  const canHoldNumber: Record<number, number[]> = {};
+  for (const n of NUMBERS) {
+    canHoldNumber[n] = seats
+      .filter((seat) =>
+        pool.some((t) => (t.a === n || t.b === n) && !eliminatedKeysBySeat[seat.idx]!.has(tileKey(t))),
+      )
+      .map((s) => s.idx);
+  }
+
+  // 4. Pola serangan: angka yang paling sering dibuang tiap pemain.
+  const playerTopNumber = (idx: number): number | null => {
+    const pat = patternBySeat[idx] ?? [];
+    let best: number | null = null;
+    let bestCount = 0;
+    for (const n of NUMBERS) {
+      if ((pat[n] ?? 0) > bestCount) {
+        bestCount = pat[n]!;
+        best = n;
+      }
+    }
+    return bestCount >= 2 ? best : null; // minimal 2× agar bukan kebetulan
+  };
+
+  const notes: Note[] = [];
+
+  // 3. Dominasi balak.
+  const balaks: BalakStat[] = NUMBERS.map((n) => {
+    const tile: Tile = { a: n, b: n };
+    const out = !poolKeys.has(tileKey(tile));
+    return {
+      n,
+      tile,
+      out,
+      seen: seenCount[n] ?? 0,
+      possibleHolders: out ? [] : canHoldNumber[n] ?? [],
+    };
+  });
+
+  // Skor alokasi global: prioritas balak, pola angka, dan angka yang hanya bisa
+  // dipegang satu pemain.
+  const scoreFor = (seatIdx: number, t: Tile): number => {
+    if (eliminatedKeysBySeat[seatIdx]!.has(tileKey(t))) return Number.NEGATIVE_INFINITY;
+    let score = 0;
+    if (t.a === t.b) {
+      score += 100 + (seenCount[t.a]! >= 5 ? 50 : seenCount[t.a]! * 4);
+    }
+    const pat = patternBySeat[seatIdx] ?? [];
+    score += ((pat[t.a] ?? 0) + (pat[t.b] ?? 0)) * 12;
+    // Angka yang hanya mungkin dipegang pemain ini → sinyal kuat.
+    score += (canHoldNumber[t.a]?.length === 1 ? 25 : 0);
+    score += (canHoldNumber[t.b]?.length === 1 ? 25 : 0);
+    // Seri (angka) yang sisanya tipis lebih mungkin ditahan.
+    score += Math.max(0, 3 - (numbers[t.a]?.remaining ?? 0)) * 3;
+    score += Math.max(0, 3 - (numbers[t.b]?.remaining ?? 0)) * 3;
+    return score;
+  };
+
+  const remainingCountBySeat: Record<number, number> = {};
+  for (const seat of seats)
+    remainingCountBySeat[seat.idx] = Math.max(0, TILES_PER_PLAYER - (playedBySeat[seat.idx] ?? []).length);
+
+  // Alokasi: dahulukan batu yang pilihannya paling sedikit (paling terbatas —
+  // mis. batu yang hanya mungkin dipegang satu pemain), lalu skor tertinggi.
+  type Plan = { tile: Tile; options: { seat: number; score: number }[] };
+  const plans: Plan[] = [];
+  for (const t of pool) {
+    const options = seats
+      .map((s) => ({ seat: s.idx, score: scoreFor(s.idx, t) }))
+      .filter((o) => Number.isFinite(o.score))
+      .sort((a, b) => b.score - a.score);
+    if (options.length) plans.push({ tile: t, options });
+  }
+  plans.sort(
+    (a, b) =>
+      a.options.length - b.options.length ||
+      b.options[0]!.score - a.options[0]!.score ||
+      tileKey(a.tile).localeCompare(tileKey(b.tile)),
+  );
+
+  const capacity: Record<number, number> = { ...remainingCountBySeat };
+  const assigned = new Set<string>();
+  const predictedBySeat: Record<number, Tile[]> = {};
+  for (const seat of seats) predictedBySeat[seat.idx] = [];
+  for (const plan of plans) {
+    const pick = plan.options.find((o) => (capacity[o.seat] ?? 0) > 0);
+    if (!pick) continue;
+    capacity[pick.seat] = (capacity[pick.seat] ?? 0) - 1;
+    assigned.add(tileKey(plan.tile));
+    predictedBySeat[pick.seat]!.push(plan.tile);
+  }
+  // Urutkan tebakan tiap pemain dari skor tertinggi (prioritas).
+  for (const seat of seats) {
+    predictedBySeat[seat.idx]!.sort(
+      (x, y) => scoreFor(seat.idx, y) - scoreFor(seat.idx, x) || tileKey(x).localeCompare(tileKey(y)),
     );
-    // Kandidat = pool dikurangi tebakan yang sudah dipakai untuk kursi lain.
-    const candidates = pool.filter(
-      (t) =>
-        !seats.some(
-          (other) => other.idx !== seat.idx && keyedBySeat[other.idx]!.has(tileKey(t)),
-        ),
-    );
-    const remainingCount = Math.max(0, TILES_PER_PLAYER - (counts[seat.idx] ?? 0));
+  }
+
+  const seatReports: SeatReport[] = seats.map((seat) => {
+    const eliminated = pool.filter((t) => eliminatedKeysBySeat[seat.idx]!.has(tileKey(t)));
+    const candidates = pool.filter((t) => !eliminatedKeysBySeat[seat.idx]!.has(tileKey(t)));
+    const remainingCount = remainingCountBySeat[seat.idx]!;
     return {
       idx: seat.idx,
       label: seat.label,
       role: seat.role,
-      predicted,
-      valid,
-      conflicts,
-      sharedWithOthers,
-      candidates,
+      playedTiles: playedBySeat[seat.idx] ?? [],
+      playedCount: (playedBySeat[seat.idx] ?? []).length,
       remainingCount,
+      pattern: patternBySeat[seat.idx] ?? [0, 0, 0, 0, 0, 0, 0],
+      candidates,
+      eliminated,
+      predicted: predictedBySeat[seat.idx]!,
+      inconsistent: candidates.length < remainingCount,
     };
   });
 
-  // Batu pool yang belum ditebak tepat sekali.
-  const claimed = new Set<string>();
-  for (const seat of seatPreds) for (const t of seat.valid) claimed.add(tileKey(t));
-  const unassigned = pool.filter((t) => !claimed.has(tileKey(t)));
-  const hasDuplicates = seatPreds.some((s) => s.sharedWithOthers.length > 0);
-  const complete = pool.length > 0 && unassigned.length === 0 && !hasDuplicates;
+  const unassigned = pool.filter((t) => !assigned.has(tileKey(t)));
 
-  return { seats: seatPreds, pool, unassigned, complete };
+  // ── Catatan penalaran (bahasa manusia) ──
+  const ownNumberCount = (n: number) => own.filter((t) => t.a === n || t.b === n).length;
+  for (const stat of numbers) {
+    if (stat.remaining > 0 && stat.seen > 0) {
+      notes.push({
+        kind: "eliminasi",
+        text: `Angka ${stat.n}: terlihat ${stat.seen}/7 (termasuk ${ownNumberCount(stat.n)} di tangan Anda) → sisa ${stat.remaining} batu berangka ${stat.n} di luar.`,
+      });
+    }
+  }
+  for (const seat of seatReports) {
+    const passes = passEndsBySeat[seat.idx] ?? [];
+    if (passes.length && seat.eliminated.length) {
+      const endsLabel = passes.map(([x, y]) => (x === y ? `${x}` : `${x} & ${y}`)).join(", ");
+      notes.push({
+        kind: "pas",
+        text: `${seat.label} pas saat ujung ${endsLabel} → ${seat.eliminated.length} batu berangka itu dicoret dari kemungkinan miliknya.`,
+      });
+    }
+    const top = playerTopNumber(seat.idx);
+    if (top !== null) {
+      notes.push({
+        kind: "pola",
+        text: `${seat.label} sering membuang angka ${top} (${seat.pattern[top]}×) → kemungkinan memegang sisa angka ${top}.`,
+      });
+    }
+    if (seat.playedCount > TILES_PER_PLAYER) {
+      notes.push({
+        kind: "umum",
+        text: `${seat.label} tercatat membuang ${seat.playedCount} batu (lebih dari 7) — periksa kembali catatan langkah.`,
+      });
+    }
+    if (seat.inconsistent) {
+      notes.push({
+        kind: "umum",
+        text: `${seat.label} wajib sisa ${seat.remainingCount} batu, tetapi hanya ${seat.candidates.length} kemungkinan — periksa lagi batu yang dicatat.`,
+      });
+    }
+  }
+  for (const b of balaks) {
+    if (!b.out && b.seen >= 4) {
+      const holders = b.possibleHolders.map((i) => SEAT_LABELS[i]).join(", ");
+      notes.push({
+        kind: "balak",
+        text: `Balak ${b.n}-${b.n} belum keluar padahal angka ${b.n} sudah terlihat ${b.seen}× → kemungkinan besar ditahan ${holders || "pemain lain"}.`,
+      });
+    }
+  }
+  for (const n of NUMBERS) {
+    const holders = canHoldNumber[n] ?? [];
+    const remaining = numbers[n]?.remaining ?? 0;
+    if (remaining > 0 && holders.length === 1) {
+      notes.push({
+        kind: "umum",
+        text: `Sisa ${remaining} batu berangka ${n} hanya mungkin dipegang ${SEAT_LABELS[holders[0]!]}.`,
+      });
+    }
+  }
+
+  return { pool, numbers, seats: seatReports, balaks, unassigned, notes };
 }

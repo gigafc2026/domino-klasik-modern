@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,20 +18,22 @@ import {
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import {
-  buildPredictionBoard,
+  buildReport,
   dedupeTiles,
+  parseEndsInput,
   parseTileInput,
   seatsForMode,
   tileDigits,
   tileKey,
-  type PlayedStep,
+  type LogEntry,
+  type Note,
   type PredictMode,
 } from "@/lib/domino/predict";
 import type { Tile } from "@/lib/domino/engine";
 import {
   AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
+  Ban,
   Eye,
   Info,
   ListChecks,
@@ -40,13 +42,10 @@ import {
   Plus,
   RotateCcw,
   Target,
-  Timer,
   Trash2,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const THINK_SECONDS = 30;
 
 /** Chip deretan batu domino (kecil). */
 function TileChips({
@@ -86,38 +85,13 @@ function DigitList({ tiles, className }: { tiles: Tile[]; className?: string }) 
   );
 }
 
-/** Input prediksi: cukup ketik dua angka per batu (00, 12, 66, …). */
-function TileInput({
-  id,
-  value,
-  onChange,
-  disabled,
-  placeholder,
-  onSubmit,
-}: {
-  id?: string;
-  value: string;
-  onChange: (v: string) => void;
-  disabled?: boolean;
-  placeholder?: string;
-  onSubmit?: () => void;
-}) {
-  return (
-    <Input
-      id={id}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" && onSubmit) onSubmit();
-      }}
-      disabled={disabled}
-      placeholder={placeholder}
-      inputMode="numeric"
-      autoComplete="off"
-      className="font-mono tracking-widest"
-    />
-  );
-}
+const NOTE_STYLE: Record<Note["kind"], { label: string; cls: string }> = {
+  eliminasi: { label: "Eliminasi angka", cls: "border-primary/40 bg-primary/5 text-primary" },
+  pas: { label: "Logika pas", cls: "border-gold/50 bg-gold/10 text-gold" },
+  balak: { label: "Dominasi balak", cls: "border-amber-500/50 bg-amber-500/10 text-amber-500" },
+  pola: { label: "Pola serangan", cls: "border-sky-500/40 bg-sky-500/10 text-sky-500" },
+  umum: { label: "Catatan", cls: "border-border/60 bg-muted/40 text-muted-foreground" },
+};
 
 export default function Prediksi() {
   const { signOut } = useAuth();
@@ -129,91 +103,62 @@ export default function Prediksi() {
   const [mode, setMode] = useState<PredictMode>("single");
   const [ownInput, setOwnInput] = useState("");
   const [phase, setPhase] = useState<"setup" | "predicting">("setup");
-  const [steps, setSteps] = useState<PlayedStep[]>([]);
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const [stepKind, setStepKind] = useState<"play" | "pass">("play");
   const [stepSlot, setStepSlot] = useState(1);
-  const [stepTile, setStepTile] = useState("");
+  const [stepValue, setStepValue] = useState("");
   const [stepError, setStepError] = useState<string | null>(null);
-  const [predInputs, setPredInputs] = useState<Record<number, string>>({ 1: "", 2: "", 3: "" });
-  const [secondsLeft, setSecondsLeft] = useState(THINK_SECONDS);
 
   const own = useMemo(() => dedupeTiles(parseTileInput(ownInput).tiles), [ownInput]);
   const ownErr = useMemo(() => parseTileInput(ownInput).error, [ownInput]);
   const seats = useMemo(() => seatsForMode(mode), [mode]);
 
-  const predictions = useMemo(() => {
-    const out: Record<number, Tile[]> = {};
-    for (const seat of seats) {
-      out[seat.idx] = dedupeTiles(parseTileInput(predInputs[seat.idx] ?? "").tiles);
-    }
-    return out;
-  }, [predInputs, seats]);
-
-  const board = useMemo(
-    () => buildPredictionBoard({ mode, own, steps, predictions }),
-    [mode, own, steps, predictions],
-  );
-  const anyConflict = board.seats.some(
-    (s) => s.conflicts.length > 0 || s.sharedWithOthers.length > 0,
-  );
-
-  // ── Waktu berpikir 30 detik: reset tiap ada langkah / isian baru. ──
-  useEffect(() => {
-    if (phase !== "predicting") return;
-    setSecondsLeft(THINK_SECONDS);
-    const id = window.setInterval(() => {
-      setSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [phase, steps.length, predInputs]);
+  const report = useMemo(() => buildReport({ mode, own, log }), [mode, own, log]);
+  const seatLabel = (slot: number) => seats.find((s) => s.idx === slot)?.label ?? `Kursi ${slot}`;
 
   const beginPrediction = () => {
     setPhase("predicting");
+    setLog([]);
+    setStepKind("play");
     setStepSlot(1);
-    setStepTile("");
-    setPredInputs({ 1: "", 2: "", 3: "" });
-    setSteps([]);
-  };
-
-  const editOwnTiles = () => {
-    setPhase("setup");
+    setStepValue("");
+    setStepError(null);
   };
 
   const resetAll = () => {
     setPhase("setup");
-    setSteps([]);
-    setStepTile("");
+    setLog([]);
+    setStepValue("");
     setStepError(null);
-    setPredInputs({ 1: "", 2: "", 3: "" });
     setOwnInput("");
   };
 
   const addStep = () => {
-    const parsed = parseTileInput(stepTile);
-    if (parsed.error) {
-      setStepError(parsed.error);
-      return;
+    if (stepKind === "play") {
+      const parsed = parseTileInput(stepValue);
+      if (parsed.error) return setStepError(parsed.error);
+      if (parsed.tiles.length !== 1)
+        return setStepError("Masukkan tepat satu batu (2 angka), contoh 00 atau 12.");
+      const tile = parsed.tiles[0]!;
+      if (own.some((t) => tileKey(t) === tileKey(tile)))
+        return setStepError("Batu itu milik Anda — catat batu yang dikeluarkan pemain lain saja.");
+      const already = log.some(
+        (e) => e.kind === "play" && tileKey(e.tile) === tileKey(tile),
+      );
+      if (already) return setStepError(`Batu ${tileDigits(tile)} sudah dicatat sebelumnya.`);
+      setStepError(null);
+      setLog((prev) => [...prev, { kind: "play", slot: stepSlot, tile }]);
+    } else {
+      const parsed = parseEndsInput(stepValue);
+      if (parsed.error) return setStepError(parsed.error);
+      if (!parsed.ends) return setStepError("Isi 2 angka ujung meja (contoh 46, atau 44 bila sama).");
+      setStepError(null);
+      setLog((prev) => [...prev, { kind: "pass", slot: stepSlot, ends: parsed.ends! }]);
     }
-    if (parsed.tiles.length !== 1) {
-      setStepError("Masukkan tepat satu batu (2 angka), contoh 00 atau 12.");
-      return;
-    }
-    const tile = parsed.tiles[0]!;
-    if (own.some((t) => tileKey(t) === tileKey(tile))) {
-      setStepError("Batu itu milik Anda — batu yang dikeluarkan pemain lain saja.");
-      return;
-    }
-    if (steps.some((s) => tileKey(s.tile) === tileKey(tile))) {
-      setStepError(`Batu ${tileDigits(tile)} sudah dicatat sebelumnya.`);
-      return;
-    }
-    setStepError(null);
-    setSteps((prev) => [...prev, { slot: stepSlot, tile }]);
-    setStepTile("");
+    setStepValue("");
   };
 
   const predicting = phase === "predicting";
-  const progress = Math.max(0, Math.min(100, (secondsLeft / THINK_SECONDS) * 100));
-  const stepSeatLabel = (slot: number) => seats.find((s) => s.idx === slot)?.label ?? `Kursi ${slot}`;
 
   return (
     <div className="relative min-h-dvh bg-background">
@@ -229,11 +174,7 @@ export default function Prediksi() {
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
           <Link to="/lobby" className="flex items-center gap-2">
             {brandLogo ? (
-              <img
-                src={brandLogo}
-                alt="Logo Orado Metro"
-                className="size-8 rounded-xl object-cover"
-              />
+              <img src={brandLogo} alt="Logo Orado Metro" className="size-8 rounded-xl object-cover" />
             ) : (
               <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <DominoTile tile={{ a: 6, b: 6 }} className="h-4 w-7 border-0 bg-transparent shadow-none" />
@@ -280,24 +221,20 @@ export default function Prediksi() {
             Prediksi batu pemain lain
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">
-            Menu terpisah dari meja permainan. Masukkan <b className="text-gold">batu Anda</b>, tekan{" "}
-            <b className="text-gold">Prediksi</b>, lalu catat <b className="text-gold">batu yang
-            dikeluarkan pemain lain langkah demi langkah</b>. Kolom tiap pemain otomatis diperbarui
-            memperkirakan batu apa saja yang masih mereka pegang.
+            Menu terpisah dari meja permainan. Masukkan <b className="text-gold">batu Anda</b>, lalu
+            catat <b className="text-gold">batu yang dikeluarkan</b> dan{" "}
+            <b className="text-gold">momen lawan pas</b> langkah demi langkah. Sistem menghitung
+            kemungkinan batu tiap pemain dengan logika eliminasi angka, analisis pas, dominasi balak,
+            dan pola buangan.
           </p>
           <p className="mt-2 text-xs text-white/50">
-            Aturan orado: satu set 28 batu (0–6), 7 batu per pemain, sisa batu tiap pemain = 7 − batu
-            yang sudah ia keluarkan.
+            Aturan orado: set 28 batu (0–6), tiap angka muncul 7×, 7 batu per pemain.
           </p>
         </section>
 
         {/* Pilih mode */}
         <section className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <Tabs
-            value={mode}
-            onValueChange={(v) => setMode(v as PredictMode)}
-            className="w-full max-w-md"
-          >
+          <Tabs value={mode} onValueChange={(v) => setMode(v as PredictMode)} className="w-full max-w-md">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="single" className="gap-1.5">
                 <Users className="size-4" /> 1v3 · Single
@@ -327,17 +264,20 @@ export default function Prediksi() {
               {predicting ? (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <TileChips tiles={own} empty="Belum ada batu." />
-                  <Button variant="ghost" size="sm" className="gap-2" onClick={editOwnTiles}>
+                  <Button variant="ghost" size="sm" className="gap-2" onClick={() => setPhase("setup")}>
                     <Pencil className="size-3.5" /> Ubah batu Anda
                   </Button>
                 </div>
               ) : (
                 <div className="mt-4 max-w-md">
-                  <TileInput
+                  <Input
                     id="own"
                     value={ownInput}
-                    onChange={setOwnInput}
+                    onChange={(e) => setOwnInput(e.target.value)}
                     placeholder="Contoh: 00 12 34 55 66 03 24"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="font-mono tracking-widest"
                   />
                   {ownErr ? (
                     <p className="mt-1 text-[11px] text-destructive">{ownErr}</p>
@@ -347,11 +287,7 @@ export default function Prediksi() {
                     </p>
                   )}
                   <TileChips tiles={own} className="mt-2" />
-                  <Button
-                    className="mt-4 gap-2"
-                    disabled={own.length === 0}
-                    onClick={beginPrediction}
-                  >
+                  <Button className="mt-4 gap-2" disabled={own.length === 0} onClick={beginPrediction}>
                     <Play className="size-4" /> Prediksi
                   </Button>
                 </div>
@@ -362,21 +298,50 @@ export default function Prediksi() {
 
         {predicting && (
           <>
-            {/* Langkah 2 — catat batu yang dikeluarkan */}
+            {/* Langkah 2 — catat langkah meja */}
             <section className="mt-6">
               <Card className="shadow-soft">
                 <CardContent className="pt-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="flex items-center gap-2 text-sm font-semibold">
-                      <ListChecks className="size-4 text-primary" /> Langkah 2 · Catat batu yang
-                      dikeluarkan pemain lain
+                      <ListChecks className="size-4 text-primary" /> Langkah 2 · Catat langkah di meja
                     </h2>
                     <Badge variant="secondary" className="text-[10px]">
-                      {steps.length} langkah tercatat
+                      {log.length} langkah tercatat
                     </Badge>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-end gap-2">
+                  <div className="mt-4 flex flex-wrap items-end gap-3">
+                    <div>
+                      <label className="text-xs font-medium">Jenis langkah</label>
+                      <div className="mt-1 flex gap-1">
+                        <Button
+                          size="sm"
+                          variant={stepKind === "play" ? "default" : "outline"}
+                          className="h-9 gap-1.5"
+                          onClick={() => {
+                            setStepKind("play");
+                            setStepValue("");
+                            setStepError(null);
+                          }}
+                        >
+                          <Plus className="size-3.5" /> Buang batu
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={stepKind === "pass" ? "default" : "outline"}
+                          className="h-9 gap-1.5"
+                          onClick={() => {
+                            setStepKind("pass");
+                            setStepValue("");
+                            setStepError(null);
+                          }}
+                        >
+                          <Ban className="size-3.5" /> Pas
+                        </Button>
+                      </div>
+                    </div>
+
                     <div>
                       <label className="text-xs font-medium">Pemain</label>
                       <div className="mt-1 flex gap-1">
@@ -393,44 +358,58 @@ export default function Prediksi() {
                         ))}
                       </div>
                     </div>
+
                     <div>
-                      <label htmlFor="step-tile" className="text-xs font-medium">
-                        Batu (contoh 12)
+                      <label htmlFor="step-value" className="text-xs font-medium">
+                        {stepKind === "play" ? "Batu (contoh 12)" : "Ujung meja (contoh 46)"}
                       </label>
-                      <TileInput
-                        id="step-tile"
-                        value={stepTile}
-                        onChange={(v) => {
-                          setStepTile(v);
+                      <Input
+                        id="step-value"
+                        value={stepValue}
+                        onChange={(e) => {
+                          setStepValue(e.target.value);
                           setStepError(null);
                         }}
-                        onSubmit={addStep}
-                        placeholder="00"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") addStep();
+                        }}
+                        placeholder={stepKind === "play" ? "00" : "46"}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        className="font-mono tracking-widest"
                       />
                     </div>
+
                     <Button className="gap-1.5" onClick={addStep}>
                       <Plus className="size-4" /> Tambah langkah
                     </Button>
                   </div>
                   {stepError && <p className="mt-2 text-[11px] text-destructive">{stepError}</p>}
 
-                  {steps.length > 0 && (
+                  {log.length > 0 && (
                     <div className="mt-4 space-y-1.5">
-                      {steps.map((s, i) => (
+                      {log.map((e, i) => (
                         <div
                           key={i}
                           className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-1.5 text-xs"
                         >
                           <span className="flex items-center gap-2">
                             <span className="w-6 text-muted-foreground">{i + 1}.</span>
-                            <span className="font-medium">{stepSeatLabel(s.slot)}</span>
-                            <span className="font-mono tracking-widest text-muted-foreground">
-                              {tileDigits(s.tile)}
-                            </span>
+                            <span className="font-medium">{seatLabel(e.slot)}</span>
+                            {e.kind === "play" ? (
+                              <span className="font-mono tracking-widest text-muted-foreground">
+                                buang {tileDigits(e.tile)}
+                              </span>
+                            ) : (
+                              <span className="font-mono tracking-widest text-gold">
+                                pas (ujung {e.ends[0]}
+                                {e.ends[0] === e.ends[1] ? "" : ` & ${e.ends[1]}`})
+                              </span>
+                            )}
                           </span>
                           <button
                             className="text-muted-foreground hover:text-destructive"
-                            onClick={() => setSteps((prev) => prev.filter((_, j) => j !== i))}
+                            onClick={() => setLog((prev) => prev.filter((_, j) => j !== i))}
                             title="Hapus langkah"
                           >
                             <Trash2 className="size-3.5" />
@@ -439,59 +418,134 @@ export default function Prediksi() {
                       ))}
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            </section>
 
-                  {/* Waktu berpikir */}
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2 text-xs font-medium">
-                      <Timer className="size-4 text-primary" /> Waktu berpikir 30 detik
-                    </div>
-                    <div className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-all duration-1000 ease-linear",
-                          secondsLeft <= 10 ? "bg-destructive" : "bg-primary",
-                        )}
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                    <Badge
-                      variant={secondsLeft <= 10 ? "destructive" : "secondary"}
-                      className="text-[10px]"
-                    >
-                      {secondsLeft > 0 ? `Sisa ${secondsLeft}s` : "Waktu habis"}
+            {/* Ringkasan + catatan penalaran */}
+            <section className="mt-6 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 text-sm font-semibold">
+                      <ListChecks className="size-4 text-primary" /> Eliminasi angka (0–6)
+                    </h2>
+                    <Badge variant="secondary" className="text-[10px]">
+                      7 kemunculan/angka
                     </Badge>
-                    <span className="text-[11px] text-muted-foreground">
-                      Reset otomatis tiap ada langkah/isian baru.
-                    </span>
+                  </div>
+                  <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+                    Sisa = 7 − (angka terlihat di tangan Anda + di meja). Sisa ini dipegang pemain lain.
+                  </p>
+                  <div className="mt-3 space-y-1.5">
+                    {report.numbers.map((s) => (
+                      <div key={s.n} className="flex items-center gap-3 text-xs">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted font-bold">
+                          {s.n}
+                        </span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className={cn(
+                              "h-full rounded-full",
+                              s.remaining === 0 ? "bg-muted-foreground/40" : "bg-primary",
+                            )}
+                            style={{ width: `${(s.remaining / 7) * 100}%` }}
+                          />
+                        </div>
+                        <span className="w-24 shrink-0 text-right text-muted-foreground">
+                          lihat {s.seen} · sisa{" "}
+                          <b className={s.remaining === 0 ? "text-muted-foreground" : "text-foreground"}>
+                            {s.remaining}
+                          </b>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold">
+                    <Info className="size-4 text-primary" /> Logika berpikir
+                  </h2>
+                  {report.notes.length === 0 ? (
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Catat langkah di meja untuk mulai membaca kartu lawan.
+                    </p>
+                  ) : (
+                    <div className="mt-3 max-h-80 space-y-1.5 overflow-y-auto pr-1">
+                      {report.notes.map((n, i) => {
+                        const st = NOTE_STYLE[n.kind];
+                        return (
+                          <div key={i} className={cn("rounded-lg border px-2.5 py-1.5 text-[11px] leading-5", st.cls)}>
+                            <span className="mr-1 font-semibold">{st.label}:</span>
+                            {n.text}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </section>
+
+            {/* Balak */}
+            <section className="mt-6">
+              <Card className="shadow-soft">
+                <CardContent className="pt-6">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold">
+                    <AlertTriangle className="size-4 text-amber-500" /> Dominasi balak
+                  </h2>
+                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                    {report.balaks.map((b) => (
+                      <div
+                        key={b.n}
+                        className={cn(
+                          "rounded-xl border p-2 text-center text-[11px]",
+                          b.out
+                            ? "border-border/60 bg-muted/30"
+                            : b.seen >= 4
+                              ? "border-amber-500/60 bg-amber-500/10"
+                              : "border-border/60",
+                        )}
+                      >
+                        <DominoTile
+                          tile={b.tile}
+                          className="mx-auto h-7 w-14"
+                          faceDown={false}
+                        />
+                        <div className="mt-1.5 font-medium">
+                          {b.out ? "sudah keluar" : "belum keluar"}
+                        </div>
+                        <div className="text-muted-foreground">angka {b.n} lihat {b.seen}×</div>
+                      </div>
+                    ))}
                   </div>
                 </CardContent>
               </Card>
             </section>
 
-            {/* Langkah 3 — kolom prediksi per pemain */}
+            {/* Kolom prediksi per pemain */}
             <section className="mt-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-                  <Target className="size-5 text-gold" /> Langkah 3 · Prediksi tiap pemain
+                  <Target className="size-5 text-gold" /> Perkiraan batu tiap pemain
                 </h2>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Badge variant="secondary" className="text-[10px]">
-                    {board.pool.length} batu belum terlihat
+                    {report.pool.length} batu belum terlihat
                   </Badge>
-                  {board.complete ? (
-                    <Badge className="gap-1 bg-emerald-500/15 text-[10px] text-emerald-500">
-                      <CheckCircle2 className="size-3" /> Lengkap
-                    </Badge>
-                  ) : (
+                  {report.unassigned.length > 0 && (
                     <Badge variant="outline" className="text-[10px]">
-                      {board.unassigned.length} belum ditebak
+                      {report.unassigned.length} belum teralokasi
                     </Badge>
                   )}
                 </div>
               </div>
 
               <div className="grid gap-4 md:grid-cols-3">
-                {board.seats.map((seat) => (
+                {report.seats.map((seat) => (
                   <Card key={seat.idx} className="flex flex-col shadow-soft">
                     <CardContent className="flex flex-1 flex-col pt-6">
                       <div className="flex items-center justify-between gap-2">
@@ -511,54 +565,58 @@ export default function Prediksi() {
 
                       <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                         <span>Sisa batu dipegang</span>
-                        <span className="font-semibold text-foreground">
-                          {seat.remainingCount} batu
-                        </span>
+                        <span className="font-semibold text-foreground">{seat.remainingCount} batu</span>
                       </div>
-
-                      <div className="mt-3">
-                        <label htmlFor={`pred-${seat.idx}`} className="text-xs font-medium">
-                          Prediksi batu pemain ini
-                        </label>
-                        <TileInput
-                          id={`pred-${seat.idx}`}
-                          value={predInputs[seat.idx] ?? ""}
-                          onChange={(v) =>
-                            setPredInputs((prev) => ({ ...prev, [seat.idx]: v }))
-                          }
-                          placeholder="Contoh: 00 12 34 55 66"
-                        />
+                      <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                        <span>Sudah membuang</span>
+                        <span>{seat.playedCount} batu</span>
                       </div>
+                      {(() => {
+                        const top = seat.pattern
+                          .map((c, n) => ({ c, n }))
+                          .filter((x) => x.c >= 1)
+                          .sort((a, b) => b.c - a.c)
+                          .slice(0, 3);
+                        return top.length > 0 ? (
+                          <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                            <span>Pola angka:</span>
+                            {top.map((x) => (
+                              <span key={x.n} className="rounded-md bg-muted px-1.5 py-0.5 font-mono">
+                                {x.n}×{x.c}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null;
+                      })()}
 
                       <div className="mt-3">
                         <p className="text-[11px] font-medium text-muted-foreground">
-                          Tebakan Anda
+                          Perkiraan batu (terurut prioritas)
                         </p>
                         <TileChips
-                          tiles={seat.valid}
+                          tiles={seat.predicted}
                           className="mt-1"
-                          empty="Belum ada tebakan valid."
+                          empty="Belum ada perkiraan."
                         />
-                        {seat.conflicts.length > 0 && (
-                          <p className="mt-2 flex items-start gap-1.5 text-[11px] text-destructive">
-                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                            Sudah terlihat (tidak mungkin): {seat.conflicts.map(tileDigits).join(", ")}
-                          </p>
-                        )}
-                        {seat.sharedWithOthers.length > 0 && (
-                          <p className="mt-1 flex items-start gap-1.5 text-[11px] text-gold">
-                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                            Juga ditebak untuk pemain lain:{" "}
-                            {seat.sharedWithOthers.map(tileDigits).join(", ")}
-                          </p>
-                        )}
                       </div>
 
                       <div className="mt-3 flex-1 rounded-xl border border-dashed border-border/70 bg-muted/20 p-2.5">
-                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                          <Info className="size-3.5" /> Masih mungkin dipegang pemain ini
+                        <p className="text-[11px] font-medium text-muted-foreground">
+                          Semua batu yang mungkin ia pegang
                         </p>
                         <DigitList tiles={seat.candidates} className="mt-1.5" />
+                        {seat.eliminated.length > 0 && (
+                          <p className="mt-2 text-[11px] text-gold">
+                            {seat.eliminated.length} batu dicoret karena pernah pas.
+                          </p>
+                        )}
+                        {seat.inconsistent && (
+                          <p className="mt-2 flex items-start gap-1.5 text-[11px] text-destructive">
+                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                            Wajib sisa {seat.remainingCount} batu, tapi hanya {seat.candidates.length}{" "}
+                            kemungkinan — periksa catatan langkah.
+                          </p>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -570,12 +628,6 @@ export default function Prediksi() {
               <Button variant="ghost" className="gap-2" onClick={resetAll}>
                 <RotateCcw className="size-4" /> Reset semua
               </Button>
-              {board.unassigned.length > 0 && !anyConflict && (
-                <span className="text-[11px] text-muted-foreground">
-                  Sisa {board.unassigned.length} batu belum ditebak — bagi ke kolom tiap pemain
-                  sesuai sisa batu mereka.
-                </span>
-              )}
             </div>
           </>
         )}
