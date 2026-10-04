@@ -22,6 +22,7 @@ import {
   UserCheck,
   ShieldCheck,
   Sparkles,
+  Target,
   X,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
@@ -258,6 +259,11 @@ export default function Lobby() {
           <nav className="flex items-center gap-1 text-sm">
             <FullscreenButton />
             <Button variant="ghost" size="sm" asChild>
+              <Link to="/prediksi" className="gap-1.5">
+                <Target className="size-4" /> Prediksi
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" asChild>
               <Link to="/berita">Berita</Link>
             </Button>
             <Button variant="ghost" size="sm" asChild>
@@ -405,6 +411,35 @@ export default function Lobby() {
               <p className="mt-4 text-xs leading-5 text-muted-foreground">
                 Hasil lawan bot tidak mengubah peringkat. Daftar turnamen gratis untuk masuk papan peringkat.
               </p>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* ── Menu Prediksi (terpisah dari meja permainan) ── */}
+        <section className="mt-10 landscape-short:mt-6">
+          <Card className="overflow-hidden shadow-soft">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+                  <Target className="size-6" />
+                </span>
+                <div>
+                  <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+                    Menu Prediksi
+                  </h2>
+                  <p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">
+                    Alat bantu terpisah dari meja: masukkan batu Anda dan batu yang sudah turun,
+                    lalu tebak batu yang dipegang tiap pemain lain — untuk meja <b>1v3</b> maupun{" "}
+                    <b>2v2</b>. Input cukup 2 angka per batu (00 = 0:0, 12 = 1:2) dengan waktu
+                    berpikir 30 detik.
+                  </p>
+                </div>
+              </div>
+              <Button size="lg" className="gap-2" asChild>
+                <Link to="/prediksi">
+                  Buka menu prediksi <ArrowRight className="size-4" />
+                </Link>
+              </Button>
             </CardContent>
           </Card>
         </section>
