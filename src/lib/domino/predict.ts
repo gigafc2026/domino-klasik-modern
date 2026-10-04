@@ -295,6 +295,29 @@ export function buildReport(opts: {
     };
   });
 
+  // Kecenderungan "turunkan balak lebih dahulu": pemain yang memegang balak n-n
+  // DAN masih punya opsi batu sejenis (berangka n) lain — contoh pegang 6:6 dan
+  // 6:4 — cenderung membuang balaknya lebih dulu. Hitung berapa opsi sejenis yang
+  // masih bisa dipegang tiap kursi (di luar balaknya sendiri).
+  const sameNumberOptionsBySeat: Record<number, number[]> = {};
+  for (const seat of seats) {
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    for (const t of pool) {
+      if (t.a === t.b) continue; // balak sendiri bukan "batu sejenis"
+      if (eliminatedKeysBySeat[seat.idx]!.has(tileKey(t))) continue;
+      counts[t.a] = (counts[t.a] ?? 0) + 1;
+      counts[t.b] = (counts[t.b] ?? 0) + 1;
+    }
+    sameNumberOptionsBySeat[seat.idx] = counts;
+  }
+
+  // Apakah kursi ini masih mungkin memegang balak n-n (ada di pool & tidak
+  // tereliminasi oleh catatan "pas"-nya)?
+  const canHoldBalak = (seatIdx: number, n: number): boolean => {
+    const key = tileKey({ a: n, b: n });
+    return poolKeys.has(key) && !eliminatedKeysBySeat[seatIdx]!.has(key);
+  };
+
   // Skor alokasi global: prioritas balak, pola angka, dan angka yang hanya bisa
   // dipegang satu pemain.
   const scoreFor = (seatIdx: number, t: Tile): number => {
@@ -302,6 +325,14 @@ export function buildReport(opts: {
     let score = 0;
     if (t.a === t.b) {
       score += 100 + (seenCount[t.a]! >= 5 ? 50 : seenCount[t.a]! * 4);
+      // Punya balak + batu sejenis lain → balak diprioritaskan keluar lebih dulu,
+      // jadi skornya naik makin banyak opsi sejenis yang masih bisa dipegang.
+      const sameOpts = sameNumberOptionsBySeat[seatIdx]?.[t.a] ?? 0;
+      score += Math.min(sameOpts, 4) * 20;
+    } else {
+      // Batu sejenis dengan balak yang mungkin ia pegang → kelompok kedua:
+      // balak keluar duluan, batu sejenis (mis. 6:4 saat pegang 6:6) menyusul.
+      if (canHoldBalak(seatIdx, t.a) || canHoldBalak(seatIdx, t.b)) score += 10;
     }
     const pat = patternBySeat[seatIdx] ?? [];
     score += ((pat[t.a] ?? 0) + (pat[t.b] ?? 0)) * 12;
@@ -421,6 +452,21 @@ export function buildReport(opts: {
         kind: "balak",
         text: `Balak ${b.n}-${b.n} belum keluar padahal angka ${b.n} sudah terlihat ${b.seen}× → kemungkinan besar ditahan ${holders || "pemain lain"}.`,
       });
+    }
+  }
+  // Kecenderungan menurunkan balak lebih dulu bila masih ada batu sejenis.
+  for (const seat of seatReports) {
+    for (const t of seat.predicted) {
+      if (t.a !== t.b) continue;
+      const sameOthers = seat.candidates.filter(
+        (c) => c.a !== c.b && (c.a === t.a || c.b === t.a),
+      );
+      if (sameOthers.length > 0) {
+        notes.push({
+          kind: "balak",
+          text: `${seat.label} diprediksi memegang balak ${t.a}-${t.a} dengan ${sameOthers.length} opsi batu sejenis berangka ${t.a} (mis. ${tileDigits(sameOthers[0]!)}) → cenderung menurunkan balak lebih dahulu, batu sejenis menyusul setelahnya.`,
+        });
+      }
     }
   }
   for (const n of NUMBERS) {
