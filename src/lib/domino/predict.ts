@@ -123,6 +123,18 @@ export type LogEntry =
   | { kind: "play"; slot: number; tile: Tile }
   | { kind: "pass"; slot: number; ends: [number, number] };
 
+/**
+ * Sisa batu di tangan Anda setelah beberapa batu Anda sendiri ikut dibuang
+ * (kursi 0). Simulasi tetap akurat seiring permainan berjalan, sehingga
+ * perkiraan batu lawan makin mendekati kenyataan.
+ */
+export function remainingOwn(own: Tile[], log: LogEntry[]): Tile[] {
+  const playedKeys = new Set(
+    log.filter((e) => e.kind === "play" && e.slot === 0).map((e) => tileKey((e as { tile: Tile }).tile)),
+  );
+  return own.filter((t) => !playedKeys.has(tileKey(t)));
+}
+
 // ── Laporan penalaran ───────────────────────────────────────────────────────
 
 export type NumberStat = {
@@ -186,9 +198,12 @@ export function buildReport(opts: {
   own: Tile[];
   log: LogEntry[];
 }): PredictionReport {
-  const { mode, own, log } = opts;
+  const { mode, own: ownInitial, log } = opts;
   const seats = seatsForMode(mode);
+  // Batu yang sudah turun ke meja — termasuk batu yang Anda sendiri buang.
   const played = log.filter((e): e is { kind: "play"; slot: number; tile: Tile } => e.kind === "play").map((e) => e.tile);
+  // Sisa batu di tangan Anda (batu Anda yang sudah dibuang tidak lagi di tangan).
+  const own = remainingOwn(ownInitial, log);
   const pool = unseenPool(own, played);
   const poolKeys = new Set(pool.map(tileKey));
 

@@ -22,6 +22,7 @@ import {
   dedupeTiles,
   parseEndsInput,
   parseTileInput,
+  remainingOwn,
   seatsForMode,
   tileDigits,
   tileKey,
@@ -114,7 +115,15 @@ export default function Prediksi() {
   const seats = useMemo(() => seatsForMode(mode), [mode]);
 
   const report = useMemo(() => buildReport({ mode, own, log }), [mode, own, log]);
-  const seatLabel = (slot: number) => seats.find((s) => s.idx === slot)?.label ?? `Kursi ${slot}`;
+  // Sisa batu di tangan Anda (berkurang bila Anda ikut membuang di simulasi).
+  const ownRemaining = useMemo(() => remainingOwn(own, log), [own, log]);
+  // Kursi pada form langkah: termasuk kursi Anda sendiri (0) agar bisa ikut membuang.
+  const stepSeats = useMemo(
+    () => [{ idx: 0, label: "Bawah (Anda)" }, ...seats.map((s) => ({ idx: s.idx, label: s.label }))],
+    [seats],
+  );
+  const seatLabel = (slot: number) =>
+    stepSeats.find((s) => s.idx === slot)?.label ?? `Kursi ${slot}`;
 
   const beginPrediction = () => {
     setPhase("predicting");
@@ -140,12 +149,17 @@ export default function Prediksi() {
       if (parsed.tiles.length !== 1)
         return setStepError("Masukkan tepat satu batu (2 angka), contoh 00 atau 12.");
       const tile = parsed.tiles[0]!;
-      if (own.some((t) => tileKey(t) === tileKey(tile)))
-        return setStepError("Batu itu milik Anda — catat batu yang dikeluarkan pemain lain saja.");
       const already = log.some(
         (e) => e.kind === "play" && tileKey(e.tile) === tileKey(tile),
       );
       if (already) return setStepError(`Batu ${tileDigits(tile)} sudah dicatat sebelumnya.`);
+      if (stepSlot === 0) {
+        // Anda ikut membuang: batu harus masih ada di sisa batu Anda.
+        if (!ownRemaining.some((t) => tileKey(t) === tileKey(tile)))
+          return setStepError("Batu itu bukan sisa batu Anda (mungkin sudah dibuang).");
+      } else if (ownRemaining.some((t) => tileKey(t) === tileKey(tile))) {
+        return setStepError("Batu itu masih di tangan Anda — tidak mungkin dibuang pemain lain.");
+      }
       setStepError(null);
       setLog((prev) => [...prev, { kind: "play", slot: stepSlot, tile }]);
     } else {
@@ -222,7 +236,7 @@ export default function Prediksi() {
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">
             Menu terpisah dari meja permainan. Masukkan <b className="text-gold">batu Anda</b>, lalu
-            catat <b className="text-gold">batu yang dikeluarkan</b> dan{" "}
+            catat <b className="text-gold">batu yang dikeluarkan</b> (termasuk batu Anda sendiri) dan{" "}
             <b className="text-gold">momen lawan pas</b> langkah demi langkah. Sistem menghitung
             kemungkinan batu tiap pemain dengan logika eliminasi angka, analisis pas, dominasi balak,
             dan pola buangan.
@@ -262,11 +276,16 @@ export default function Prediksi() {
                 </Badge>
               </div>
               {predicting ? (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <TileChips tiles={own} empty="Belum ada batu." />
-                  <Button variant="ghost" size="sm" className="gap-2" onClick={() => setPhase("setup")}>
-                    <Pencil className="size-3.5" /> Ubah batu Anda
-                  </Button>
+                <div className="mt-4 space-y-2">
+                  <TileChips tiles={ownRemaining} empty="Semua batu Anda sudah dibuang." />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      Sisa {ownRemaining.length} dari {own.length} batu di tangan Anda.
+                    </span>
+                    <Button variant="ghost" size="sm" className="gap-2" onClick={() => setPhase("setup")}>
+                      <Pencil className="size-3.5" /> Ubah batu Anda
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="mt-4 max-w-md">
@@ -310,6 +329,10 @@ export default function Prediksi() {
                       {log.length} langkah tercatat
                     </Badge>
                   </div>
+                  <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+                    Pilih pemain <b>Bawah (Anda)</b> bila Anda sendiri yang membuang — sisa batu Anda
+                    ikut berkurang sehingga perkiraan makin akurat.
+                  </p>
 
                   <div className="mt-4 flex flex-wrap items-end gap-3">
                     <div>
@@ -344,8 +367,8 @@ export default function Prediksi() {
 
                     <div>
                       <label className="text-xs font-medium">Pemain</label>
-                      <div className="mt-1 flex gap-1">
-                        {seats.map((s) => (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {stepSeats.map((s) => (
                           <Button
                             key={s.idx}
                             size="sm"

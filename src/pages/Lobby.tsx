@@ -429,7 +429,7 @@ export default function Lobby() {
                   </h2>
                   <p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">
                     Alat bantu terpisah dari meja: masukkan batu Anda, tekan <b>Prediksi</b>, lalu
-                    catat batu yang dikeluarkan dan <b>momen lawan pas</b> langkah demi langkah —
+                    catat batu yang dikeluarkan (termasuk batu Anda sendiri) dan <b>momen lawan pas</b> langkah demi langkah —
                     logika eliminasi angka, analisis pas, dominasi balak, dan pola buangan
                     memperkirakan batu tiap pemain. Untuk meja <b>1v3</b> maupun <b>2v2</b>.
                     Input cukup 2 angka per batu (00 = 0:0, 12 = 1:2).
