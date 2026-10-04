@@ -12,6 +12,7 @@ import { LandscapeHint } from "@/components/LandscapeHint";
 import { cn } from "@/lib/utils";
 import { registrationClosesAt } from "@/lib/domino/tournament-timeline";
 import { getSiteTheme, DEFAULT_SITE_THEME_ID, siteHeroStyle } from "@/lib/domino/site-themes";
+import { randomBotIdentities, type Identity } from "../lib/domino/names";
 import {
   ArrowLeft,
   Bot,
@@ -22,6 +23,8 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+
+function sisa(ms: number): string {
 
 function sisa(ms: number): string {
   if (ms <= 0) return "sekarang";
@@ -127,6 +130,22 @@ export default function RuangTungguTurnamen() {
   }
 
   const t = tournament;
+  const botIdentities: Identity[] = [];
+  for (let i = 0; i < bots; i++) {
+    const identity = randomBotIdentities(1)[0];
+    if (identity) botIdentities.push(identity);
+  }
+  const isMyBot = (i: number): boolean =>
+    myId != null && botIdentities[i]?.name != null && botIdentities[i]?.name !== "Pemain";
+
+  const botIdentities: Identity[] = [];
+  for (let i = 0; i < bots; i++) {
+    const identity = randomBotIdentities(1)[0];
+    if (identity) botIdentities.push(identity);
+  }
+  const isMyBot = (i: number): boolean =>
+    myId != null && botIdentities[i]?.name != null && botIdentities[i]?.name !== "Pemain";
+
   const isPartner = t.type === "partner";
   const regs = (allRegs ?? []).filter((r) => r.tournamentId === t._id);
   const info = new Map<string, { name: string; image: string | null }>(
@@ -136,6 +155,14 @@ export default function RuangTungguTurnamen() {
   const imageOf = (uid: string) => info.get(uid)?.image ?? null;
   const registered = myRegs?.some((r) => r.tournamentId === t._id) ?? false;
   const bots = t.bots ?? 0;
+  const botIdentities: Identity[] = [];
+  for (let i = 0; i < bots; i++) {
+    const identity = randomBotIdentities(1)[0];
+    if (identity) botIdentities.push(identity);
+  }
+  const isMyBot = (i: number): boolean =>
+    myId != null && botIdentities[i]?.name != null && botIdentities[i]?.name !== "Pemain";
+
   const count = isPartner
     ? new Set(regs.map((r) => r.teamId ?? r.userId)).size + bots
     : regs.length + bots;
@@ -411,22 +438,34 @@ export default function RuangTungguTurnamen() {
                                 {uid === myId && " (Anda)"}
                               </span>
                             </>
+                          )
                           ) : isBot ? (
                             <>
                               <span className="flex size-6 items-center justify-center rounded-full bg-muted">
                                 <Bot className="size-3.5 text-muted-foreground" />
                               </span>
-                              <span className="text-muted-foreground">Bot</span>
+                              <span className="text-xs font-semibold">
+                                {botIdentities[i]?.name ?? "Bot"}
+                              </span>
+                              <Avatar className="size-4">
+                                <AvatarImage
+                                  src={botIdentities[i]?.avatar ?? undefined}
+                                  alt={botIdentities[i]?.name ?? ""}
+                                  className="object-cover"
+                                />
+                                <AvatarFallback className="bg-muted text-[10px]">
+                                  {botIdentities[i]?.name?.trim().slice(0, 1).toUpperCase() ?? "?"}
+                                </AvatarFallback>
+                              </Avatar>
                             </>
                           ) : (
                             <span className="pl-7 text-muted-foreground/60">
                               Menunggu peserta…
                             </span>
-                          )}
+                          )
                         </li>
                       );
                     })}
-                  </ul>
                 </div>
               );
             })}
