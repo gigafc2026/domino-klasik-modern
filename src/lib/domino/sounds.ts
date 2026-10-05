@@ -339,8 +339,12 @@ export function playShuffle() {
   noiseBurst(c, 1.2, 0.32, 850, 0.18); // sapuan akhir (batu dikumpulkan)
 }
 
-/** Sorak massa + teriakan "Orado!" — saat batu habis di kedua ujung (poin 2×). */
-export function playCrowdRoar() {
+/**
+ * Sorak massa + teriakan "Orado!" — saat batu habis di kedua ujung (poin 2×).
+ * Karakter suara teriakan mengikuti avatar penyelesai: laki-laki → orang tua
+ * serak, perempuan → wanita lembut.
+ */
+export function playCrowdRoar(gender: "male" | "female" = "male") {
   const c = ac();
   if (!c) return;
   // Gelombang sorak massa: noise dengan envelope naik-turun halus.
@@ -369,15 +373,16 @@ export function playCrowdRoar() {
   };
   swell(0, 1.9, 850, 0.5); // sorak tengah
   swell(0.05, 1.9, 300, 0.35); // gemuruh bawah
-  // Teriakan "Orado!" — pengucapan Indonesia karakter orang tua bila tersedia;
-  // tanpa suara sistem, jatuh ke vokal sintetis di atas sorakan.
+  // Teriakan "Orado!" — pengucapan Indonesia sesuai karakter gender penyelesai
+  // bila tersedia; tanpa suara sistem, jatuh ke vokal sintetis di atas sorakan.
   const shout = () => {
     vowel(c, 0, 0.44, 400, 800, 0.34, 104); // "o"
     vowel(c, 0.44, 0.5, 760, 1200, 0.4, 110); // "ra"
     vowel(c, 0.94, 0.9, 360, 720, 0.34, 96); // "do"
     tone(c, { freq: 587.33, at: 0.94, dur: 0.9, type: "sine", gain: 0.045 }); // harmonis di atas
   };
-  if (!speakIndonesian("Orado!", shout, 1500)) enqueueLocal(shout, 1900);
+  const profile = gender === "female" ? SOFT_FEMALE_TTS : ELDERLY_TTS;
+  if (!speakIndonesian("Orado!", shout, 1500, profile)) enqueueLocal(shout, 1900);
 }
 
 /** Fanfare meriah saat set/permainan selesai. */

@@ -180,8 +180,17 @@ export default function MejaOnline() {
       const special =
         state.roundResult?.kind === "habis_dua_ujung" ||
         state.roundResult?.kind === "habis_balak_sempurna";
-      if (special) playCrowdRoar(); // sorak + teriakan "Orado!" (orang tua)
-      else playRoundEnd();
+      if (special) {
+        // Sorak + teriakan "Orado" mengikuti avatar penyelesai batu terakhir:
+        // laki-laki → orang tua serak, perempuan → wanita lembut.
+        // Mode 2v2 menyimpan winnerPlayerIdx; mode single menyimpan winnerIdx.
+        const rr = state.roundResult as
+          | { winnerPlayerIdx?: number | null; winnerIdx?: number | null }
+          | null;
+        const fin = rr?.winnerPlayerIdx ?? rr?.winnerIdx ?? null;
+        const avatar = state.players[fin ?? -1]?.avatar ?? (fin === 0 ? user?.image : undefined);
+        playCrowdRoar(avatarGender(avatar));
+      } else playRoundEnd();
     }
     if ((state.phase === "setEnd" || state.phase === "gameEnd") && prev.phase !== state.phase)
       playVictory();

@@ -87,8 +87,13 @@ export function useSingleGame(playerName: string, playerAvatar?: string | null) 
       const special =
         state.roundResult?.kind === "habis_dua_ujung" ||
         state.roundResult?.kind === "habis_balak_sempurna";
-      if (special) playCrowdRoar(); // sorak + teriakan "Orado!" (orang tua)
-      else playRoundEnd();
+      if (special) {
+        // Sorak + teriakan "Orado" mengikuti avatar penyelesai batu terakhir:
+        // laki-laki → orang tua serak, perempuan → wanita lembut.
+        const fin = state.roundResult?.winnerIdx;
+        const avatar = state.players[fin ?? -1]?.avatar ?? (fin === 0 ? playerAvatar : undefined);
+        playCrowdRoar(avatarGender(avatar));
+      } else playRoundEnd();
     }
     if (state.phase === "gameEnd" && prev.phase !== "gameEnd") playVictory();
   }, [state]);
