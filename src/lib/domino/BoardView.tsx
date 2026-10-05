@@ -17,10 +17,10 @@ import { DominoTile } from "./DominoTile";
  *    dari ujung kiri/kanan, yaitu batu pertama kolom belokan) diletakkan MENYAMPING
  *    (mendatar, 2U x U) agar tidak menyilang baris dan tidak menabrak kolom belokan.
  *
- * Koordinat dunia: x ke kanan, y ke bawah, satuan U = sisi pendek batu (40px).
+ * Koordinat dunia: x ke kanan, y ke bawah, satuan U = sisi pendek batu (44px).
  * Batu horizontal = 2U × U, batu tegak = U × 2U. Batu saling menempel ujung ke ujung.
  */
-const U = 40;
+const U = 44;
 
 // Ukuran panggung meja yang TETAP: cukup untuk ular penuh (baris tengah maks 9 batu
 // + baris atas & bawah). Tinggi & lebar panggung tidak boleh berubah saat batu
@@ -31,7 +31,7 @@ const STAGE_W = 10 * U + 60;
 // kosong. Sisa margin 20px tetap cukup untuk zona drop ujung atas/bawah.
 const STAGE_H = 7 * U + 20;
 
-type Place = {
+export type Place = {
   x: number; // kiri kotak batu (dunia)
   y: number; // atas kotak batu (dunia)
   w: number;
@@ -160,12 +160,39 @@ export function layoutBoard(board: BoardState): {
   return { places, chain, boxW, boxH };
 }
 
+/**
+ * Kotak (slot) tempat batu BERIKUTNYA akan diletakkan pada satu sisi — dihitung
+ * dengan menyusun ulang ular seolah batu tsb. sudah diturunkan, lalu mengambil
+ * posisi batu baru itu. Dipakai sebagai petunjuk drop berbentuk domino (persegi
+ * panjang) yang PERSIS menempati slotnya, sehingga tidak menimpa batu di meja.
+ */
+export function nextSlot(board: BoardState, side: "left" | "right", tile: Tile): Place | null {
+  const empty = board.left.length === 0 && board.right.length === 0;
+  if (empty && side === "left") return null; // pembukaan selalu di sisi kanan (tengah)
+  const extended: BoardState =
+    side === "left"
+      ? { left: [tile, ...board.left], right: board.right }
+      : { left: board.left, right: [...board.right, tile] };
+  const { places, chain } = layoutSnake(extended);
+  const index = side === "left" ? 0 : chain.length - 1;
+  return places[index] ?? null;
+}
+
+/** Batu contoh bila batu asli belum diketahui (menentukan bentuk slot: balak → tegak). */
+function slotFallback(open: number | null): Tile {
+  if (open == null) return { a: 0, b: 0 };
+  return { a: open, b: (open + 1) % 7 };
+}
+
 export type DropZoneInfo = {
   openLeft: number | null;
   openRight: number | null;
   legalLeft: boolean;
   legalRight: boolean;
   hoverSide: "left" | "right" | null;
+  /** batu yang akan diturunkan per sisi (untuk bentuk & ukuran slot drop) */
+  leftTile?: Tile | null;
+  rightTile?: Tile | null;
 };
 
 /**
@@ -245,26 +272,6 @@ export function BoardView({
   const openLeft = board.left[0]?.a ?? board.right[0]?.a;
   const openRight = board.right[board.right.length - 1]?.b ?? board.left[board.left.length - 1]?.b;
 
-  if (total === 0) {
-    // Panggung kosong memakai ukuran yang SAMA dengan panggung bermain, sehingga
-    // beludru meja tidak berubah tinggi saat balak pembuka pertama diturunkan.
-    return (
-      <div className="flex w-full flex-col items-center">
-        <div
-          ref={hostRef}
-          className="relative w-full"
-          style={{ height: Math.round(boxH * scale) }}
-        >
-          <div className="absolute left-0 top-0" style={stageStyle}>
-            <div className="absolute inset-0 flex items-center justify-center rounded-xl border border-dashed border-white/25 text-sm text-white/60">
-              Meja masih kosong — turunkan balak pembuka
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const ox = boxW / 2; // origin dunia (0,0) = pusat horizontal balak pembuka
   const oy = boxH / 2 - U / 2; // pusat vertikal kotak = sumbu rantai (dunia y = U/2)
 
@@ -276,6 +283,12 @@ export function BoardView({
         style={{ height: Math.round(boxH * scale) }}
       >
         <div className="absolute left-0 top-0" style={stageStyle}>
+          {total === 0 && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border border-dashed border-white/20 text-sm text-white/55">
+              Meja masih kosong — tarik balak pembuka ke kotak tengah
+            </div>
+          )}
+
           {chain.map((t, i) => {
             const p = places[i];
             const isEnd = i === 0 || i === total - 1;
@@ -316,66 +329,34 @@ export function BoardView({
             );
           })}
 
-          {/* Zona drop tepat di sisi luar batu paling ujung (kiri & kanan rantai) */}
+          {/* Slot drop berbentuk DOMINO di posisi tepat batu berikutnya (kiri & kanan). */}
           {dropZone &&
             (["left", "right"] as const).map((side) => {
-              const i = side === "left" ? 0 : Math.max(0, total - 1);
-              // Papan kosong (pembukaan ronde): zona di posisi balak akan berada (pusat).
-              const p =
-                total > 0
-                  ? places[i]
-                  : { x: -U / 2, y: 0, w: U, h: 2 * U, vertical: true, swap: false };
-              const off = 46;
-              const ccx = p.x + p.w / 2;
-              const ccy = p.y + p.h / 2;
-              const cIdx = total > 0 ? board.left.length : 0;
-              let ax: number;
-              let ay: number;
-              if (i === cIdx) {
-                ax = side === "left" ? ccx - p.w / 2 - off : ccx + p.w / 2 + off;
-                ay = ccy;
-              } else if (side === "left") {
-                if (!p.vertical) {
-                  ax = p.y > 0 ? ccx + p.w / 2 + off : ccx - p.w / 2 - off;
-                  ay = ccy;
-                } else if (board.left.length === 5) {
-                  ax = ccx;
-                  ay = ccy + p.h / 2 + off;
-                } else {
-                  ax = ccx + p.w / 2 + off;
-                  ay = ccy;
-                }
-              } else {
-                if (!p.vertical) {
-                  ax = p.y < 0 ? ccx - p.w / 2 - off : ccx + p.w / 2 + off;
-                  ay = ccy;
-                } else if (i - cIdx === 5) {
-                  ax = ccx;
-                  ay = ccy - p.h / 2 - off;
-                } else {
-                  ax = ccx - p.w / 2 - off;
-                  ay = ccy;
-                }
-              }
-              const legal = side === "left" ? dropZone.legalLeft : dropZone.legalRight;
-              const hot = dropZone.hoverSide === side && legal;
+              const preview = side === "left" ? dropZone.leftTile : dropZone.rightTile;
               const value = side === "left" ? dropZone.openLeft : dropZone.openRight;
-              // Zona drop ±1 domino: ukuran visual dikompensasi agar tetap ±U (40px)
-              // di layar berapa pun skalanya — sasaran drag&drop jauh lebih responsif.
-              const zone = Math.max(46, Math.round(U / Math.max(scale, 0.2)));
+              const legal = side === "left" ? dropZone.legalLeft : dropZone.legalRight;
+              const slot = nextSlot(board, side, preview ?? slotFallback(value));
+              if (!slot) return null;
+              const hot = dropZone.hoverSide === side && legal;
               return (
                 <div
                   key={`dz-${side}`}
                   data-drop-side={side}
                   className={cn(
-                    "absolute z-20 flex items-center justify-center rounded-full border-2 border-dashed text-xs font-bold transition-all duration-150",
+                    "absolute z-20 flex items-center justify-center rounded-[7px] border-2 border-dashed font-bold transition-all duration-150",
+                    slot.w >= slot.h ? "text-sm" : "text-base",
                     hot
-                      ? "scale-125 border-gold bg-gold/35 text-gold shadow-[0_0_22px_rgba(214,175,55,0.6)]"
+                      ? "scale-[1.04] border-gold bg-gold/35 text-gold shadow-[0_0_22px_rgba(214,175,55,0.6)]"
                       : legal
-                        ? "border-amber-300/60 bg-amber-300/10 text-amber-200/90"
-                        : "border-white/15 bg-black/40 text-white/30 opacity-50",
+                        ? "border-amber-300/70 bg-amber-300/10 text-amber-200/90"
+                        : "border-white/20 bg-black/35 text-white/30 opacity-55",
                   )}
-                  style={{ left: ax + ox - zone / 2, top: ay + oy - zone / 2, width: zone, height: zone }}
+                  style={{
+                    left: slot.x + ox,
+                    top: slot.y + oy,
+                    width: slot.w,
+                    height: slot.h,
+                  }}
                 >
                   {value ?? "–"}
                 </div>
@@ -385,14 +366,16 @@ export function BoardView({
       </div>
 
       {/* Penanda ujung meja */}
-      <div className="flex w-full items-center justify-between px-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/55">
-        <span>
-          Ujung kiri: <b className="text-gold">{openLeft}</b>
-        </span>
-        <span>
-          Ujung kanan: <b className="text-gold">{openRight}</b>
-        </span>
-      </div>
+      {total > 0 && (
+        <div className="flex w-full items-center justify-between px-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/55">
+          <span>
+            Ujung kiri: <b className="text-gold">{openLeft}</b>
+          </span>
+          <span>
+            Ujung kanan: <b className="text-gold">{openRight}</b>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

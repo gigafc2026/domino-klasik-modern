@@ -70,9 +70,38 @@ export type SingleState = {
   turnStartedAt: number;
   lastCloser: number | null;
   timeoutsThisTurn: number;
+  /**
+   * Memori angka yang TERBUKTI tidak dipegang tiap kursi (dari riwayat pass
+   * ronde ini): passLack[seat] = daftar angka ybs. tidak bisa dipasang saat itu.
+   * Dipakai bot untuk memaksa lawan lewat & kontrol meja.
+   */
+  passLack?: number[][];
 };
 
 export const POINTS_MADE_OPPONENT_PASS = 7; // aturan e
+
+/** Pemain yang menurunkan batu membuktikan ia MEMEGANG angkanya → hapus dari memori. */
+function notePlayed(lack: number[][] | undefined, seat: number, tile: Tile): number[][] {
+  const base = lack ?? [[], [], [], []];
+  const set = new Set(base[seat] ?? []);
+  set.delete(tile.a);
+  set.delete(tile.b);
+  return base.map((a, i) => (i === seat ? [...set] : [...a]));
+}
+
+/** Pemain yang pass membuktikan ia TIDAK memegang angka kedua ujung saat itu. */
+function notePassed(
+  lack: number[][] | undefined,
+  seat: number,
+  ends: [number, number] | null,
+): number[][] {
+  const base = lack ?? [[], [], [], []];
+  if (!ends) return base;
+  const set = new Set(base[seat] ?? []);
+  set.add(ends[0]);
+  set.add(ends[1]);
+  return base.map((a, i) => (i === seat ? [...set].slice(-6) : [...a]));
+}
 
 function pushLog(s: SingleState, text: string, tone: SingleLogEntry["tone"] = "info") {
   s.log = [...s.log, { text, tone }].slice(-50);
@@ -99,6 +128,7 @@ export function createSingleGame(playerName: string): SingleState {
     turnStartedAt: Date.now(),
     lastCloser: null,
     timeoutsThisTurn: 0,
+    passLack: [[], [], [], []],
   };
   return startSingleRound(state);
 }
@@ -116,6 +146,7 @@ export function startSingleRound(state: SingleState): SingleState {
     gameEnd: null,
     lastCloser: null,
     timeoutsThisTurn: 0,
+    passLack: [[], [], [], []],
     players: state.players.map((p) => ({ ...p, hand: [] })),
   };
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -179,6 +210,7 @@ export function singleBotMove(state: SingleState): { tile: Tile; side: "left" | 
       names: state.players.map((p) => p.name),
       log: state.log,
       teammate: null,
+      passLack: state.passLack,
     },
     moves,
   );
@@ -220,6 +252,7 @@ export function playSingleTile(
     passStreak: 0,
     lastCloser: idx,
     timeoutsThisTurn: 0,
+    passLack: notePlayed(state.passLack, idx, tile),
   };
   pushLog(s, `${player.name} menurunkan ${tile.a}-${tile.b}.`, "info");
 
@@ -241,6 +274,7 @@ export function playSingleTile(
       turn: (ns.turn + 1) % 4,
       turnStartedAt: Date.now(),
       timeoutsThisTurn: 0,
+      passLack: notePassed(ns.passLack, passer, boardEnds(ns.board)),
     };
   }
   if (ns.passStreak >= 4) return finishSingleByBeradu(ns);
@@ -257,6 +291,7 @@ export function passSingleTurn(state: SingleState, idx: number): SingleState {
     turn: (idx + 1) % 4,
     turnStartedAt: Date.now(),
     timeoutsThisTurn: 0,
+    passLack: notePassed(state.passLack, idx, boardEnds(state.board)),
   };
   pushLog(s, `${state.players[idx].name} pass.`, "info");
   awardPass(s, idx);
@@ -275,6 +310,7 @@ export function passSingleTurn(state: SingleState, idx: number): SingleState {
       turn: (s.turn + 1) % 4,
       turnStartedAt: Date.now(),
       timeoutsThisTurn: 0,
+      passLack: notePassed(s.passLack, passer, boardEnds(s.board)),
     };
   }
   if (s.passStreak >= 4) return finishSingleByBeradu(s);

@@ -185,6 +185,13 @@ export default function Meja() {
   const dragSides = drag
     ? myMoves.filter((m) => m.tile.a === drag.tile.a && m.tile.b === drag.tile.b).map((m) => m.side)
     : [];
+  // Batu contoh untuk bentuk slot drop (batu yang sedang ditarik bila cocok, else langkah pertama).
+  const leftPreview = drag && dragSides.includes("left")
+    ? drag.tile
+    : myMoves.find((m) => m.side === "left")?.tile ?? null;
+  const rightPreview = drag && dragSides.includes("right")
+    ? drag.tile
+    : myMoves.find((m) => m.side === "right")?.tile ?? null;
   const openLeft = state.board.left[0]?.a ?? state.board.right[0]?.a;
   const openRight =
     state.board.right[state.board.right.length - 1]?.b ??
@@ -342,6 +349,8 @@ export default function Meja() {
                             legalLeft: myMoves.some((m) => m.side === "left"),
                             legalRight: myMoves.some((m) => m.side === "right"),
                             hoverSide: drag ? hoverSide : null,
+                            leftTile: leftPreview,
+                            rightTile: rightPreview,
                           }
                         : undefined
                     }
@@ -393,7 +402,7 @@ export default function Meja() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none landscape-tight:h-16 landscape-tight:w-8",
+                      "touch-none h-[5.5rem] w-[2.75rem] landscape-tight:h-[4.5rem] landscape-tight:w-9",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}

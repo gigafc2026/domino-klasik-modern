@@ -59,9 +59,38 @@ export type GameState = {
    * 1 → timeout kedua: lawan langsung menang dengan 101 poin.
    */
   timeoutsThisTurn: number;
+  /**
+   * Memori angka yang TERBUKTI tidak dipegang tiap kursi (dari riwayat pass
+   * ronde ini): passLack[seat] = daftar angka ybs. tidak bisa dipasang saat itu.
+   * Dipakai bot untuk memaksa lawan lewat (kunci alur) & kontrol meja.
+   */
+  passLack?: number[][];
 };
 
 export const POINTS_MADE_OPPONENT_PASS = 7;
+
+/** Pemain yang menurunkan batu membuktikan ia MEMEGANG angkanya → hapus dari memori. */
+function notePlayed(lack: number[][] | undefined, seat: number, tile: Tile): number[][] {
+  const base = lack ?? [[], [], [], []];
+  const set = new Set(base[seat] ?? []);
+  set.delete(tile.a);
+  set.delete(tile.b);
+  return base.map((a, i) => (i === seat ? [...set] : [...a]));
+}
+
+/** Pemain yang pass membuktikan ia TIDAK memegang angka kedua ujung saat itu. */
+function notePassed(
+  lack: number[][] | undefined,
+  seat: number,
+  ends: [number, number] | null,
+): number[][] {
+  const base = lack ?? [[], [], [], []];
+  if (!ends) return base;
+  const set = new Set(base[seat] ?? []);
+  set.add(ends[0]);
+  set.add(ends[1]);
+  return base.map((a, i) => (i === seat ? [...set].slice(-6) : [...a]));
+}
 
 export function createGame(playerName: string): GameState {
   const [kanan, atas, kiri] = randomBotIdentities(3);
@@ -85,6 +114,7 @@ export function createGame(playerName: string): GameState {
     turnStartedAt: Date.now(),
     lastCloser: null,
     timeoutsThisTurn: 0,
+    passLack: [[], [], [], []],
   };
   return startRound(state);
 }
@@ -105,6 +135,7 @@ export function startRound(state: GameState): GameState {
     phase: "playing",
     lastCloser: null,
     timeoutsThisTurn: 0,
+    passLack: [[], [], [], []],
     players: state.players.map((p) => ({ ...p, hand: [] })),
   };
 
@@ -215,6 +246,7 @@ export function playTile(
     passStreak: 0,
     lastCloser: idx,
     timeoutsThisTurn: 0,
+    passLack: notePlayed(state.passLack, idx, tile),
   };
   pushLog(s, `${player.name} menurunkan ${tile.a}-${tile.b}.`, "info");
 
@@ -234,6 +266,7 @@ export function playTile(
       turn: (ns.turn + 1) % 4,
       turnStartedAt: Date.now(),
       timeoutsThisTurn: 0,
+      passLack: notePassed(ns.passLack, passer, boardEnds(ns.board)),
     };
   }
   if (ns.passStreak >= 4) return finishByBeradu(ns);
@@ -249,6 +282,7 @@ export function passTurn(state: GameState, idx: number): GameState {
     turn: (idx + 1) % 4,
     turnStartedAt: Date.now(),
     timeoutsThisTurn: 0,
+    passLack: notePassed(state.passLack, idx, boardEnds(state.board)),
   };
   pushLog(s, `${state.players[idx].name} pass.`, "info");
   // Rantai pass otomatis untuk pemain berikutnya yang juga macet.
@@ -262,6 +296,7 @@ export function passTurn(state: GameState, idx: number): GameState {
       turn: (s.turn + 1) % 4,
       turnStartedAt: Date.now(),
       timeoutsThisTurn: 0,
+      passLack: notePassed(s.passLack, passer, boardEnds(s.board)),
     };
   }
   if (s.passStreak >= 4) return finishByBeradu(s);

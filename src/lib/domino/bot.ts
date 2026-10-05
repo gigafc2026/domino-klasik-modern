@@ -20,6 +20,7 @@ export function botChooseMove(state: GameState, idx: number): Move | null {
     names: state.players.map((p) => p.name),
     log: state.log,
     teammate: (idx + 2) % 4, // kursi seberang = rekan satu tim
+    passLack: state.passLack,
   };
   return chooseBestMove(ctx, moves);
 }
