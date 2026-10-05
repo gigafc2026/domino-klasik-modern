@@ -156,15 +156,14 @@ export function playTick(secondsLeft: number) {
 }
 
 /* ————————————————————————————————————————————————————————————————
-   Ucapan "Lewat" & "Orado" — dua jalur:
-   1. Suara sistem bahasa Indonesia (Web Speech API) ber karakter orang tua
-      bila tersedia di perangkat → pengucapan asli orang Indonesia.
-   2. Sintesis fonetik lokal sebagai cadangan.
+   Teriakan "Orado" memakai jalur suara sistem bahasa Indonesia (Web Speech
+   API) bila tersedia; bila tidak, jatuh ke vokal sintetis lokal.
+   Ucapan "Lewat" TIDAK lagi memakai suara sintesis/TTS — lihat playPass().
    ———————————————————————————————————————————————————————————————— */
 
 type TtsProfile = { prefer: "pria" | "wanita" | "bebas"; pitch: number; rate: number };
 
-/** Karakter orang tua — dipakai semua ucapan ("Lewat" & "Orado"). */
+/** Karakter orang tua — dipakai ucapan "Orado". */
 const ELDERLY_TTS: TtsProfile = { prefer: "pria", pitch: 0.65, rate: 0.8 };
 
 const TTS_PRIA_RE = /(ardi|rizaldi|ridwan|bambang|pria|male|laki)/i;
@@ -208,7 +207,7 @@ function pickTtsVoice(profile: TtsProfile): SpeechSynthesisVoice | null {
   return best;
 }
 
-/* Antrean cadangan lokal — beberapa pemain lewat berurutan diucapkan satu per satu. */
+/* Antrean cadangan lokal — beberapa bunyi berurutan diputar satu per satu. */
 let localFreeAt = 0;
 
 function enqueueLocal(task: () => void, durMs: number) {
@@ -221,10 +220,8 @@ function enqueueLocal(task: () => void, durMs: number) {
 }
 
 /**
- * Ucapan bahasa Indonesia oleh suara sistem (karakter orang tua).
- * Panggilan beruntun (mis. beberapa pemain lewat berturut-turut) masuk antrean
- * alami speechSynthesis dan diucapkan satu per satu sesuai jumlah pemain.
- * true = jalur suara sistem tersedia.
+ * Ucapan bahasa Indonesia oleh suara sistem (karakter orang tua) — dipakai
+ * untuk teriakan "Orado". true = jalur suara sistem tersedia.
  */
 function speakIndonesian(text: string, fallback: () => void, durMs = 1200): boolean {
   try {
@@ -242,8 +239,6 @@ function speakIndonesian(text: string, fallback: () => void, durMs = 1200): bool
       if (ev.error === "canceled" || ev.error === "interrupted") return;
       enqueueLocal(fallback, durMs);
     };
-    // Tanpa cancel: antrean bawaan speechSynthesis memutar ucapan beruntun
-    // satu per satu (Lewat… Lewat… Lewat) sesuai jumlah pemain yang lewat.
     synth.speak(u);
     return true;
   } catch {
@@ -251,145 +246,23 @@ function speakIndonesian(text: string, fallback: () => void, durMs = 1200): bool
   }
 }
 
-type LocalVoice = {
-  f0: number; // nada dasar (Hz)
-  tempo: number; // skala waktu (>1 = lebih lambat)
-  fs: number; // skala formant (panjang traktus vokal)
-  amp: number; // volume puncak
-  rough: number; // 0..1 — napas/kasar (karakter orang tua)
-  jitter: number; // guncangan nada (cents) agar terdengar manusiawi
-};
-
-/** Sintesis lokal cadangan — karakter orang tua: nada rendah, lambat, berat napas. */
-const LOCAL_ELDERLY: LocalVoice = {
-  f0: 98,
-  tempo: 1.18,
-  fs: 1,
-  amp: 0.32,
-  rough: 0.12,
-  jitter: 10,
-};
-
 /**
- * Sintesis fonetik lokal "le-wat" (cadangan, karakter orang tua): satu sumber
- * glotal melewati tiga resonansi formant yang digerakkan fonem per fonem —
- * /l/ → /e/ → glides /w/ → /a/ (tekanan) → jeda tutup → letusan /t/ akhir.
- * Intonasi landai seperti bahasa Indonesia, tanpa nada dengung buatan.
- */
-function speakLewat(c: AudioContext) {
-  const p = LOCAL_ELDERLY;
-  const t0 = c.currentTime + 0.02;
-  const at = (t: number) => t0 + t * p.tempo;
-  const hz = (f: number) => f * p.fs;
-  const A = p.amp;
-
-  // Sumber glotal: sawtooth dengan intonasi landai (deklinafi alami).
-  const osc = c.createOscillator();
-  osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(p.f0 * 1.02, at(0));
-  osc.frequency.linearRampToValueAtTime(p.f0, at(0.35));
-  osc.frequency.linearRampToValueAtTime(p.f0 * 0.92, at(0.65));
-  // Guncangan nada kecil agar terdengar seperti suara manusia.
-  const jitterCurve: number[] = [];
-  for (let i = 0; i < 48; i++) jitterCurve.push((Math.random() * 2 - 1) * p.jitter);
-  osc.detune.setValueCurveAtTime(jitterCurve, t0, 0.68 * p.tempo);
-
-  // Gain utama → lowpass lembut → speaker.
-  const master = c.createGain();
-  master.gain.setValueAtTime(0.0001, t0);
-  const lp = c.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 5200;
-  master.connect(lp);
-  lp.connect(c.destination);
-
-  // Tiga resonansi formant paralel — model vokal ala Klatt.
-  const formant = (q: number, vol: number) => {
-    const f = c.createBiquadFilter();
-    f.type = "bandpass";
-    f.Q.value = q;
-    const fg = c.createGain();
-    fg.gain.value = vol;
-    osc.connect(f);
-    f.connect(fg);
-    fg.connect(master);
-    return f;
-  };
-  const F1 = formant(6, 1);
-  const F2 = formant(8, 0.55);
-  const F3 = formant(9, 0.22);
-
-  // Trajektori formant: titik kembar = tahan (hold), selain itu merangkak.
-  const glide = (flt: BiquadFilterNode, pts: [number, number][]) => {
-    flt.frequency.setValueAtTime(hz(pts[0][1]), at(pts[0][0]));
-    for (let i = 1; i < pts.length; i++) {
-      flt.frequency.linearRampToValueAtTime(hz(pts[i][1]), at(pts[i][0]));
-    }
-  };
-  //          /l/   →  /e/          hold      →  /w/       hold   →  /a/          hold
-  glide(F1, [[0, 360], [0.05, 480], [0.19, 480], [0.27, 330], [0.33, 330], [0.4, 780], [0.65, 780]]);
-  glide(F2, [[0, 1150], [0.05, 1950], [0.19, 1950], [0.27, 760], [0.33, 760], [0.4, 1250], [0.65, 1250]]);
-  glide(F3, [[0, 2950], [0.05, 2600], [0.19, 2600], [0.27, 2450], [0.33, 2450], [0.4, 2500], [0.65, 2500]]);
-
-  // Amplitudo: /l/ pelan → /e/ penuh → /w/ menyempit → /a/ stres → senyap.
-  master.gain.exponentialRampToValueAtTime(A * 0.45, at(0.035));
-  master.gain.exponentialRampToValueAtTime(A * 0.85, at(0.1));
-  master.gain.setValueAtTime(A * 0.85, at(0.19));
-  master.gain.exponentialRampToValueAtTime(A * 0.5, at(0.3));
-  master.gain.exponentialRampToValueAtTime(A, at(0.44));
-  master.gain.setValueAtTime(A, at(0.6));
-  master.gain.exponentialRampToValueAtTime(0.0001, at(0.65)); // jeda tutup /t/
-
-  // Napas/kasar untuk suara tua & serak: desis melewati formant + sub-nada.
-  if (p.rough > 0) {
-    const dur = 0.66 * p.tempo;
-    const len = Math.max(1, Math.floor(c.sampleRate * dur));
-    const buf = c.createBuffer(1, len, c.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const noise = c.createBufferSource();
-    noise.buffer = buf;
-    const ng = c.createGain();
-    ng.gain.value = A * p.rough * 0.45;
-    noise.connect(ng);
-    ng.connect(F1);
-    ng.connect(F2);
-    ng.connect(F3);
-    noise.start(t0);
-    noise.stop(t0 + dur);
-
-    const sub = c.createOscillator();
-    sub.type = "triangle";
-    sub.frequency.setValueAtTime(p.f0 / 2, at(0));
-    sub.frequency.linearRampToValueAtTime((p.f0 * 0.92) / 2, at(0.65));
-    const sg = c.createGain();
-    sg.gain.value = A * p.rough * 0.3;
-    sub.connect(sg);
-    sg.connect(F1);
-    sg.connect(F2);
-    sub.start(t0);
-    sub.stop(at(0.66));
-  }
-
-  osc.start(t0);
-  osc.stop(at(0.68));
-
-  // Letusan /t/ akhir kata: setelah jeda tutup yang senyap.
-  noiseBurst(c, 0.02 + 0.7 * p.tempo, 0.045, 4200, Math.min(0.4, A * 1.1));
-}
-
-/**
- * Suara saat pemain/bot MELEWATI giliran: "Lewat" diucapkan dengan
- * pengucapan orang Indonesia ber karakter orang tua.
+ * Suara saat pemain/bot MELEWATI giliran.
+ * Memakai efek suara NON-VOKAL (bukan suara sintesis/TTS): "tok" kayu lembut
+ * + dua nada turun yang menenangkan. Bila beberapa pemain lewat berturut-turut,
+ * bunyi dibunyikan satu per satu (antrean), bukan tumpang-tindih.
  */
 export function playPass() {
-  const local = () => {
+  enqueueLocal(() => {
     const c = ac();
-    if (c) speakLewat(c);
-  };
-  // Beberapa pemain lewat berturut-turut → ucapan "Lewat" satu per satu.
-  if (speakIndonesian("Lewat.", local, 1100)) return;
-  enqueueLocal(local, 1000);
+    if (!c) return;
+    // "Tok" kayu lembut sebagai penanda lewat.
+    noiseBurst(c, 0, 0.04, 900, 0.4);
+    tone(c, { freq: 240, slideTo: 150, dur: 0.07, type: "triangle", gain: 0.2 });
+    // Dua nada turun lembut — jelas & ramah telinga, tanpa kesan suara buatan.
+    tone(c, { freq: 587.33, at: 0.05, dur: 0.14, type: "triangle", gain: 0.16 });
+    tone(c, { freq: 440, at: 0.17, dur: 0.2, type: "triangle", gain: 0.14 });
+  }, 450);
 }
 
 /**

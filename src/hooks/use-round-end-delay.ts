@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 
 /**
- * Jeda 3 detik setelah ronde/set berakhir, lalu ronde/set berikutnya
+ * Jeda 10 detik setelah ronde/set berakhir, lalu ronde/set berikutnya
  * AUTOMATIS dimulai — user tidak perlu klik Lanjut ronde.
  *
  * @param ended   true bila ronde/set/permainan baru saja berakhir
- * @return true hanya bila ronde berakhir DAN jeda 3 detik sudah lewat
+ * @return true hanya bila ronde berakhir DAN jeda 10 detik sudah lewat
  */
-export function useRoundEndDelay(ended: boolean, delayMs = 3000): boolean {
+export function useRoundEndDelay(ended: boolean, delayMs = 10000): boolean {
   const [passed, setPassed] = useState(false);
 
   useEffect(() => {
