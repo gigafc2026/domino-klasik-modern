@@ -29,12 +29,12 @@ import {
   isBalak,
   placeTile,
   playableTiles,
-  pip,
   shuffle,
   startingPlayerIdx,
   suitOf,
 } from "./engine";
 import { randomBotIdentities } from "./names";
+import { chooseBestMove } from "./strategy";
 
 export type SinglePlayer = {
   idx: number;
@@ -163,29 +163,25 @@ export function hasSingleLegalMove(state: SingleState, idx: number) {
   return singleLegalMoves(state, idx).length > 0;
 }
 
-/** Pilih langkah bot (heuristik sama dengan mode tim). */
+/** Pilih langkah bot mode SINGLE (FFA 1v3) — strategi profesional bersama. */
 export function singleBotMove(state: SingleState): { tile: Tile; side: "left" | "right" } | null {
   const moves = singleLegalMoves(state, state.turn);
   if (moves.length === 0) return null;
-  const hand = state.players[state.turn].hand;
-  const ends = boardEnds(state.board);
-  const scored = moves.map((m) => {
-    let score = 0;
-    score += pip(m.tile) * 1.2;
-    if (isBalak(m.tile)) score -= 9;
-    if (isBalak(m.tile) && m.tile.a === 0) score -= 4;
-    if (hand.length <= 2) score += 6;
-    if (
-      ends &&
-      (m.tile.a === ends[0] || m.tile.b === ends[0]) &&
-      (m.tile.a === ends[1] || m.tile.b === ends[1])
-    )
-      score += 3;
-    score += Math.random() * 4;
-    return { m, score };
-  });
-  scored.sort((x, y) => y.score - x.score);
-  return scored[0].m;
+  return chooseBestMove(
+    {
+      hand: state.players[state.turn].hand,
+      board: state.board,
+      round: state.round,
+      seat: state.turn,
+      mode: "single",
+      passStreak: state.passStreak,
+      lastCloser: state.lastCloser,
+      names: state.players.map((p) => p.name),
+      log: state.log,
+      teammate: null,
+    },
+    moves,
+  );
 }
 
 /** Aturan e: pemain yang membuat lawan pass mendapat +7 poin. */
