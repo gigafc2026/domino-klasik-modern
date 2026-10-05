@@ -126,9 +126,15 @@ export function useSingleGame(playerName: string, playerAvatar?: string | null) 
   }, [secondsLeft, state.phase, state.turnStartedAt]);
 
   // Bot berpikir beberapa detik (dapat diatur admin) sebelum menjalankan batu.
+  // Deps [state] (BUKAN turn/phase/round): setelah bot menurunkan batu, pass
+  // berantai bisa membuat giliran KEMBALI ke bot yang sama — turn tidak berubah,
+  // phase tetap "playing" — sehingga dengan deps lama efek tidak jalan ulang,
+  // timer tidak pernah dibuat lagi, dan bot diam sampai auto-buang detik 30.
   useEffect(() => {
     if (state.phase !== "playing" || !state.players[state.turn]?.isBot) return;
-    const delay = botDelayMs;
+    // Batasi di bawah batas timeout (29–30 detik) agar bot selalu bertindak
+    // lebih dulu — bukan kalah cepat dengan auto-buang batu di detik 30.
+    const delay = Math.min(botDelayMs, 25_000);
     botTimer.current = window.setTimeout(() => {
       setState((s) => {
         if (s.phase !== "playing" || !s.players[s.turn].isBot) return s;
@@ -140,7 +146,7 @@ export function useSingleGame(playerName: string, playerAvatar?: string | null) 
     return () => {
       if (botTimer.current) window.clearTimeout(botTimer.current);
     };
-  }, [state.turn, state.phase, state.round, botDelayMs]);
+  }, [state, botDelayMs]);
 
   const play = useCallback((tile: Tile, side: "left" | "right") => {
     setState((s) => (s.turn === 0 ? playSingleTile(s, 0, tile, side) : s));
