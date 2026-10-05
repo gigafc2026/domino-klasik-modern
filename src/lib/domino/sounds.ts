@@ -156,15 +156,19 @@ export function playTick(secondsLeft: number) {
 }
 
 /* ————————————————————————————————————————————————————————————————
-   Teriakan "Orado" memakai jalur suara sistem bahasa Indonesia (Web Speech
-   API) bila tersedia; bila tidak, jatuh ke vokal sintetis lokal.
-   Ucapan "Lewat" TIDAK lagi memakai suara sintesis/TTS — lihat playPass().
+   Teriakan "Orado" & ucapan "Lewat" memakai jalur suara sistem bahasa
+   Indonesia (Web Speech API) bila tersedia; bila tidak, jatuh ke efek lokal.
+   Ucapan "Lewat" memilih suara sesuai avatar pemain: laki-laki → orang tua
+   serak, perempuan → wanita lembut (lihat playPass).
    ———————————————————————————————————————————————————————————————— */
 
 type TtsProfile = { prefer: "pria" | "wanita" | "bebas"; pitch: number; rate: number };
 
-/** Karakter orang tua — dipakai ucapan "Orado". */
+/** Karakter orang tua pria serak — "Orado" & "Lewat" pemain laki-laki. */
 const ELDERLY_TTS: TtsProfile = { prefer: "pria", pitch: 0.65, rate: 0.8 };
+
+/** Karakter wanita lembut — "Lewat" pemain perempuan. */
+const SOFT_FEMALE_TTS: TtsProfile = { prefer: "wanita", pitch: 1.25, rate: 1 };
 
 const TTS_PRIA_RE = /(ardi|rizaldi|ridwan|bambang|pria|male|laki)/i;
 const TTS_WANITA_RE = /(gadis|damayanti|siti|nurhayati|wanita|perempuan|female|google)/i;
@@ -220,20 +224,25 @@ function enqueueLocal(task: () => void, durMs: number) {
 }
 
 /**
- * Ucapan bahasa Indonesia oleh suara sistem (karakter orang tua) — dipakai
- * untuk teriakan "Orado". true = jalur suara sistem tersedia.
+ * Ucapan bahasa Indonesia oleh suara sistem — dipakai untuk teriakan "Orado"
+ * dan ucapan "Lewat". true = jalur suara sistem tersedia.
  */
-function speakIndonesian(text: string, fallback: () => void, durMs = 1200): boolean {
+function speakIndonesian(
+  text: string,
+  fallback: () => void,
+  durMs = 1200,
+  profile: TtsProfile = ELDERLY_TTS,
+): boolean {
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-    const voice = pickTtsVoice(ELDERLY_TTS);
+    const voice = pickTtsVoice(profile);
     if (!voice) return false; // tanpa suara Indonesia → jatuh ke sintesis lokal
     const synth = window.speechSynthesis;
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = voice.lang || "id-ID";
-    u.pitch = ELDERLY_TTS.pitch;
-    u.rate = ELDERLY_TTS.rate;
+    u.pitch = profile.pitch;
+    u.rate = profile.rate;
     u.onerror = (ev) => {
       // "canceled"/"interrupted" berarti ucapan lama dibatalkan, bukan gagal.
       if (ev.error === "canceled" || ev.error === "interrupted") return;
@@ -247,13 +256,15 @@ function speakIndonesian(text: string, fallback: () => void, durMs = 1200): bool
 }
 
 /**
- * Suara saat pemain/bot MELEWATI giliran.
- * Memakai efek suara NON-VOKAL (bukan suara sintesis/TTS): "tok" kayu lembut
- * + dua nada turun yang menenangkan. Bila beberapa pemain lewat berturut-turut,
- * bunyi dibunyikan satu per satu (antrean), bukan tumpang-tindih.
+ * Suara saat pemain/bot MELEWATI giliran: ucapan TTS "Lewat." oleh suara
+ * sistem bahasa Indonesia asli — pria serak (orang tua) untuk avatar
+ * laki-laki, wanita lembut untuk avatar perempuan. Bila perangkat tidak
+ * punya suara Indonesia, jatuh ke efek lokal ("tok" kayu + dua nada turun).
+ * Bunyi berurutan diputar satu per satu (antrean), bukan tumpang-tindih.
  */
-export function playPass() {
-  enqueueLocal(() => {
+export function playPass(gender: "male" | "female" = "male") {
+  const profile = gender === "female" ? SOFT_FEMALE_TTS : ELDERLY_TTS;
+  const localCue = () => {
     const c = ac();
     if (!c) return;
     // "Tok" kayu lembut sebagai penanda lewat.
@@ -262,7 +273,10 @@ export function playPass() {
     // Dua nada turun lembut — jelas & ramah telinga, tanpa kesan suara buatan.
     tone(c, { freq: 587.33, at: 0.05, dur: 0.14, type: "triangle", gain: 0.16 });
     tone(c, { freq: 440, at: 0.17, dur: 0.2, type: "triangle", gain: 0.14 });
-  }, 450);
+  };
+  enqueueLocal(() => {
+    if (!speakIndonesian("Lewat.", localCue, 800, profile)) localCue();
+  }, 650);
 }
 
 /**

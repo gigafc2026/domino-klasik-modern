@@ -31,6 +31,7 @@ import type { SingleState } from "@/lib/domino/single";
 import { ArrowLeft, Bot, Crown, Eye, EyeOff, Loader2, LogOut, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
+import { avatarGender } from "@/lib/avatars";
 import { graceEndsAt } from "@/lib/domino/tournament-timeline";
 import { useBotThinkingMs } from "@/hooks/use-bot-thinking";
 import { toast } from "sonner";
@@ -166,8 +167,13 @@ export default function MejaOnline() {
       const streakGain = Math.max(0, state.passStreak - prev.passStreak);
       const passes = Math.max(streakGain, turnChanged && !placed ? 1 : 0);
       if (placed) playTilePlace();
-      // Saat lewat: "Lewat" diucapkan satu per satu sesuai jumlah pemain.
-      for (let i = 0; i < passes; i++) playPass();
+      // Saat lewat: "Lewat" diucapkan satu per satu sesuai jumlah pemain,
+      // dengan suara sesuai avatar pemain yang lewat (pria serak / wanita lembut).
+      const total = state.players.length;
+      for (let i = 0; i < passes; i++) {
+        const seat = (prev.turn + i) % total;
+        playPass(avatarGender(state.players[seat]?.avatar));
+      }
       if (passes === 0 && turnChanged) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {

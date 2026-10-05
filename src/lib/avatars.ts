@@ -29,6 +29,15 @@ export function avatarFor(gender: Gender, index: number): string {
   return list[((index % list.length) + list.length) % list.length]!;
 }
 
+/**
+ * Jenis kelamin pemain dari path avatar (`/avatars/women/…` ⇒ perempuan).
+ * Avatar di luar format itu (foto eksternal, belum dipilih) dianggap laki-laki
+ * agar efek suara tetap punya default yang pasti.
+ */
+export function avatarGender(avatar?: string | null): Gender {
+  return avatar?.includes("/avatars/women/") ? "female" : "male";
+}
+
 /** Validasi path avatar milik pengguna (hanya file di /avatars). */
 export function isValidAvatar(src: unknown): src is string {
   return (

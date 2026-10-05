@@ -160,7 +160,7 @@ export default function Meja() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const playerName = user?.name ?? "Anda";
-  const game = useDominoGame(playerName);
+  const game = useDominoGame(playerName, user?.image);
   const { state, isPlayerTurn, secondsLeft, myMoves, play, nextRound, restart, shuffling } =
     game;
   const theme = useDominoTheme();

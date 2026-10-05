@@ -11,6 +11,7 @@ import {
   type SingleState,
 } from "@/lib/domino/single";
 import { Tile } from "@/lib/domino/engine";
+import { avatarGender } from "@/lib/avatars";
 import { useBotThinkingMs } from "@/hooks/use-bot-thinking";
 import {
   initAudio,
@@ -24,7 +25,7 @@ import {
   playVictory,
 } from "@/lib/domino/sounds";
 
-export function useSingleGame(playerName: string) {
+export function useSingleGame(playerName: string, playerAvatar?: string | null) {
   const [state, setState] = useState<SingleState>(() => createSingleGame(playerName));
   const [secondsLeft, setSecondsLeft] = useState(30);
   const botTimer = useRef<number | null>(null);
@@ -72,8 +73,14 @@ export function useSingleGame(playerName: string) {
       const streakGain = Math.max(0, state.passStreak - prev.passStreak);
       const passes = Math.max(streakGain, turnChanged && !placed ? 1 : 0);
       if (placed) playTilePlace();
-      // Saat lewat: "Lewat" diucapkan satu per satu sesuai jumlah pemain.
-      for (let i = 0; i < passes; i++) playPass();
+      // Saat lewat: "Lewat" diucapkan satu per satu sesuai jumlah pemain,
+      // dengan suara sesuai avatar pemain yang lewat (pria serak / wanita lembut).
+      const total = state.players.length;
+      for (let i = 0; i < passes; i++) {
+        const seat = (prev.turn + i) % total;
+        const avatar = state.players[seat]?.avatar ?? (seat === 0 ? playerAvatar : undefined);
+        playPass(avatarGender(avatar));
+      }
       if (passes === 0 && turnChanged) playTurnChime();
     }
     if (state.phase === "roundEnd" && prev.phase === "playing") {

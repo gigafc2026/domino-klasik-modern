@@ -217,7 +217,7 @@ export default function Single() {
   const navigate = useNavigate();
   const playerName = user?.name ?? "Anda";
   const theme = useDominoTheme();
-  const game = useSingleGame(playerName);
+  const game = useSingleGame(playerName, user?.image);
   const { state, isPlayerTurn, secondsLeft, myMoves, play, nextRound, restart, shuffling } = game;
   const me = state.players[0];
   const roundEnded = state.phase === "roundEnd" || state.phase === "gameEnd";
