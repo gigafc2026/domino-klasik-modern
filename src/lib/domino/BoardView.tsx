@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { type BoardState, type Tile, isBalak } from "./engine";
 import { DominoTile } from "./DominoTile";
+import { useDominoTheme } from "./theme-context";
 
 /**
  * Layout ular (zig-zag) ala meja gaple sungguhan.
@@ -236,6 +237,9 @@ export function BoardView({
   const { places, chain, boxW, boxH } = layoutBoard(board);
   const total = chain.length;
   const lastIdx = board.lastSide === "left" ? 0 : total - 1;
+  // Warna teks di atas beludru — tema terang (mis. "Studio Modern") memakai
+  // tinta gelap agar label ujung & pesan meja kosong tetap terbaca.
+  const ink = useDominoTheme().feltInk;
 
   // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
   const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
@@ -284,7 +288,10 @@ export function BoardView({
       >
         <div className="absolute left-0 top-0" style={stageStyle}>
           {total === 0 && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border border-dashed border-white/20 text-sm text-white/55">
+            <div
+              className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border border-dashed border-white/20 text-sm text-white/55"
+              style={ink ? { color: ink } : undefined}
+            >
               Meja masih kosong — tarik balak pembuka ke kotak tengah
             </div>
           )}
@@ -367,12 +374,21 @@ export function BoardView({
 
       {/* Penanda ujung meja */}
       {total > 0 && (
-        <div className="flex w-full items-center justify-between px-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/55">
+        <div
+          className="flex w-full items-center justify-between px-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-white/55"
+          style={ink ? { color: ink } : undefined}
+        >
           <span>
-            Ujung kiri: <b className="text-gold">{openLeft}</b>
+            Ujung kiri:{" "}
+            <b className={ink ? "" : "text-gold"} style={ink ? { color: ink } : undefined}>
+              {openLeft}
+            </b>
           </span>
           <span>
-            Ujung kanan: <b className="text-gold">{openRight}</b>
+            Ujung kanan:{" "}
+            <b className={ink ? "" : "text-gold"} style={ink ? { color: ink } : undefined}>
+              {openRight}
+            </b>
           </span>
         </div>
       )}

@@ -46,6 +46,12 @@ export type DominoTheme = {
   feltDeep: string; // tepi beludru meja
   trough: string; // tekstur nampan batu pemain
   bolt: string; // baut kuningan sudut meja
+  /**
+   * Warna teks di ATAS beludru meja (label ujung, pesan meja kosong). Opsional;
+   * bawaan memakai putih. Diisi gelap untuk tema bermeja TERANG agar tetap
+   * terbaca (mis. "Studio Modern").
+   */
+  feltInk?: string;
 };
 
 const GOLD_BOLT =
@@ -431,6 +437,36 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #331a0d 0px, #442414 3px, #241108 6px, #3b1f11 9px)",
     bolt: COPPER_BOLT,
+  },
+  {
+    id: "studio",
+    name: "Studio Modern",
+    tagline:
+      "Meja persegi terang penuh layar, permukaan halus, rak logam modern, batu putih berkontras tegas",
+    faceFrom: "#ffffff",
+    faceVia: "#f7f8fa",
+    faceTo: "#e6e9ee",
+    edge: "rgba(120,130,145,0.5)",
+    // Cahaya studio jatuh dari atas: kilau terang di sisi atas batu.
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(255,255,255,0.25) 45%, rgba(255,255,255,0))",
+    divider: "rgba(120,130,145,0.4)",
+    separator: "rgba(120,130,145,0.3)",
+    pipRed: { light: "#ff8a76", base: "#e1332a", dark: "#8f120b" },
+    pipBlack: { light: "#4a5058", base: "#1a1e24", dark: "#0a0c10" },
+    backFrom: "#eef1f5",
+    backVia: "#dbe0e7",
+    backTo: "#c3c9d3",
+    backEdge: "rgba(120,130,145,0.45)",
+    backGem: SILVER_GEM,
+    wood:
+      "repeating-linear-gradient(93deg, #e9ecf1 0px, #f5f7fa 3px, #dfe3e9 6px, #eff2f5 9px)",
+    felt: "oklch(0.90 0.006 250)",
+    feltDeep: "oklch(0.82 0.008 250)",
+    trough:
+      "repeating-linear-gradient(93deg, #dde2e9 0px, #eef1f5 3px, #cfd5dd 6px, #e6eaf0 9px)",
+    bolt: SILVER_BOLT,
+    feltInk: "#2a3038",
   },
 ];
 
