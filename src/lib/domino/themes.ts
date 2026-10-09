@@ -18,10 +18,22 @@ export type DominoTheme = {
   faceTo: string;
   edge: string; // warna garis tepi batu
   glaze: string; // lapisan kilau permukaan batu
+  /**
+   * Lapisan tekstur tambahan di ATAS permukaan batu (opsional). Dipakai tema
+   * bernuansa kaca/akrilik (kilau diagonal) atau resin berdaun emas (serpihan
+   * emas). Format: satu atau beberapa lapisan `background` CSS yang dipisah koma.
+   */
+  faceTexture?: string;
   divider: string; // garis pembatas tengah batu
   separator: string; // garis pemisah antar-belahan
   pipRed: PipPalette;
   pipBlack: PipPalette;
+  /**
+   * Warna pendar (glow) titik domino (opsional). Bila diisi, pip tidak lagi
+   * tampak terukir (concave) melainkan MENYALA — dipakai tema akrilik/kaca
+   * dengan titik putih terang.
+   */
+  pipGlow?: string;
   /** Batu tertutup (menghadap bawah). */
   backFrom: string;
   backVia: string;
@@ -324,6 +336,101 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #4a3510 0px, #5a4215 3px, #3b2a0c 6px, #523a12 9px)",
     bolt: GOLD_BOLT,
+  },
+  {
+    id: "kasino",
+    name: "Kasino Premium",
+    tagline:
+      "Beludru hijau tua bertepi emas, batu gading dipoles, pip hitam & merah terukir dalam",
+    faceFrom: "#fdf8ec",
+    faceVia: "#f4ead2",
+    faceTo: "#dccca6",
+    edge: "rgba(120,95,45,0.55)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.55), rgba(255,255,255,0.12) 45%, rgba(255,255,255,0))",
+    divider: "rgba(120,95,45,0.35)",
+    separator: "rgba(120,95,45,0.25)",
+    pipRed: { light: "#ff7a68", base: "#c81f14", dark: "#6b0a04" },
+    pipBlack: { light: "#4a4a4a", base: "#141414", dark: "#000000" },
+    backFrom: "#12432e",
+    backVia: "#0b2f20",
+    backTo: "#04170f",
+    backEdge: "rgba(214,175,55,0.5)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #ffe9a8 0%, #c79a33 70%, #6e5318 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #0f3a27 0px, #14503a 3px, #0a2c1e 6px, #114534 9px)",
+    felt: "oklch(0.28 0.075 158)",
+    feltDeep: "oklch(0.18 0.06 160)",
+    trough:
+      "repeating-linear-gradient(93deg, #0d3122 0px, #124334 3px, #08251a 6px, #0f3a2b 9px)",
+    bolt: GOLD_BOLT,
+  },
+  {
+    id: "akrilik",
+    name: "Akrilik Obsidian",
+    tagline: "Meja obsidian matte, batu akrilik bening dengan titik putih menyala",
+    faceFrom: "rgba(214,226,242,0.26)",
+    faceVia: "rgba(148,166,192,0.16)",
+    faceTo: "rgba(74,88,110,0.24)",
+    edge: "rgba(255,255,255,0.30)",
+    glaze:
+      "linear-gradient(120deg, rgba(255,255,255,0.40) 0%, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0) 58%, rgba(255,255,255,0.18) 100%)",
+    faceTexture:
+      "linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 42%, rgba(255,255,255,0.08) 100%)",
+    divider: "rgba(255,255,255,0.30)",
+    separator: "rgba(255,255,255,0.20)",
+    pipRed: { light: "#ffffff", base: "#bfe6ff", dark: "#5f88b8" },
+    pipBlack: { light: "#ffffff", base: "#f4f8ff", dark: "#c3d0e6" },
+    pipGlow: "rgba(180,220,255,0.85)",
+    backFrom: "rgba(180,196,220,0.22)",
+    backVia: "rgba(110,126,150,0.16)",
+    backTo: "rgba(52,62,80,0.22)",
+    backEdge: "rgba(255,255,255,0.24)",
+    backGem: SILVER_GEM,
+    wood:
+      "repeating-linear-gradient(93deg, #14161b 0px, #1d2027 3px, #0e1014 6px, #191c22 9px)",
+    felt: "oklch(0.17 0.01 260)",
+    feltDeep: "oklch(0.10 0.008 260)",
+    trough:
+      "repeating-linear-gradient(93deg, #12141a 0px, #1a1d24 3px, #0c0e12 6px, #16191f 9px)",
+    bolt: SILVER_BOLT,
+  },
+  {
+    id: "mahoni",
+    name: "Mahoni VIP",
+    tagline:
+      "Meja mahoni mengilap, batu resin bening berdaun emas, angka hitam tebal",
+    faceFrom: "rgba(255,250,236,0.96)",
+    faceVia: "rgba(246,232,203,0.93)",
+    faceTo: "rgba(226,205,166,0.96)",
+    edge: "rgba(90,55,20,0.6)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.5), rgba(255,255,255,0.1) 40%, rgba(255,255,255,0))",
+    // daun emas tersebar di dalam resin bening
+    faceTexture:
+      "radial-gradient(circle at 18% 28%, rgba(255,214,130,0.75) 0 1px, rgba(255,214,130,0) 2.2px), " +
+      "radial-gradient(circle at 62% 20%, rgba(255,232,170,0.7) 0 1.2px, rgba(255,232,170,0) 2.4px), " +
+      "radial-gradient(circle at 82% 62%, rgba(240,190,90,0.65) 0 1px, rgba(240,190,90,0) 2px), " +
+      "radial-gradient(circle at 36% 74%, rgba(255,225,150,0.6) 0 1.1px, rgba(255,225,150,0) 2.2px), " +
+      "radial-gradient(circle at 52% 46%, rgba(255,240,190,0.5) 0 0.9px, rgba(255,240,190,0) 2px)",
+    divider: "rgba(90,55,20,0.3)",
+    separator: "rgba(90,55,20,0.22)",
+    pipRed: { light: "#e8402c", base: "#a8100a", dark: "#4f0503" },
+    pipBlack: { light: "#3a3a3a", base: "#0d0d0d", dark: "#000000" },
+    backFrom: "#5a3016",
+    backVia: "#3f1f0d",
+    backTo: "#230f05",
+    backEdge: "rgba(255,214,150,0.35)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #fff0c4 0%, #d3a04a 70%, #7c5215 100%)",
+    wood:
+      "repeating-linear-gradient(93deg, #3a1e10 0px, #57301a 3px, #2a1409 6px, #472616 9px)",
+    felt: "oklch(0.26 0.045 48)",
+    feltDeep: "oklch(0.16 0.035 45)",
+    trough:
+      "repeating-linear-gradient(93deg, #331a0d 0px, #442414 3px, #241108 6px, #3b1f11 9px)",
+    bolt: COPPER_BOLT,
   },
 ];
 

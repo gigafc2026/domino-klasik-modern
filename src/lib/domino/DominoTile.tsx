@@ -77,8 +77,10 @@ function Pips({ n, horizontal }: { n: number; horizontal: boolean }) {
                 width: one ? "98%" : "90%",
                 height: one ? "98%" : "90%",
                 background: `radial-gradient(circle at 34% 30%, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 26%), radial-gradient(circle at 50% 60%, ${c.light} 0%, ${c.base} 58%, ${c.dark} 100%)`,
-                boxShadow:
-                  `inset 0 1.5px 2px rgba(0,0,0,0.6), inset 0 -1px 1px rgba(255,255,255,0.25), 0 0 0 1.25px rgba(0,0,0,0.42), 0 1px 1px rgba(255,255,255,0.4)`,
+                // Tema akrilik/kaca: pip MENYALA (glow) alih-alih terukir ke dalam.
+                boxShadow: theme.pipGlow
+                  ? `0 0 6px ${theme.pipGlow}, 0 0 13px ${theme.pipGlow}, inset 0 0 3px rgba(255,255,255,0.9)`
+                  : `inset 0 1.5px 2px rgba(0,0,0,0.6), inset 0 -1px 1px rgba(255,255,255,0.25), 0 0 0 1.25px rgba(0,0,0,0.42), 0 1px 1px rgba(255,255,255,0.4)`,
               }}
             />
           </span>
@@ -138,7 +140,11 @@ export function DominoTile({
             }
           : {
               borderColor: theme.edge,
-              background: `linear-gradient(135deg, ${theme.faceFrom}, ${theme.faceVia}, ${theme.faceTo})`,
+              // `faceTexture` (bila ada) tampil di ATAS gradien dasar batu — dipakai
+              // untuk serpihan emas (mahoni) atau kilau kaca (akrilik).
+              background: theme.faceTexture
+                ? `${theme.faceTexture}, linear-gradient(135deg, ${theme.faceFrom}, ${theme.faceVia}, ${theme.faceTo})`
+                : `linear-gradient(135deg, ${theme.faceFrom}, ${theme.faceVia}, ${theme.faceTo})`,
             }
       }
     >
