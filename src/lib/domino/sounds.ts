@@ -32,6 +32,25 @@ export function initAudio() {
       // Bila mesin suara tertinggal dalam status paused (mis. setelah tab
       // disembunyikan), bangunkan pada interaksi pertama pengguna.
       if (synth.paused) synth.resume();
+      // Chrome MEMBLOKIR TTS sebelum dokumen pernah menerima aktivasi pengguna.
+      // Karena initAudio dipanggil tepat saat gestur pertama, ucapkan utterance
+      // senyap singkat untuk "membuka kunci" mesin suara.
+      try {
+        const prime = new SpeechSynthesisUtterance(".");
+        prime.volume = 0;
+        prime.lang = "id-ID";
+        synth.speak(prime);
+      } catch {
+        /* abaikan */
+      }
+      // Diagnostik: bantu pemain/admin tahu apakah perangkat menyediakan voice
+      // bahasa Indonesia (lihat konsol browser bila "Lewat" tetap tak bersuara).
+      const idv = indonesianVoices();
+      console.info(
+        idv.length
+          ? `[suara] voice Indonesia terdeteksi: ${idv.map((v) => `${v.name} (${v.lang})`).join(", ")}`
+          : "[suara] TIDAK ada voice bahasa Indonesia di perangkat ini → pakai suara lokal",
+      );
     }
   } catch {
     /* abaikan */
@@ -177,15 +196,26 @@ const SOFT_FEMALE_TTS: TtsProfile = { prefer: "wanita", pitch: 1.25, rate: 1 };
 const TTS_PRIA_RE = /(ardi|rizaldi|ridwan|bambang|pria|male|laki)/i;
 const TTS_WANITA_RE = /(gadis|damayanti|siti|nurhayati|wanita|perempuan|female|google)/i;
 
+/**
+ * Bahasa yang bisa melafalkan kata Indonesia: `id` (Indonesia), `in` (kode
+ * lama) dan `ms` (Melayu — pelafalan paling dekat). Sebagian perangkat (mis.
+ * Android) melaporkan `id_ID` bergaris bawah, jadi pemisah `-`/`_` sama-sama
+ * diterima. Filter `startsWith("id")` yang lama membuat voice Indonesia
+ * TIDAK terdeteksi di perangkat seperti itu → TTS "Lewat" tak pernah bunyi.
+ */
+const TTS_LANG_RE = /^(id|in|ms)([-_]|$)/i;
+/** Sebagian perangkat tidak mengisi `lang`; cocokkan dari nama voice. */
+const TTS_NAME_RE = /(indonesia|bahasa|melayu|malay|damayanti|andika|gadis|ardi)/i;
+
 let ttsIdVoices: SpeechSynthesisVoice[] | null = null;
 
-/** Suara bahasa Indonesia (id-ID) yang tersedia di perangkat. */
+/** Suara yang bisa melafalkan bahasa Indonesia, tersedia di perangkat. */
 function indonesianVoices(): SpeechSynthesisVoice[] {
   if (ttsIdVoices && ttsIdVoices.length > 0) return ttsIdVoices;
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
-    const idOnly = (window.speechSynthesis.getVoices() ?? []).filter((v) =>
-      v.lang?.toLowerCase().replace("_", "-").startsWith("id"),
+    const idOnly = (window.speechSynthesis.getVoices() ?? []).filter(
+      (v) => TTS_LANG_RE.test(v.lang ?? "") || TTS_NAME_RE.test(v.name ?? ""),
     );
     if (idOnly.length > 0) ttsIdVoices = idOnly;
     return idOnly;
@@ -256,16 +286,36 @@ function speakIndonesian(
     u.pitch = profile.pitch;
     u.rate = profile.rate;
     let started = false;
+    let done = false;
     // Tahan objek selama diucapkan agar tidak di-GC sebelum berbunyi.
     liveUtterances.add(u);
-    const release = () => liveUtterances.delete(u);
+    const finish = () => {
+      if (done) return;
+      done = true;
+      liveUtterances.delete(u);
+    };
+    // Watchdog: bila utterance TIDAK mulai dan mesin suara juga tidak sedang
+    // mengantre apa pun, berarti browser membuangnya diam-diam (mis. diblokir
+    // karena belum ada aktivasi pengguna). Bunyikan suara cadangan agar
+    // penanda "Lewat" tidak pernah sunyi.
+    const watchdog = window.setTimeout(() => {
+      if (started || done) return;
+      if (synth.speaking || synth.pending) return; // masih di antrean → tunggu
+      finish();
+      enqueueLocal(fallback, durMs);
+    }, 900);
     u.onstart = () => {
       started = true;
+      window.clearTimeout(watchdog);
     };
-    u.onend = release;
+    u.onend = () => {
+      window.clearTimeout(watchdog);
+      finish();
+    };
     u.onerror = (ev) => {
+      window.clearTimeout(watchdog);
       const err = ev.error;
-      release();
+      finish();
       // "interrupted" = sudah mulai lalu terpotong (mis. digantikan suara lain)
       // — sudah terdengar, jadi tidak perlu cadangan.
       if (err === "interrupted") return;
@@ -273,6 +323,7 @@ function speakIndonesian(
       // browser) berarti benar-benar tak terdengar → bunyikan cadangan lokal,
       // supaya penanda "Lewat" tidak pernah sunyi total.
       if (err === "canceled" && started) return;
+      console.info(`[suara] TTS gagal (${err}) → memakai suara cadangan lokal`);
       enqueueLocal(fallback, durMs);
     };
     // Chrome sering "macet" dalam status paused setelah tab disembunyikan;
@@ -288,8 +339,9 @@ function speakIndonesian(
 /**
  * Suara saat pemain/bot MELEWATI giliran: ucapan TTS "Lewat." oleh suara
  * sistem bahasa Indonesia asli — pria serak (orang tua) untuk avatar
- * laki-laki, wanita lembut untuk avatar perempuan. Bila perangkat tidak
- * punya suara Indonesia, jatuh ke efek lokal ("tok" kayu + dua nada turun).
+ * laki-laki, wanita lembut untuk avatar perempuan. Bila perangkat TIDAK punya
+ * suara bahasa Indonesia, kata "Lewat" disintesis lokal dengan formant vokal
+ * ("Le-wat"), jadi penanda lewat SELALU berupa suara yang terdengar.
  * Bunyi berurutan diputar satu per satu (antrean), bukan tumpang-tindih.
  */
 export function playPass(gender: "male" | "female" = "male") {
@@ -297,12 +349,12 @@ export function playPass(gender: "male" | "female" = "male") {
   const localCue = () => {
     const c = ac();
     if (!c) return;
-    // "Tok" kayu lembut sebagai penanda lewat.
-    noiseBurst(c, 0, 0.04, 900, 0.4);
-    tone(c, { freq: 240, slideTo: 150, dur: 0.07, type: "triangle", gain: 0.2 });
-    // Dua nada turun lembut — jelas & ramah telinga, tanpa kesan suara buatan.
-    tone(c, { freq: 587.33, at: 0.05, dur: 0.14, type: "triangle", gain: 0.16 });
-    tone(c, { freq: 440, at: 0.17, dur: 0.2, type: "triangle", gain: 0.14 });
+    // Ucapan "Le-wat" disintesis dari formant vokal (bukan bunyi "tok"), supaya
+    // pemain tetap MENDENGAR kata "lewat" walau perangkat tanpa voice TTS.
+    noiseBurst(c, 0, 0.035, 2400, 0.16); // konsonan "l" lembut
+    vowel(c, 0.01, 0.16, 480, 1650, 0.2, 124); // "le"
+    vowel(c, 0.19, 0.3, 700, 1150, 0.22, 118, { f1: 640, f2: 1000 }); // "wa"
+    noiseBurst(c, 0.5, 0.03, 3600, 0.14); // akhiran "t"
   };
   enqueueLocal(() => {
     if (!speakIndonesian("Lewat.", localCue, 800, profile)) localCue();
