@@ -24,10 +24,14 @@ export function initAudio() {
   try {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       // Picu pemuatan daftar suara sistem (browser memuatnya asinkron).
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => {
+      const synth = window.speechSynthesis;
+      synth.getVoices();
+      synth.onvoiceschanged = () => {
         indonesianVoices();
       };
+      // Bila mesin suara tertinggal dalam status paused (mis. setelah tab
+      // disembunyikan), bangunkan pada interaksi pertama pengguna.
+      if (synth.paused) synth.resume();
     }
   } catch {
     /* abaikan */
@@ -211,6 +215,14 @@ function pickTtsVoice(profile: TtsProfile): SpeechSynthesisVoice | null {
   return best;
 }
 
+/*
+ * Referensi kuat (strong reference) ke setiap utterance TTS yang masih hidup.
+ * Tanpa ini browser (terutama Chrome) dapat men-GARBAGE-COLLECT objek utterance
+ * sebelum sempat dibunyikan, sehingga ucapan "Lewat"/"Orado" HILANG tanpa error
+ * apa pun setelah beberapa kali diputar.
+ */
+const liveUtterances = new Set<SpeechSynthesisUtterance>();
+
 /* Antrean cadangan lokal — beberapa bunyi berurutan diputar satu per satu. */
 let localFreeAt = 0;
 
@@ -243,11 +255,29 @@ function speakIndonesian(
     u.lang = voice.lang || "id-ID";
     u.pitch = profile.pitch;
     u.rate = profile.rate;
+    let started = false;
+    // Tahan objek selama diucapkan agar tidak di-GC sebelum berbunyi.
+    liveUtterances.add(u);
+    const release = () => liveUtterances.delete(u);
+    u.onstart = () => {
+      started = true;
+    };
+    u.onend = release;
     u.onerror = (ev) => {
-      // "canceled"/"interrupted" berarti ucapan lama dibatalkan, bukan gagal.
-      if (ev.error === "canceled" || ev.error === "interrupted") return;
+      const err = ev.error;
+      release();
+      // "interrupted" = sudah mulai lalu terpotong (mis. digantikan suara lain)
+      // — sudah terdengar, jadi tidak perlu cadangan.
+      if (err === "interrupted") return;
+      // "canceled" yang TERJADI SEBELUM mulai (mis. tab disembunyikan / dibatalkan
+      // browser) berarti benar-benar tak terdengar → bunyikan cadangan lokal,
+      // supaya penanda "Lewat" tidak pernah sunyi total.
+      if (err === "canceled" && started) return;
       enqueueLocal(fallback, durMs);
     };
+    // Chrome sering "macet" dalam status paused setelah tab disembunyikan;
+    // selama paused, utterance baru tidak akan pernah dibunyikan.
+    if (synth.paused) synth.resume();
     synth.speak(u);
     return true;
   } catch {
