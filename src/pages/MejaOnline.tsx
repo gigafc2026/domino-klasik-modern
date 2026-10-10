@@ -109,8 +109,10 @@ export default function MejaOnline() {
 
   const state = room?.state ?? null;
   const isSingle = room?.mode === "single";
-  // Jeda 3 detik setelah ronde/set berakhir; ronde berikutnya otomatis dimulai,
-  // tanpa tombol "Lanjut ronde".
+  // Setelah ronde berakhir: hasil skor muncul → hitung mundur 10 detik tampil →
+  // ronde berikutnya otomatis dimulai, tanpa tombol "Lanjut ronde".
+  // Bila set/permainan selesai (mis. ada yang mencapai 101), TIDAK ada hitung
+  // mundur — pemain memilih "Main lagi" atau "Kembali ke lobby".
   const roundEnded =
     state !== null && (
       state.phase === "roundEnd" ||
@@ -1036,7 +1038,7 @@ export default function MejaOnline() {
       )}
 
       <Dialog open={showScore}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[86dvh] overflow-y-auto sm:max-w-lg">
           {isSingle ? (
             (s as SingleState).phase === "gameEnd" && (s as SingleState).gameEnd ? (
               <>
@@ -1055,9 +1057,11 @@ export default function MejaOnline() {
                   </p>
                 )}
                 <RemainingSingle state={s as SingleState} />
+                {/* Permainan selesai (≥101): tanpa hitung mundur — pemain memilih sendiri. */}
                 <DialogFooter className="flex-row justify-center gap-2">
+                  <Button onClick={() => void nextRound({ code })}>Main lagi</Button>
                   <Button variant="outline" onClick={() => void exitTable()}>
-                    Keluar ruang
+                    Kembali ke lobby
                   </Button>
                 </DialogFooter>
               </>
@@ -1091,10 +1095,15 @@ export default function MejaOnline() {
                 winnerTeam={(s as GameState).setResult!.winnerTeam}
                 myTeam={teamOfSlot(mySlot)}
               />
-              <RemainingHands players={s.players.map((p) => ({ name: p.name, hand: p.hand }))} />
+              <RemainingHands
+                players={s.players.map((p) => ({ name: p.name, hand: p.hand }))}
+                scores={s.scores as [number, number]}
+              />
+              {/* Set selesai (≥101): tanpa hitung mundur — pemain memilih sendiri. */}
               <DialogFooter className="flex-row justify-center gap-2">
+                <Button onClick={() => void nextRound({ code })}>Main lagi</Button>
                 <Button variant="outline" onClick={() => void exitTable()}>
-                  Keluar ruang
+                  Kembali ke lobby
                 </Button>
               </DialogFooter>
             </>
@@ -1112,6 +1121,7 @@ export default function MejaOnline() {
               />
               <RemainingHands
                 players={s.players.map((p) => ({ name: p.name, hand: p.hand }))}
+                scores={s.scores as [number, number]}
                 gained={(s as GameState).roundResult!.poinPerTim}
               />
               <DialogFooter className="flex-row justify-center gap-2">

@@ -171,10 +171,10 @@ export function Standings({ state }: { state: SingleState }) {
 }
 
 /**
- * Semua batu tersisa tiap pemain + besaran titik tiap batu (ditampilkan saat ronde berakhir).
- * Pemain yang sudah MENGHABISKAN batunya: isi kolom batu diganti tulisan "HABIS".
- * Poin perolehan ronde ini tiap pemain (`roundResult.points`) ikut ditampilkan,
- * sehingga skor perolehan dan sisa batu semua pemain tampil berdampingan.
+ * Daftar SKOR seluruh pemain (mode single/FFA) beserta batu yang belum diturunkan.
+ * Tiap baris: nama, skor pemain, poin perolehan ronde ini (`roundResult.points`),
+ * lalu batu yang masih dipegang; pemain yang batunya sudah HABIS ditandai tulisan
+ * "HABIS" tepat di sisi skornya (tanpa daftar batu).
  */
 export function RemainingSingle({ state }: { state: SingleState }) {
   const gained = state.roundResult?.points ?? null;
@@ -183,35 +183,37 @@ export function RemainingSingle({ state }: { state: SingleState }) {
       {state.players.map((p) => {
         const total = handPips(p.hand);
         const gain = gained?.[p.idx] ?? 0;
+        const score = state.scores[p.idx] ?? 0;
+        const empty = p.hand.length === 0;
         return (
           <div key={p.idx} className="rounded-lg border border-border/60 bg-card/60 p-2">
-            <div className="mb-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-muted-foreground">
-              <span className="min-w-0 truncate">{p.name}</span>
-              <span className="flex shrink-0 items-center gap-1">
-                {gain > 0 && (
-                  <span className="rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-black">
-                    +{gain} poin
+            {/* Baris skor pemain: HABIS muncul persis di sisi skornya. */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-[11px] font-semibold text-foreground/90">
+                {p.name}
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                {empty && (
+                  <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                    HABIS
                   </span>
                 )}
-                <span>
-                  {p.hand.length === 0 ? (
-                    "0 batu"
-                  ) : (
-                    <>
-                      {p.hand.length} batu · <b className="text-gold">{total} titik</b>
-                    </>
-                  )}
+                <span className="text-sm font-black tabular-nums text-gold">
+                  {score}
+                  <span className="ml-0.5 text-[9px] font-semibold text-muted-foreground">
+                    poin
+                  </span>
                 </span>
+                {gain > 0 && (
+                  <span className="rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-black">
+                    +{gain}
+                  </span>
+                )}
               </span>
             </div>
-            {p.hand.length === 0 ? (
-              <div className="flex h-6 items-center">
-                <span className="text-sm font-black uppercase tracking-[0.22em] text-emerald-400">
-                  HABIS
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-x-1 gap-y-2">
+            {/* Batu yang belum diturunkan (tidak ada bila sudah HABIS). */}
+            {!empty && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-2">
                 {p.hand.map((t, i) => (
                   <div key={i} className="relative">
                     <DominoTile tile={t} orientation="horizontal" className="h-5 w-9" />
@@ -220,6 +222,9 @@ export function RemainingSingle({ state }: { state: SingleState }) {
                     </span>
                   </div>
                 ))}
+                <span className="ml-1 shrink-0 text-[10px] font-semibold text-muted-foreground">
+                  {p.hand.length} batu · <b className="text-gold">{total} titik</b>
+                </span>
               </div>
             )}
           </div>
@@ -546,7 +551,7 @@ export default function Single() {
 
       {/* Dialog akhir ronde / akhir game */}
       <Dialog open={showScore}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[86dvh] overflow-y-auto sm:max-w-lg">
           {state.phase === "gameEnd" && state.gameEnd ? (
             <>
               <DialogHeader>

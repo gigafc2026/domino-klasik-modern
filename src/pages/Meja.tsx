@@ -511,7 +511,7 @@ export default function Meja() {
 
       {/* Dialog akhir ronde */}
       <Dialog open={showScore}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[86dvh] overflow-y-auto sm:max-w-md">
           {state.phase === "setEnd" && state.setResult ? (
             <>
               <DialogHeader>
@@ -521,7 +521,10 @@ export default function Meja() {
                 <DialogDescription>{state.setResult.detail}</DialogDescription>
               </DialogHeader>
               <TeamScoreboard scores={state.scores} winnerTeam={state.setResult.winnerTeam} />
-              <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
+              <RemainingHands
+                players={state.players.map((p) => ({ name: p.name, hand: p.hand }))}
+                scores={state.scores}
+              />
               {/* Set selesai (ada yang mencapai 101): tanpa hitung mundur, jadi pemain
                   memilih sendiri — main set lagi atau kembali ke lobby. */}
               <DialogFooter className="flex-row justify-center gap-2">
@@ -544,6 +547,7 @@ export default function Meja() {
               />
               <RemainingHands
                 players={state.players.map((p) => ({ name: p.name, hand: p.hand }))}
+                scores={state.scores}
                 gained={state.roundResult.poinPerTim}
               />
               {nextIn !== null && <RoundCountdown seconds={nextIn} />}
@@ -635,16 +639,22 @@ export function TeamScoreboard({
 }
 
 /**
- * Semua batu tersisa tiap pemain + besaran titik tiap batu (ditampilkan saat ronde berakhir).
- * Pemain yang sudah MENGHABISKAN batunya: isi kolom batu diganti tulisan "HABIS".
- * Bila `gained` (poin ronde ini per tim, 2v2) diisi, tiap pemain diberi penanda poin
- * perolehan timnya — skor perolehan dan sisa batu semua pemain tampil berdampingan.
+ * Daftar SKOR seluruh pemain beserta batu yang belum diturunkan (tampil saat ronde
+ * berakhir). Tiap baris: nama · tim, skor pemain, poin perolehan ronde ini, lalu
+ * batu yang masih dipegang; pemain yang batunya sudah HABIS ditandai tulisan
+ * "HABIS" tepat di sisi skornya (tanpa daftar batu).
+ *
+ * Catatan 2v2: skor dihitung per TIM, jadi kedua pemain satu tim menampilkan
+ * skor tim yang sama (kolom `scores` = [tim Anda, tim lawan]).
  */
 export function RemainingHands({
   players,
+  scores,
   gained,
 }: {
   players: { name: string; hand: Tile[] }[];
+  /** skor TOTAL tiap tim: [tim Anda, tim lawan] */
+  scores?: [number, number] | null;
   /** poin yang diperoleh tiap tim pada ronde ini: [tim Anda, tim lawan] */
   gained?: [number, number] | null;
 }) {
@@ -652,40 +662,45 @@ export function RemainingHands({
     const total = handPips(p.hand);
     const team = (idx % 2) as 0 | 1;
     const gain = gained?.[team] ?? 0;
+    const score = scores?.[team] ?? null;
+    const empty = p.hand.length === 0;
     return (
       <div key={`${p.name}-${idx}`} className="rounded-lg border border-border/60 bg-card/60 p-2">
-        <div className="mb-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-muted-foreground">
-          <span className="min-w-0 truncate">
+        {/* Baris skor pemain: HABIS muncul persis di sisi skornya. */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-[11px] font-semibold text-foreground/90">
             {p.name}
-            <span className="ml-1 font-normal opacity-70">
+            <span
+              className={cn(
+                "ml-1 font-normal",
+                team === 0 ? "text-emerald-400/80" : "text-rose-400/80",
+              )}
+            >
               · {team === 0 ? "Tim Anda" : "Tim Lawan"}
             </span>
           </span>
-          <span className="flex shrink-0 items-center gap-1">
-            {gain > 0 && (
-              <span className="rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-black">
-                +{gain} poin
+          <span className="flex shrink-0 items-center gap-1.5">
+            {empty && (
+              <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                HABIS
               </span>
             )}
-            <span>
-              {p.hand.length === 0 ? (
-                "0 batu"
-              ) : (
-                <>
-                  {p.hand.length} batu · <b className="text-gold">{total} titik</b>
-                </>
-              )}
-            </span>
+            {score !== null && (
+              <span className="text-sm font-black tabular-nums text-gold">
+                {score}
+                <span className="ml-0.5 text-[9px] font-semibold text-muted-foreground">poin</span>
+              </span>
+            )}
+            {gain > 0 && (
+              <span className="rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-black">
+                +{gain}
+              </span>
+            )}
           </span>
         </div>
-        {p.hand.length === 0 ? (
-          <div className="flex h-6 items-center">
-            <span className="text-sm font-black uppercase tracking-[0.22em] text-emerald-400">
-              HABIS
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-x-1 gap-y-2">
+        {/* Batu yang belum diturunkan (tidak ada bila sudah HABIS). */}
+        {!empty && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-2">
             {p.hand.map((t, i) => (
               <div key={i} className="relative">
                 <DominoTile tile={t} orientation="horizontal" className="h-5 w-9" />
@@ -694,6 +709,9 @@ export function RemainingHands({
                 </span>
               </div>
             ))}
+            <span className="ml-1 shrink-0 text-[10px] font-semibold text-muted-foreground">
+              {p.hand.length} batu · <b className="text-gold">{total} titik</b>
+            </span>
           </div>
         )}
       </div>
@@ -706,7 +724,7 @@ export function RemainingHands({
         team === 0 ? "text-emerald-400" : "text-rose-400",
       )}
     >
-      <span>Batu tersisa — {team === 0 ? "Tim Anda" : "Tim Lawan"}</span>
+      <span>{team === 0 ? "Tim Anda" : "Tim Lawan"}</span>
       {(gained?.[team] ?? 0) > 0 && (
         <span className="shrink-0 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold normal-case tracking-normal text-black">
           +{gained![team]} poin ronde ini

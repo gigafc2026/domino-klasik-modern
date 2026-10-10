@@ -466,9 +466,24 @@ function decideGameEnd(s: SingleState): { winnerIdx: number; detail: string } {
   };
 }
 
-/** Lanjut ronde berikutnya (hanya saat ronde berakhir dan game belum selesai). */
+/**
+ * Lanjut ke RONDE berikutnya saat ronde berakhir, atau MAIN LAGI (permainan baru,
+ * skor direset) saat permainan sudah selesai (ada pemain ≥ 101). Kursi, nama,
+ * avatar, dan status bot tiap pemain dipertahankan; riwayat permainan sebelumnya
+ * tidak dibawa.
+ */
 export function continueSingleGame(state: SingleState): SingleState {
   if (state.phase === "roundEnd") return startSingleRound({ ...state, phase: "playing" });
+  if (state.phase === "gameEnd") {
+    const fresh = createSingleGame(state.players[0]?.name ?? "Pemain");
+    const players: SinglePlayer[] = fresh.players.map((p, i) => ({
+      ...p,
+      name: state.players[i]?.name ?? p.name,
+      isBot: state.players[i]?.isBot ?? p.isBot,
+      avatar: state.players[i]?.avatar,
+    }));
+    return { ...fresh, players };
+  }
   return state;
 }
 
