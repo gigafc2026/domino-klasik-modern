@@ -525,7 +525,10 @@ export default function Meja() {
                 gained={state.roundResult.poinPerTim}
                 winnerTeam={state.roundResult.winnerTeam}
               />
-              <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
+              <RemainingHands
+                players={state.players.map((p) => ({ name: p.name, hand: p.hand }))}
+                gained={state.roundResult.poinPerTim}
+              />
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button variant="outline" asChild>
                   <Link to="/lobby">Kembali ke lobby</Link>
@@ -613,57 +616,100 @@ export function TeamScoreboard({
   );
 }
 
-/** Semua batu tersisa tiap pemain + besaran titik tiap batu (ditampilkan saat ronde berakhir). */
-export function RemainingHands({ players }: { players: { name: string; hand: Tile[] }[] }) {
-  const row = (p: { name: string; hand: Tile[] }) => {
+/**
+ * Semua batu tersisa tiap pemain + besaran titik tiap batu (ditampilkan saat ronde berakhir).
+ * Pemain yang sudah MENGHABISKAN batunya: isi kolom batu diganti tulisan "HABIS".
+ * Bila `gained` (poin ronde ini per tim, 2v2) diisi, tiap pemain diberi penanda poin
+ * perolehan timnya — skor perolehan dan sisa batu semua pemain tampil berdampingan.
+ */
+export function RemainingHands({
+  players,
+  gained,
+}: {
+  players: { name: string; hand: Tile[] }[];
+  /** poin yang diperoleh tiap tim pada ronde ini: [tim Anda, tim lawan] */
+  gained?: [number, number] | null;
+}) {
+  const row = (p: { name: string; hand: Tile[] }, idx: number) => {
     const total = handPips(p.hand);
+    const team = (idx % 2) as 0 | 1;
+    const gain = gained?.[team] ?? 0;
     return (
-      <div key={p.name} className="rounded-lg border border-border/60 bg-card/60 p-2">
+      <div key={`${p.name}-${idx}`} className="rounded-lg border border-border/60 bg-card/60 p-2">
         <div className="mb-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-muted-foreground">
-          <span className="truncate">{p.name}</span>
-          {p.hand.length === 0 ? (
-            <span className="shrink-0 text-emerald-400">habis!</span>
-          ) : (
-            <span className="shrink-0">
-              {p.hand.length} batu · <b className="text-gold">{total} titik</b>
+          <span className="min-w-0 truncate">
+            {p.name}
+            <span className="ml-1 font-normal opacity-70">
+              · {team === 0 ? "Tim Anda" : "Tim Lawan"}
             </span>
-          )}
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            {gain > 0 && (
+              <span className="rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-black">
+                +{gain} poin
+              </span>
+            )}
+            <span>
+              {p.hand.length === 0 ? (
+                "0 batu"
+              ) : (
+                <>
+                  {p.hand.length} batu · <b className="text-gold">{total} titik</b>
+                </>
+              )}
+            </span>
+          </span>
         </div>
-        <div className="flex flex-wrap gap-x-1 gap-y-2">
-          {p.hand.length === 0 ? (
-            <span className="text-[10px] font-medium text-emerald-400">✓ tidak ada batu</span>
-          ) : (
-            p.hand.map((t, i) => (
+        {p.hand.length === 0 ? (
+          <div className="flex h-6 items-center">
+            <span className="text-sm font-black uppercase tracking-[0.22em] text-emerald-400">
+              HABIS
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-x-1 gap-y-2">
+            {p.hand.map((t, i) => (
               <div key={i} className="relative">
                 <DominoTile tile={t} orientation="horizontal" className="h-5 w-9" />
                 <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black/80 px-1 text-[8px] font-bold leading-tight text-gold ring-1 ring-gold/40">
                   {pip(t)}
                 </span>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
+  const sectionHead = (team: 0 | 1) => (
+    <div
+      className={cn(
+        "mb-1 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider",
+        team === 0 ? "text-emerald-400" : "text-rose-400",
+      )}
+    >
+      <span>Batu tersisa — {team === 0 ? "Tim Anda" : "Tim Lawan"}</span>
+      {(gained?.[team] ?? 0) > 0 && (
+        <span className="shrink-0 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold normal-case tracking-normal text-black">
+          +{gained![team]} poin ronde ini
+        </span>
+      )}
+    </div>
+  );
   return (
     <div className="w-full space-y-2">
       <div>
-        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-          Batu tersisa — Tim Anda
-        </div>
+        {sectionHead(0)}
         <div className="grid grid-cols-2 gap-2">
-          {row(players[0])}
-          {row(players[2])}
+          {row(players[0], 0)}
+          {row(players[2], 2)}
         </div>
       </div>
       <div>
-        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-rose-400">
-          Batu tersisa — Tim Lawan
-        </div>
+        {sectionHead(1)}
         <div className="grid grid-cols-2 gap-2">
-          {row(players[1])}
-          {row(players[3])}
+          {row(players[1], 1)}
+          {row(players[3], 3)}
         </div>
       </div>
     </div>

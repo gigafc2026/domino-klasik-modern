@@ -169,38 +169,58 @@ export function Standings({ state }: { state: SingleState }) {
   );
 }
 
-/** Semua batu tersisa tiap pemain + besaran titik tiap batu (ditampilkan saat ronde berakhir). */
+/**
+ * Semua batu tersisa tiap pemain + besaran titik tiap batu (ditampilkan saat ronde berakhir).
+ * Pemain yang sudah MENGHABISKAN batunya: isi kolom batu diganti tulisan "HABIS".
+ * Poin perolehan ronde ini tiap pemain (`roundResult.points`) ikut ditampilkan,
+ * sehingga skor perolehan dan sisa batu semua pemain tampil berdampingan.
+ */
 export function RemainingSingle({ state }: { state: SingleState }) {
+  const gained = state.roundResult?.points ?? null;
   return (
     <div className="grid grid-cols-2 gap-2">
       {state.players.map((p) => {
         const total = handPips(p.hand);
+        const gain = gained?.[p.idx] ?? 0;
         return (
           <div key={p.idx} className="rounded-lg border border-border/60 bg-card/60 p-2">
             <div className="mb-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-muted-foreground">
-              <span className="truncate">{p.name}</span>
-              {p.hand.length === 0 ? (
-                <span className="shrink-0 text-emerald-400">habis!</span>
-              ) : (
-                <span className="shrink-0">
-                  {p.hand.length} batu · <b className="text-gold">{total} titik</b>
+              <span className="min-w-0 truncate">{p.name}</span>
+              <span className="flex shrink-0 items-center gap-1">
+                {gain > 0 && (
+                  <span className="rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-bold text-black">
+                    +{gain} poin
+                  </span>
+                )}
+                <span>
+                  {p.hand.length === 0 ? (
+                    "0 batu"
+                  ) : (
+                    <>
+                      {p.hand.length} batu · <b className="text-gold">{total} titik</b>
+                    </>
+                  )}
                 </span>
-              )}
+              </span>
             </div>
-            <div className="flex flex-wrap gap-x-1 gap-y-2">
-              {p.hand.length === 0 ? (
-                <span className="text-[10px] font-medium text-emerald-400">✓ tidak ada batu</span>
-              ) : (
-                p.hand.map((t, i) => (
+            {p.hand.length === 0 ? (
+              <div className="flex h-6 items-center">
+                <span className="text-sm font-black uppercase tracking-[0.22em] text-emerald-400">
+                  HABIS
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-x-1 gap-y-2">
+                {p.hand.map((t, i) => (
                   <div key={i} className="relative">
                     <DominoTile tile={t} orientation="horizontal" className="h-5 w-9" />
                     <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-black/80 px-1 text-[8px] font-bold leading-tight text-gold ring-1 ring-gold/40">
                       {pip(t)}
                     </span>
                   </div>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       })}

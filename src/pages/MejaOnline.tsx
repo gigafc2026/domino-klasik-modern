@@ -1094,7 +1094,10 @@ export default function MejaOnline() {
                 winnerTeam={(s as GameState).roundResult!.winnerTeam}
                 myTeam={teamOfSlot(mySlot)}
               />
-              <RemainingHands players={s.players.map((p) => ({ name: p.name, hand: p.hand }))} />
+              <RemainingHands
+                players={s.players.map((p) => ({ name: p.name, hand: p.hand }))}
+                gained={(s as GameState).roundResult!.poinPerTim}
+              />
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button variant="outline" onClick={() => void exitTable()}>
                   Keluar ruang
