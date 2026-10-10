@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { type BoardState, type Tile, isBalak } from "./engine";
 import { DominoTile } from "./DominoTile";
 import { useDominoTheme } from "./theme-context";
+import { useTileScale } from "./tile-context";
 
 /**
  * Layout ular (zig-zag) ala meja gaple sungguhan.
@@ -225,9 +226,10 @@ function useAvailableWidth<T extends HTMLElement>(key: unknown) {
 /**
  * Skala panggung papan: muat di lebar kontainer dan tidak melampaui kap tinggi
  * layar; tidak pernah membesar melewati ukuran alami KECUALI tema mode layar
- * penuh (`immersive`) yang mengizinkan zoom sampai `maxScale` (1,6×) supaya batu
- * domino tampil lebih besar pada layar lebar/full screen. Untuk `maxScale: 1`
- * hasilnya identik dengan rumus lama → 14 tema lain tidak terpengaruh.
+ * penuh (`immersive`, sampai `maxScale` 1,6×) atau pilihan UKURAN BATU
+ * (`tileScale`, mis. 1,3×) supaya batu domino tampil lebih besar. Skala tetap
+ * dibatasi lebar kontainer (`fitScale`) agar tidak ada batu yang terpotong.
+ * Untuk `maxScale: 1` + `tileScale: 1` hasilnya identik dengan rumus lama.
  */
 export function computeBoardScale({
   availW,
@@ -235,6 +237,8 @@ export function computeBoardScale({
   boxH,
   vh,
   maxScale = 1,
+  tileScale = 1,
+  reserve = 160,
 }: {
   /** lebar kontainer papan (px); 0 = belum terukur */
   availW: number;
@@ -243,15 +247,21 @@ export function computeBoardScale({
   /** tinggi jendela browser (px); 0 = belum diketahui */
   vh: number;
   maxScale?: number;
+  /** faktor ukuran batu domino (menu "Ukuran Batu"); 1 = bawaan */
+  tileScale?: number;
+  /** perkiraan tinggi chrome halaman (header + kursi + baris tangan) yang disisakan */
+  reserve?: number;
 }): number {
-  const heightCap = vh > 0 ? Math.max(100, vh - 160) : Number.POSITIVE_INFINITY;
+  const heightCap = vh > 0 ? Math.max(100, vh - reserve) : Number.POSITIVE_INFINITY;
   // Batas skala dari TINGGI layar: panggung boleh tumbuh sampai memenuhi tinggi
-  // sisa layar (dipakai tema immersive). Tema biasa tetap dibatasi skala 1 lewat
-  // `maxScale`, sehingga hasil akhirnya identik dengan perilaku lama.
+  // sisa layar (dipakai tema immersive/ukuran besar). Tema biasa tetap dibatasi
+  // skala 1 lewat `maxScale`, sehingga hasil akhirnya identik dengan perilaku lama.
   const scaleH = heightCap / boxH;
   const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
   const fitScale = availW > 0 ? availW / fitW : 1;
-  return Math.min(Math.min(fitScale, maxScale), scaleH);
+  const wanted = Math.min(fitScale, maxScale) * tileScale;
+  // Tidak pernah melebihi lebar kontainer (fitScale) maupun tinggi layar.
+  return Math.min(wanted, fitScale, scaleH);
 }
 
 export function BoardView({
@@ -294,13 +304,18 @@ export function BoardView({
       window.removeEventListener("orientationchange", onResize);
     };
   }, []);
-  // Skala: muat di lebar beludru + kap tinggi layar; tema immersive boleh zoom >1.
+  // Skala: muat di lebar beludru + kap tinggi layar; tema immersive & ukuran batu
+  // besar boleh zoom >1. Cadangan tinggi chrome bertambah saat batu diperbesar
+  // karena baris batu tangan ikut membesar (2 baris saat tangan penuh).
+  const tileScale = useTileScale();
   const scale = computeBoardScale({
     availW,
     boxW,
     boxH,
     vh,
     maxScale: dominoTheme.immersive ? 1.6 : 1,
+    tileScale,
+    reserve: 160 + Math.round(176 * Math.max(0, tileScale - 1)),
   });
   const offsetX = availW > 0 ? Math.max(0, (availW - boxW * scale) / 2) : 0;
   const stageStyle = {
@@ -368,6 +383,7 @@ export function BoardView({
                   tile={shown}
                   orientation={p.vertical ? "vertical" : "horizontal"}
                   className="h-full w-full"
+                  autoScale={false}
                 />
               </div>
             );

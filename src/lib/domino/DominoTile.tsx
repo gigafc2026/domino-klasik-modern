@@ -1,7 +1,7 @@
-import { type PointerEvent as ReactPointerEvent } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { type Tile } from "./engine";
-import { useDominoTheme } from "./theme-context";
+import { useEffectiveTileSkin, useTileScale } from "./tile-context";
 import { type PipPalette } from "./themes";
 
 function pipColor(
@@ -19,7 +19,8 @@ function pipColor(
 
 /** Titik (pip) satu sisi domino — efek terbor (concave) seperti batu sungguhan. */
 function Pips({ n, horizontal }: { n: number; horizontal: boolean }) {
-  const theme = useDominoTheme();
+  // Gaya batu dari menu "Tema Batu" bila dipilih admin, selain itu dari tema meja.
+  const theme = useEffectiveTileSkin();
   const dots: Record<number, [number, number][]> = {
     0: [],
     1: [[1, 1]],
@@ -100,6 +101,7 @@ export function DominoTile({
   playable,
   selected,
   faceDown,
+  autoScale,
 }: {
   tile: Tile;
   orientation?: "horizontal" | "vertical";
@@ -110,9 +112,19 @@ export function DominoTile({
   playable?: boolean;
   selected?: boolean;
   faceDown?: boolean;
+  /**
+   * Terapkan faktor ukuran batu (menu "Ukuran Batu") pada batu ini. Matikan di
+   * papan domino (BoardView) karena di sana seluruh panggung sudah diskalakan.
+   */
+  autoScale?: boolean;
 }) {
-  const theme = useDominoTheme();
+  const theme = useEffectiveTileSkin();
+  const tileScale = useTileScale();
   const horizontal = orientation === "horizontal";
+  // `zoom` menskalakan batu SEKALIGUS ruang tata letaknya, sehingga baris/bagian
+  // batu tetap rapi (bukan bertumpuk seperti transform: scale).
+  const sizeStyle: CSSProperties | undefined =
+    autoScale === false || tileScale === 1 ? undefined : { zoom: tileScale };
   return (
     <button
       type="button"
@@ -137,14 +149,16 @@ export function DominoTile({
               background: `linear-gradient(135deg, ${theme.backFrom}, ${theme.backVia}, ${theme.backTo})`,
               boxShadow:
                 "0 3px 6px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)",
+              ...sizeStyle,
             }
           : {
               borderColor: theme.edge,
               // `faceTexture` (bila ada) tampil di ATAS gradien dasar batu — dipakai
-              // untuk serpihan emas (mahoni) atau kilau kaca (akrilik).
+              // untuk serpihan emas (mahoni), kilau kaca (akrilik), atau batu bening.
               background: theme.faceTexture
                 ? `${theme.faceTexture}, linear-gradient(135deg, ${theme.faceFrom}, ${theme.faceVia}, ${theme.faceTo})`
                 : `linear-gradient(135deg, ${theme.faceFrom}, ${theme.faceVia}, ${theme.faceTo})`,
+              ...sizeStyle,
             }
       }
     >

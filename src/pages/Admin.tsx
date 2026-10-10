@@ -36,6 +36,15 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { DominoThemeProvider } from "@/lib/domino/theme-context";
 import { DEFAULT_THEME_ID, THEMES, feltStyle, getTheme, woodStyle } from "@/lib/domino/themes";
 import {
+  DEFAULT_TILE_SIZE_ID,
+  DEFAULT_TILE_STYLE_ID,
+  TILE_SIZES,
+  TILE_STYLES,
+  getTileSize,
+  getTileStyle,
+} from "@/lib/domino/tile-styles";
+import { DominoTileStyleProvider } from "@/lib/domino/tile-context";
+import {
   DEFAULT_SITE_THEME_ID,
   SITE_THEMES,
   getSiteTheme,
@@ -50,6 +59,7 @@ import {
   ArrowLeft,
   Bot,
   Copy,
+  Dices,
   LayoutDashboard,
   Minus,
   Newspaper,
@@ -112,6 +122,8 @@ export default function Admin() {
   const removeRoom = useMutation(api.practice.removeRoom);
   const appearance = useQuery(api.settings.getAppearance, {});
   const setAppearance = useMutation(api.settings.setAppearance);
+  // Menu "Tema Batu": tema batu domino + ukuran batu, terpisah dari tema meja.
+  const setTileAppearance = useMutation(api.settings.setTileAppearance);
   const siteAppearance = useQuery(api.settings.getSiteAppearance, {});
   const setSiteAppearance = useMutation(api.settings.setSiteAppearance);
   // Waktu berpikir bot (1–30 detik) — dipakai semua mode permainan.
@@ -217,6 +229,9 @@ export default function Admin() {
 
   const isAdmin = user?.role === "admin";
   const activeThemeId = appearance?.theme ?? DEFAULT_THEME_ID;
+  const activeTableTheme = getTheme(activeThemeId);
+  const activeTileStyleId = appearance?.tileStyle ?? DEFAULT_TILE_STYLE_ID;
+  const activeTileSizeId = appearance?.tileSize ?? DEFAULT_TILE_SIZE_ID;
   const activeSiteThemeId = siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID;
 
   return (
@@ -288,6 +303,9 @@ export default function Admin() {
               </TabsTrigger>
               <TabsTrigger value="tampilan" className="gap-1.5">
                 <Palette className="size-3.5" /> Tampilan
+              </TabsTrigger>
+              <TabsTrigger value="tema-batu" className="gap-1.5">
+                <Dices className="size-3.5" /> Tema Batu
               </TabsTrigger>
               <TabsTrigger value="tema-web" className="gap-1.5">
                 <LayoutDashboard className="size-3.5" /> Tema Web
@@ -802,7 +820,7 @@ export default function Admin() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
                   Pilih kulit (tema) meja dan batu domino. Perubahan langsung berlaku untuk semua
-                  pemain di semua meja.
+                  pemain di semua meja. Gaya batu saja (dan ukurannya) diatur di menu <b>Tema Batu</b>.
                 </p>
                 <Badge variant="secondary" className="text-[10px]">
                   Aktif: {getTheme(activeThemeId).name}
@@ -868,6 +886,182 @@ export default function Admin() {
                   );
                 })}
               </div>
+            </TabsContent>
+
+            {/* ── Tema Batu (khusus gaya batu domino + ukuran batu) ── */}
+            <TabsContent value="tema-batu">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Menu khusus <b>batu domino</b>: pilih gaya batu (boleh beda dari tema meja) dan
+                  ukurannya. Berlaku di semua meja — batu tangan, batu di papan, dan batu tertutup.
+                </p>
+                <Badge variant="secondary" className="text-[10px]">
+                  Aktif: {getTileStyle(activeTileStyleId).name} · ukuran{" "}
+                  {getTileSize(activeTileSizeId).name}
+                </Badge>
+              </div>
+
+              {/* Gaya batu domino */}
+              <h3 className="mb-2 text-sm font-semibold">Pilihan tema batu domino</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {TILE_STYLES.map((s) => {
+                  const active = s.id === activeTileStyleId;
+                  return (
+                    <DominoTileStyleProvider
+                      key={s.id}
+                      styleId={s.id}
+                      sizeId={DEFAULT_TILE_SIZE_ID}
+                    >
+                      <Card
+                        className={cn("overflow-hidden shadow-soft", active && "ring-2 ring-primary")}
+                      >
+                        <CardContent className="pt-6">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="font-semibold">{s.name}</h3>
+                              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                                {s.tagline}
+                              </p>
+                            </div>
+                            {active && (
+                              <Badge variant="secondary" className="shrink-0 text-[10px]">
+                                Aktif
+                              </Badge>
+                            )}
+                          </div>
+                          {/* pratinjau batu (muka + punggung) di atas meja aktif */}
+                          <div className="mt-4 rounded-xl p-3" style={woodStyle(activeTableTheme)}>
+                            <div
+                              className="flex h-24 items-center justify-center gap-2 rounded-lg px-2 py-3"
+                              style={feltStyle(activeTableTheme)}
+                            >
+                              <DominoTile
+                                tile={{ a: 6, b: 3 }}
+                                orientation="vertical"
+                                className="h-14 w-7"
+                              />
+                              <DominoTile
+                                tile={{ a: 2, b: 5 }}
+                                orientation="vertical"
+                                className="h-14 w-7"
+                              />
+                              <DominoTile
+                                tile={{ a: 0, b: 0 }}
+                                faceDown
+                                orientation="vertical"
+                                className="h-14 w-7"
+                              />
+                            </div>
+                          </div>
+                          <Button
+                            className="mt-4 w-full gap-1.5"
+                            variant={active ? "secondary" : "default"}
+                            disabled={active || busy}
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                await setTileAppearance({ tileStyle: s.id });
+                                toast.success(`Tema batu “${s.name}” diterapkan`);
+                              } catch (e) {
+                                toast.error(
+                                  e instanceof Error ? e.message : "Gagal menerapkan tema batu",
+                                );
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                          >
+                            <Dices className="size-4" />
+                            {active ? "Sedang dipakai" : "Terapkan"}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </DominoTileStyleProvider>
+                  );
+                })}
+              </div>
+
+              {/* Ukuran batu domino */}
+              <h3 className="mt-8 mb-2 text-sm font-semibold">Ukuran batu domino</h3>
+              <p className="mb-3 text-xs text-muted-foreground">
+                Ukuran berlaku untuk batu tangan dan batu di papan sekaligus. Di layar sempit (HP
+                tegak) batu meja tetap dibatasi lebar layar agar tidak terpotong.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {TILE_SIZES.map((z) => {
+                  const active = z.id === activeTileSizeId;
+                  return (
+                    <DominoTileStyleProvider
+                      key={z.id}
+                      styleId={activeTileStyleId}
+                      sizeId={z.id}
+                    >
+                      <Card
+                        className={cn("overflow-hidden shadow-soft", active && "ring-2 ring-primary")}
+                      >
+                        <CardContent className="pt-6">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="font-semibold">{z.name}</h3>
+                              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                                {z.tagline}
+                              </p>
+                            </div>
+                            {active && (
+                              <Badge variant="secondary" className="shrink-0 text-[10px]">
+                                Aktif
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="mt-4 rounded-xl p-3" style={woodStyle(activeTableTheme)}>
+                            <div
+                              className="flex h-24 items-center justify-center gap-2 rounded-lg px-2 py-3"
+                              style={feltStyle(activeTableTheme)}
+                            >
+                              <DominoTile
+                                tile={{ a: 5, b: 2 }}
+                                orientation="vertical"
+                                className="h-14 w-7"
+                              />
+                              <DominoTile
+                                tile={{ a: 4, b: 4 }}
+                                orientation="vertical"
+                                className="h-14 w-7"
+                              />
+                            </div>
+                          </div>
+                          <Button
+                            className="mt-4 w-full gap-1.5"
+                            variant={active ? "secondary" : "default"}
+                            disabled={active || busy}
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                await setTileAppearance({ tileSize: z.id });
+                                toast.success(`Ukuran batu “${z.name}” diterapkan`);
+                              } catch (e) {
+                                toast.error(
+                                  e instanceof Error ? e.message : "Gagal menerapkan ukuran batu",
+                                );
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                          >
+                            <Dices className="size-4" />
+                            {active ? "Sedang dipakai" : "Terapkan"}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </DominoTileStyleProvider>
+                  );
+                })}
+              </div>
+
+              <p className="mt-4 text-xs text-muted-foreground">
+                Pilihan <b>Otomatis</b> membuat gaya batu mengikuti tema meja pada tab{" "}
+                <b>Tampilan</b>; ukuran <b>Sedang (100%)</b> adalah ukuran bawaan.
+              </p>
             </TabsContent>
 
             {/* ── Tema Web (seluruh situs, terpisah dari meja & batu) ── */}

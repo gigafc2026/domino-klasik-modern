@@ -7,6 +7,7 @@ import {
   BOT_THINKING_DEFAULT_SECONDS,
   clampBotThinkingSeconds,
 } from "../lib/bot-timing";
+import { TILE_SIZES, TILE_STYLES } from "../lib/domino/tile-styles";
 
 const APPEARANCE_KEY = "appearance";
 const SITE_KEY = "site";
@@ -14,7 +15,11 @@ const BOT_KEY = "botThinking";
 
 /** Waktu berpikir bot bawaan (detik) & batas maksimal ada di src/lib/bot-timing.ts. */
 
-/** Theme tampilan aktif (dibaca semua pengunjung; null = gunakan default). */
+/**
+ * Theme tampilan aktif (dibaca semua pengunjung; null = gunakan default).
+ * `tileStyle` = tema BATU domino (menu "Tema Batu", null = otomatis/ikut tema meja),
+ * `tileSize` = ukuran batu domino (null = sedang/bawaan).
+ */
 export const getAppearance = query({
   args: {},
   handler: async (ctx) => {
@@ -22,7 +27,11 @@ export const getAppearance = query({
       .query("settings")
       .withIndex("by_key", (q: any) => q.eq("key", APPEARANCE_KEY))
       .first();
-    return { theme: (doc?.theme as string | undefined) ?? null };
+    return {
+      theme: (doc?.theme as string | undefined) ?? null,
+      tileStyle: (doc?.tileStyle as string | undefined) ?? null,
+      tileSize: (doc?.tileSize as string | undefined) ?? null,
+    };
   },
 });
 
@@ -43,6 +52,42 @@ export const setAppearance = mutation({
     if (doc) await ctx.db.patch(doc._id, { theme: clean, updatedAt: Date.now() });
     else await ctx.db.insert("settings", { key: APPEARANCE_KEY, theme: clean, updatedAt: Date.now() });
     return clean;
+  },
+});
+
+/**
+ * Ubah TEMA BATU domino dan/atau UKURAN batu domino — KHUSUS ADMIN.
+ * Terpisah dari tema meja: hanya field yang dikirim yang diubah, sehingga menu
+ * meja tidak ikut berubah. Keduanya opsional (boleh hanya salah satu).
+ */
+export const setTileAppearance = mutation({
+  args: { tileStyle: v.optional(v.string()), tileSize: v.optional(v.string()) },
+  handler: async (ctx, { tileStyle, tileSize }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Harus masuk terlebih dahulu");
+    const me = await ctx.db.get(userId);
+    if (me?.role !== "admin")
+      throw new Error("Hanya admin yang dapat mengubah tema & ukuran batu");
+    if (tileStyle !== undefined && !TILE_STYLES.some((s) => s.id === tileStyle))
+      throw new Error("Tema batu tidak dikenal");
+    if (tileSize !== undefined && !TILE_SIZES.some((s) => s.id === tileSize))
+      throw new Error("Ukuran batu tidak dikenal");
+    if (tileStyle === undefined && tileSize === undefined)
+      throw new Error("Tidak ada pilihan yang diubah");
+
+    const patch: { tileStyle?: string; tileSize?: string; updatedAt: number } = {
+      updatedAt: Date.now(),
+    };
+    if (tileStyle !== undefined) patch.tileStyle = tileStyle;
+    if (tileSize !== undefined) patch.tileSize = tileSize;
+
+    const doc = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q: any) => q.eq("key", APPEARANCE_KEY))
+      .first();
+    if (doc) await ctx.db.patch(doc._id, patch);
+    else await ctx.db.insert("settings", { key: APPEARANCE_KEY, ...patch });
+    return { tileStyle: tileStyle ?? null, tileSize: tileSize ?? null };
   },
 });
 

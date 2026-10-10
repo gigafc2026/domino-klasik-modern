@@ -6,6 +6,7 @@ import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { DominoThemeProvider } from "@/lib/domino/theme-context";
+import { DominoTileStyleProvider } from "@/lib/domino/tile-context";
 import { getTheme } from "@/lib/domino/themes";
 import { SiteThemeProvider } from "@/lib/domino/site-theme-context";
 import { DEFAULT_SITE_THEME_ID, getSiteTheme } from "@/lib/domino/site-themes";
@@ -109,10 +110,19 @@ applyFavicon(getSelectedLogoSrc());
 // berbunyi pada gestur pertama pengunjung.
 if (window.location.pathname === "/") playLandingJingleOnce();
 
-/** Terapkan theme meja & batu domino pilihan admin ke seluruh halaman. */
+/**
+ * Terapkan theme meja & batu domino pilihan admin ke seluruh halaman, plus
+ * TEMA BATU dan UKURAN BATU dari menu Admin → Tema Batu (bisa beda dari meja).
+ */
 function ThemeGate({ children }: { children: React.ReactNode }) {
   const appearance = useQuery(api.settings.getAppearance, {});
-  return <DominoThemeProvider theme={getTheme(appearance?.theme)}>{children}</DominoThemeProvider>;
+  return (
+    <DominoThemeProvider theme={getTheme(appearance?.theme)}>
+      <DominoTileStyleProvider styleId={appearance?.tileStyle} sizeId={appearance?.tileSize}>
+        {children}
+      </DominoTileStyleProvider>
+    </DominoThemeProvider>
+  );
 }
 
 /** Terapkan tema WEB pilihan admin ke seluruh situs (selain meja & batu domino). */
