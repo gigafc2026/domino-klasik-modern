@@ -15,14 +15,15 @@ import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { teamOf, TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
-import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
+import { useRoundEndSequence } from "@/hooks/use-round-end-sequence";
+import { RoundCountdown } from "@/components/RoundCountdown";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 import { ArrowLeft, LogOut, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
-import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 type SeatPosition = "top" | "left" | "right";
 
@@ -169,14 +170,27 @@ export default function Meja() {
   const wide = theme.immersive === true;
   const me = state.players[0];
   const roundEnded = state.phase === "roundEnd" || state.phase === "setEnd";
-  const showScore = useRoundEndDelay(roundEnded);
+  // Set selesai (ada yang menembus 101) → dialog akhir terbuka TANPA hitung mundur.
+  const setFinished = state.phase === "setEnd";
+  // Urutan: batu terakhir → hasil skor muncul → hitung mundur 10 detik tampil →
+  // ronde berikutnya mulai otomatis (hanya bila belum ada yang mencapai 101).
+  const { show: showScore, remaining: nextIn } = useRoundEndSequence({
+    ended: roundEnded,
+    final: setFinished,
+  });
 
-  // Jeda 3 detik setelah ronde/set berakhir; ronde berikutnya otomatis dimulai,
-  // tanpa tombol "Lanjut ronde" — klik tombol di dialog ini tidak pernah terjadi.
+  // Ronde berikutnya dimulai TEPAT setelah hitung mundur habis (sekali saja).
+  const advancedRef = useRef(false);
   useEffect(() => {
-    if (!showScore) return;
-    void nextRound();
-  }, [showScore, nextRound]);
+    if (nextIn === null) {
+      advancedRef.current = false;
+      return;
+    }
+    if (nextIn === 0 && !advancedRef.current) {
+      advancedRef.current = true;
+      void nextRound();
+    }
+  }, [nextIn, nextRound]);
 
   const myTurnPlayable = new Set(myMoves.map((m) => `${m.tile.a}-${m.tile.b}`));
   const revealHands = state.phase !== "playing"; // ronde berakhir: buka semua batu tersisa
@@ -508,7 +522,10 @@ export default function Meja() {
               </DialogHeader>
               <TeamScoreboard scores={state.scores} winnerTeam={state.setResult.winnerTeam} />
               <RemainingHands players={state.players.map((p) => ({ name: p.name, hand: p.hand }))} />
+              {/* Set selesai (ada yang mencapai 101): tanpa hitung mundur, jadi pemain
+                  memilih sendiri — main set lagi atau kembali ke lobby. */}
               <DialogFooter className="flex-row justify-center gap-2">
+                <Button onClick={restart}>Main lagi</Button>
                 <Button variant="outline" asChild>
                   <Link to="/lobby">Kembali ke lobby</Link>
                 </Button>
@@ -529,6 +546,7 @@ export default function Meja() {
                 players={state.players.map((p) => ({ name: p.name, hand: p.hand }))}
                 gained={state.roundResult.poinPerTim}
               />
+              {nextIn !== null && <RoundCountdown seconds={nextIn} />}
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button variant="outline" asChild>
                   <Link to="/lobby">Kembali ke lobby</Link>

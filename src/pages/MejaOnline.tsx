@@ -14,7 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
+import { useRoundEndSequence } from "@/hooks/use-round-end-sequence";
+import { RoundCountdown } from "@/components/RoundCountdown";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 import { Switch } from "@/components/ui/switch";
@@ -116,7 +117,15 @@ export default function MejaOnline() {
       state.phase === "setEnd" ||
       state.phase === "gameEnd"
     );
-  const showScore = useRoundEndDelay(roundEnded);
+  // Set/permainan selesai (mis. ada yang mencapai 101) → hasil akhir tanpa hitung mundur.
+  const scoreFinal =
+    state !== null && (state.phase === "setEnd" || state.phase === "gameEnd");
+  // Urutan: batu terakhir → hasil skor muncul → hitung mundur 10 detik tampil →
+  // ronde berikutnya mulai otomatis (hanya bila belum ada yang mencapai 101).
+  const { show: showScore, remaining: nextIn } = useRoundEndSequence({
+    ended: roundEnded,
+    final: scoreFinal,
+  });
 
   // Tautan ?kode= dari admin: gabung otomatis bila masih ada kursi kosong.
   const autoJoinTried = useRef(false);
@@ -130,11 +139,18 @@ export default function MejaOnline() {
     });
   }, [roomCode, room, joinRoom]);
 
-  // Jeda 3 detik selesai → ronde berikutnya otomatis dimulai tanpa klik.
+  // Hitung mundur habis → ronde berikutnya otomatis dimulai tanpa klik (sekali saja).
+  const advancedRef = useRef(false);
   useEffect(() => {
-    if (!showScore) return;
-    void nextRound({ code: roomCode! });
-  }, [showScore, nextRound]);
+    if (nextIn === null) {
+      advancedRef.current = false;
+      return;
+    }
+    if (nextIn === 0 && !advancedRef.current) {
+      advancedRef.current = true;
+      if (roomCode) void nextRound({ code: roomCode });
+    }
+  }, [nextIn, nextRound, roomCode]);
 
   // ── Linimasa turnamen: peserta telat mengambil alih kursinya dari bot ──
   useEffect(() => {
@@ -1105,6 +1121,7 @@ export default function MejaOnline() {
               </DialogFooter>
             </>
           ) : null}
+          {nextIn !== null && <RoundCountdown seconds={nextIn} />}
         </DialogContent>
       </Dialog>
 

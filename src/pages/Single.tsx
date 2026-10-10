@@ -17,13 +17,14 @@ import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import type { SingleState } from "@/lib/domino/single";
 import { useAuth } from "@/hooks/use-auth";
-import { useRoundEndDelay } from "@/hooks/use-round-end-delay";
+import { useRoundEndSequence } from "@/hooks/use-round-end-sequence";
+import { RoundCountdown } from "@/components/RoundCountdown";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 import { ArrowLeft, Crown, LogOut, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
-import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 type SeatPosition = "top" | "left" | "right";
 
@@ -241,14 +242,27 @@ export default function Single() {
   const { state, isPlayerTurn, secondsLeft, myMoves, play, nextRound, restart, shuffling } = game;
   const me = state.players[0];
   const roundEnded = state.phase === "roundEnd" || state.phase === "gameEnd";
-  const showScore = useRoundEndDelay(roundEnded);
+  // Permainan selesai (ada yang menembus 101) → hasil akhir tanpa hitung mundur.
+  const gameFinished = state.phase === "gameEnd";
+  // Urutan: batu terakhir → hasil skor muncul → hitung mundur 10 detik tampil →
+  // ronde berikutnya mulai otomatis (hanya bila belum ada yang mencapai 101).
+  const { show: showScore, remaining: nextIn } = useRoundEndSequence({
+    ended: roundEnded,
+    final: gameFinished,
+  });
 
-  // Jeda 3 detik setelah ronde/set berakhir; ronde berikutnya otomatis dimulai,
-  // tanpa tombol "Lanjut ronde" — klik tombol di dialog ini tidak pernah terjadi.
+  // Ronde berikutnya dimulai TEPAT setelah hitung mundur habis (sekali saja).
+  const advancedRef = useRef(false);
   useEffect(() => {
-    if (!showScore) return;
-    void nextRound();
-  }, [showScore, nextRound]);
+    if (nextIn === null) {
+      advancedRef.current = false;
+      return;
+    }
+    if (nextIn === 0 && !advancedRef.current) {
+      advancedRef.current = true;
+      void nextRound();
+    }
+  }, [nextIn, nextRound]);
 
   const leaderScore = Math.max(...state.scores);
   const myRank = [0, 1, 2, 3].filter((i) => state.scores[i] > state.scores[0]).length + 1;
@@ -561,6 +575,7 @@ export default function Single() {
               </DialogHeader>
               <Standings state={state} />
               <RemainingSingle state={state} />
+              {nextIn !== null && <RoundCountdown seconds={nextIn} />}
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button variant="outline" asChild>
                   <Link to="/lobby">Kembali ke lobby</Link>
