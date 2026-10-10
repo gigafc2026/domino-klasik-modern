@@ -52,6 +52,13 @@ export type DominoTheme = {
    * terbaca (mis. "Studio Modern").
    */
   feltInk?: string;
+  /**
+   * Mode LAYAR PENUH (immersive): meja memakai seluruh lebar layar (tanpa batas
+   * `max-w`), padding dirapatkan, batu tangan sedikit diperbesar, dan batu di
+   * atas beludru boleh di-zoom sampai 1,6× agar tampil lebih besar — dirancang
+   * untuk tampilan full screen di browser HP. Opsional; bawaan = tatap letak klasik.
+   */
+  immersive?: boolean;
 };
 
 const GOLD_BOLT =
@@ -467,6 +474,43 @@ export const THEMES: DominoTheme[] = [
       "repeating-linear-gradient(93deg, #dde2e9 0px, #eef1f5 3px, #cfd5dd 6px, #e6eaf0 9px)",
     bolt: SILVER_BOLT,
     feltInk: "#2a3038",
+  },
+  {
+    id: "kasino-emas",
+    name: "Kasino Hijau Emas",
+    tagline:
+      "LAYAR PENUH — beludru hijau terang bertepi rel emas, batu lacquer hitam-kehijauan, pip emas menyala",
+    // Batu lacquer gelap: kontras tegas dengan beludru hijau terang.
+    faceFrom: "#262b25",
+    faceVia: "#161a15",
+    faceTo: "#090b08",
+    edge: "rgba(230,190,90,0.5)",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.26), rgba(255,236,180,0.07) 45%, rgba(255,255,255,0))",
+    // Kilau foil emas diagonal di atas permukaan batu.
+    faceTexture:
+      "linear-gradient(118deg, rgba(255,214,120,0.20) 0%, rgba(255,214,120,0) 46%)",
+    divider: "rgba(255,214,120,0.45)",
+    separator: "rgba(255,214,120,0.3)",
+    pipRed: { light: "#ff9d8a", base: "#d8322a", dark: "#7c120c" },
+    pipBlack: { light: "#ffeec2", base: "#e6b84f", dark: "#8a6414" },
+    // Pip emas MENYALA — nuansa lampu meja kasino.
+    pipGlow: "rgba(255,201,92,0.75)",
+    backFrom: "#0b2c1f",
+    backVia: "#061c13",
+    backTo: "#030f0a",
+    backEdge: "rgba(230,190,90,0.5)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #fff3cf 0%, #e0b34e 70%, #7f5c14 100%)",
+    // Rel emas mengilap (bukan kayu) — penanda paling khas tema ini.
+    wood:
+      "repeating-linear-gradient(93deg, #6b4f14 0px, #d9b34a 3px, #8f6c1c 6px, #c9a13c 9px)",
+    felt: "oklch(0.36 0.115 152)",
+    feltDeep: "oklch(0.25 0.085 155)",
+    trough:
+      "repeating-linear-gradient(93deg, #0a2a1c 0px, #123a27 3px, #061c12 6px, #0d3020 9px)",
+    bolt: GOLD_BOLT,
+    immersive: true,
   },
 ];
 

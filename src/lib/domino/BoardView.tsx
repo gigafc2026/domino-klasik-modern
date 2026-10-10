@@ -222,6 +222,38 @@ function useAvailableWidth<T extends HTMLElement>(key: unknown) {
   return [ref, width] as const;
 }
 
+/**
+ * Skala panggung papan: muat di lebar kontainer dan tidak melampaui kap tinggi
+ * layar; tidak pernah membesar melewati ukuran alami KECUALI tema mode layar
+ * penuh (`immersive`) yang mengizinkan zoom sampai `maxScale` (1,6×) supaya batu
+ * domino tampil lebih besar pada layar lebar/full screen. Untuk `maxScale: 1`
+ * hasilnya identik dengan rumus lama → 14 tema lain tidak terpengaruh.
+ */
+export function computeBoardScale({
+  availW,
+  boxW,
+  boxH,
+  vh,
+  maxScale = 1,
+}: {
+  /** lebar kontainer papan (px); 0 = belum terukur */
+  availW: number;
+  boxW: number;
+  boxH: number;
+  /** tinggi jendela browser (px); 0 = belum diketahui */
+  vh: number;
+  maxScale?: number;
+}): number {
+  const heightCap = vh > 0 ? Math.max(100, vh - 160) : Number.POSITIVE_INFINITY;
+  // Batas skala dari TINGGI layar: panggung boleh tumbuh sampai memenuhi tinggi
+  // sisa layar (dipakai tema immersive). Tema biasa tetap dibatasi skala 1 lewat
+  // `maxScale`, sehingga hasil akhirnya identik dengan perilaku lama.
+  const scaleH = heightCap / boxH;
+  const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
+  const fitScale = availW > 0 ? availW / fitW : 1;
+  return Math.min(Math.min(fitScale, maxScale), scaleH);
+}
+
 export function BoardView({
   board,
   highlightEnds,
@@ -239,7 +271,8 @@ export function BoardView({
   const lastIdx = board.lastSide === "left" ? 0 : total - 1;
   // Warna teks di atas beludru — tema terang (mis. "Studio Modern") memakai
   // tinta gelap agar label ujung & pesan meja kosong tetap terbaca.
-  const ink = useDominoTheme().feltInk;
+  const dominoTheme = useDominoTheme();
+  const ink = dominoTheme.feltInk;
 
   // ── Auto-resize: seluruh panggung di-scale agar muat di lebar kontainer ──
   const [hostRef, availW] = useAvailableWidth<HTMLDivElement>(total === 0);
@@ -261,10 +294,14 @@ export function BoardView({
       window.removeEventListener("orientationchange", onResize);
     };
   }, []);
-  const heightCap = vh > 0 ? Math.max(100, vh - 160) : Number.POSITIVE_INFINITY;
-  const scaleH = boxH > heightCap ? heightCap / boxH : 1;
-  const fitW = boxW + 24; // cadangan ruang agar zona drop ujung tidak terpotong
-  const scale = Math.min(availW > 0 ? Math.min(1, availW / fitW) : 1, scaleH);
+  // Skala: muat di lebar beludru + kap tinggi layar; tema immersive boleh zoom >1.
+  const scale = computeBoardScale({
+    availW,
+    boxW,
+    boxH,
+    vh,
+    maxScale: dominoTheme.immersive ? 1.6 : 1,
+  });
   const offsetX = availW > 0 ? Math.max(0, (availW - boxW * scale) / 2) : 0;
   const stageStyle = {
     width: boxW,

@@ -164,6 +164,9 @@ export default function Meja() {
   const { state, isPlayerTurn, secondsLeft, myMoves, play, nextRound, restart, shuffling } =
     game;
   const theme = useDominoTheme();
+  // Mode layar penuh (tema "Kasino Hijau Emas"): meja memakai seluruh layar,
+  // padding dirapatkan, dan batu tangan/meja lebih besar — ideal di HP full screen.
+  const wide = theme.immersive === true;
   const me = state.players[0];
   const roundEnded = state.phase === "roundEnd" || state.phase === "setEnd";
   const showScore = useRoundEndDelay(roundEnded);
@@ -239,7 +242,10 @@ export default function Meja() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       {/* Header meja */}
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1">
+      <header className={cn(
+        "flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60",
+        wide ? "px-3 py-1.5 landscape-tight:py-1" : "px-4 py-3 landscape-tight:py-1",
+      )}>
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
             <ArrowLeft className="size-4" />
@@ -275,8 +281,20 @@ export default function Meja() {
       </header>
 
       {/* Meja persegi: 4 sisi, 4 pemain */}
-      <main className="flex flex-1 items-center justify-center px-2 py-4 landscape-tight:px-3 landscape-tight:py-0.5 md:px-4 md:py-6">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3">
+      <main
+        className={cn(
+          "flex flex-1 items-center justify-center",
+          wide
+            ? "px-0.5 py-1 landscape-tight:px-2 landscape-tight:py-0.5 md:px-3 md:py-2"
+            : "px-2 py-4 landscape-tight:px-3 landscape-tight:py-0.5 md:px-4 md:py-6",
+        )}
+      >
+        <div
+          className={cn(
+            "grid w-full grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3",
+            wide ? "max-w-none" : "max-w-6xl",
+          )}
+        >
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="red" />
           <div className="col-span-2 flex justify-center landscape:-mb-9 landscape:col-span-1 landscape:z-10 md:col-span-1">
@@ -305,7 +323,13 @@ export default function Meja() {
 
           <div className="col-span-2 flex flex-col items-center justify-center gap-3 landscape-tight:gap-2 landscape:col-span-1 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau bertekstur */}
-            <div className="relative w-full rounded-[2.2rem] p-3 landscape-tight:p-2" style={woodStyle(theme)}>
+            <div
+              className={cn(
+                "relative w-full rounded-[2.2rem]",
+                wide ? "p-2.5 landscape-tight:p-1.5" : "p-3 landscape-tight:p-2",
+              )}
+              style={woodStyle(theme)}
+            >
               {/* baut kuningan di empat sudut bingkai */}
               {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
                 <span
@@ -336,7 +360,12 @@ export default function Meja() {
                     Gaple
                   </span>
                 </div>
-                <div className="relative px-2 py-4 landscape-tight:py-1">
+                <div
+                  className={cn(
+                    "relative",
+                    wide ? "px-1.5 py-3 landscape-tight:py-1" : "px-2 py-4 landscape-tight:py-1",
+                  )}
+                >
                   <BoardView
                     board={state.board}
                     highlightEnds={isPlayerTurn}
@@ -384,7 +413,10 @@ export default function Meja() {
               </AvatarFallback>
             </Avatar>
             <div
-              className="relative flex flex-1 flex-wrap items-center justify-center gap-2 rounded-2xl p-4 landscape-tight:p-2"
+              className={cn(
+                "relative flex flex-1 flex-wrap items-center justify-center gap-2 rounded-2xl",
+                wide ? "p-3 landscape-tight:p-2" : "p-4 landscape-tight:p-2",
+              )}
               style={troughStyle(theme)}
             >
               {/* aksen merah sisi bawah (kursi pemain) */}
@@ -402,7 +434,9 @@ export default function Meja() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none h-[5.5rem] w-[2.75rem] landscape-tight:h-[4.5rem] landscape-tight:w-9",
+                      wide
+                        ? "touch-none h-[6.25rem] w-[3rem] landscape-tight:h-[4.5rem] landscape-tight:w-9"
+                        : "touch-none h-[5.5rem] w-[2.75rem] landscape-tight:h-[4.5rem] landscape-tight:w-9",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}
