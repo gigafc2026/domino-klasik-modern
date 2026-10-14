@@ -8,6 +8,7 @@ import {
   hasIndonesianVoice,
   indonesianVoiceReport,
   initAudio,
+  passClipUrls,
   playCrowdRoar,
   playPass,
   playRoundEnd,
@@ -68,17 +69,53 @@ const AUDIO_SAMPLES: { src: string; title: string; note: string }[] = [
     title: "Kemenangan (set selesai)",
     note: "Fanfare kemenangan + akor penutup.",
   },
-  {
-    src: "/audio/lewat-lokal-pria.wav",
-    title: "Ucapan “Lewat” — suara lokal pria",
-    note: "Cadangan bila perangkat tak punya suara Indonesia (nada rendah).",
-  },
-  {
-    src: "/audio/lewat-lokal-wanita.wav",
-    title: "Ucapan “Lewat” — suara lokal wanita",
-    note: "Cadangan yang sama dengan nada lebih tinggi.",
-  },
 ];
+
+/**
+ * Status rekaman manusia untuk ucapan "lewat". Bila berkasnya ada di
+ * `public/audio/lewat-pria.*` / `lewat-wanita.*`, game memakai rekaman itu
+ * LEBIH DULU daripada TTS perangkat — jadi semua pemain mendengar suara yang
+ * sama, tanpa bergantung pada voice yang terpasang di HP masing-masing.
+ */
+function PassClipStatus({ gender, label }: { gender: "male" | "female"; label: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      for (const candidate of passClipUrls(gender)) {
+        try {
+          const res = await fetch(candidate, { method: "HEAD" });
+          if (alive && res.ok) {
+            setUrl(candidate);
+            setChecked(true);
+            return;
+          }
+        } catch {
+          /* lanjut kandidat berikutnya */
+        }
+      }
+      if (alive) setChecked(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [gender]);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge variant={url ? "secondary" : "outline"}>
+        {label}: {checked ? (url ? `rekaman terpasang — ${url}` : "belum ada rekaman") : "memeriksa…"}
+      </Badge>
+      {url && (
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void new Audio(url).play()}>
+          <Play className="size-3.5" /> Putar rekaman “lewat” {gender === "female" ? "wanita" : "pria"}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 /** Daftar voice bahasa Indonesia yang terdeteksi di perangkat pengunjung. */
 function VoiceList() {
@@ -184,9 +221,10 @@ export default function EfekSuara() {
             <CardTitle className="text-base">1. Ucapan Indonesia asli (TTS perangkat)</CardTitle>
             <CardDescription>
               Inilah yang dipakai game saat pemain/bot <b>lewat</b>. Avatar pria memakai suara
-              Indonesia pria (nada lebih berat), avatar wanita memakai suara Indonesia wanita (nada
-              lebih lembut). Bila perangkat tidak punya suara Indonesia sama sekali, game memakai
-              suara sintesis lokal di bagian 2.
+              Indonesia pria, avatar wanita memakai suara Indonesia wanita (voice asli perangkat,
+              nadanya tidak dipelintir). Bila perangkat tidak punya suara Indonesia sama sekali,
+              game memakai voice sistem apa pun agar “Lewat” tetap diucapkan suara manusia — suara
+              sintesis formant sudah tidak dipakai lagi.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
@@ -261,7 +299,27 @@ export default function EfekSuara() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">2. Efek suara meja (file audio)</CardTitle>
+            <CardTitle className="text-base">2. Rekaman manusia untuk “Lewat” (paling disarankan)</CardTitle>
+            <CardDescription>
+              Ingin suara yang sama persis di semua perangkat? Taruh rekaman orang Indonesia asli
+              mengucapkan <b>“lewat”</b> sebagai <code>public/audio/lewat-pria.mp3</code> (pria) dan{" "}
+              <code>public/audio/lewat-wanita.mp3</code> (wanita) — format .mp3/.ogg/.wav/.m4a.
+              Bila ada, rekaman ini dipakai lebih dulu daripada TTS perangkat.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <PassClipStatus gender="male" label="Suara pria" />
+            <PassClipStatus gender="female" label="Suara wanita" />
+            <p className="text-xs text-muted-foreground">
+              Belum ada rekaman? Beri tahu saya — saya bisa menyiapkan dua berkas itu memakai layanan
+              suara neural berbahasa Indonesia (pria & wanita) lalu memasangnya ke proyek ini.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">3. Efek suara meja (file audio)</CardTitle>
             <CardDescription>
               Contoh efek meja saat ini — bisa dipakai apa adanya, atau jadi acuan untuk mengganti
               dengan file yang Anda sukai.
@@ -304,13 +362,18 @@ export default function EfekSuara() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">3. Cara memilih</CardTitle>
+            <CardTitle className="text-base">4. Cara memilih</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
             <p>
               Dengarkan di atas, lalu beri tahu saya mana yang Anda pilih untuk tiap momen meja
               (batu diletakkan, lewat, ronde selesai, kemenangan, dan lainnya). Saya pasang pilihan
               itu ke meja domino.
+            </p>
+            <p>
+              Untuk “lewat”: sebutkan apakah Anda ingin memakai TTS perangkat (suara pria/wanita
+              Indonesia yang sudah tersedia) atau memakai rekaman manusia yang saya pasang di
+              bagian 2.
             </p>
             <p>
               Anda juga boleh menyiapkan file sendiri: taruh di <code>public/audio/</code> lalu

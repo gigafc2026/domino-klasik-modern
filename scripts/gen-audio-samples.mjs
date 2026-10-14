@@ -136,18 +136,13 @@ function swell({ at = 0, dur, freq, gain }) {
 
 /* ── Campuran tiap efek (rumus disalin dari sounds.ts) ───────────────── */
 
-/** "Le-wat" sintesis lokal; `scale` > 1 = varian nada lebih tinggi (wanita). */
-function passLocal(scale = 1) {
-  return [
-    noiseBurst({ at: 0, dur: 0.035, freq: 2400, gain: 0.16 }),
-    vowel({ at: 0.01, dur: 0.16, f1: 480 * scale, f2: 1650 * scale, gain: 0.2, base: 124 * scale }),
-    vowel({
-      at: 0.19, dur: 0.3, f1: 700 * scale, f2: 1150 * scale, gain: 0.22, base: 118 * scale,
-      glide: { f1: 640 * scale, f2: 1000 * scale },
-    }),
-    noiseBurst({ at: 0.5, dur: 0.03, freq: 3600, gain: 0.14 }),
-  ];
-}
+/*
+ * CATATAN: ucapan "Lewat" TIDAK lagi disintesis di sini. Kata "lewat" harus
+ * berasal dari suara manusia Indonesia: rekaman manusia di
+ * `public/audio/lewat-pria.*` / `lewat-wanita.*`` (opsional, lihat
+ * `passClipUrls` di src/lib/domino/sounds.ts) atau voice TTS Indonesia dari
+ * perangkat pemain. Jadi tidak ada berkas `lewat-lokal-*.wav` lagi.
+ */
 
 function tilePlace() {
   return [
@@ -229,8 +224,6 @@ const SAMPLES = [
   ["batu-diletakkan", "Batu domino diletakkan di meja (tek kayu)", tilePlace],
   ["giliran", "Ganti giliran (bunyi bip dua nada)", turnChime],
   ["detik-akhir", "Detikan detik terakhir giliran", tick],
-  ["lewat-lokal-pria", "Ucapan 'Lewat' (suara sintesis lokal, nada pria)", () => passLocal(1)],
-  ["lewat-lokal-wanita", "Ucapan 'Lewat' (suara sintesis lokal, nada wanita)", () => passLocal(1.25)],
   ["kocok-batu", "Pengacakan batu", shuffle],
   ["akhir-ronde", "Ronde selesai (sorak + fanfare)", roundEnd],
   ["sorak-orado", "Habis dua ujung: sorak + teriakan 'Orado'", crowdOrado],
