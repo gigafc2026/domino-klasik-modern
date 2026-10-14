@@ -1159,10 +1159,11 @@ export default function Admin() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
                   Pilih tema <b>landing page</b> — halaman depan yang dilihat pengunjung sebelum
-                  masuk. <b>Klasik</b> adalah tampilan sebelumnya dan tetap menjadi bawaan;
-                  <b> Orado Arena</b> adalah tema baru bergaya aplikasi Orado. Tema ini juga
-                  diterapkan pada halaman produk (lobby) bila dibuka langsung — halaman itu sendiri
-                  sudah tidak dipakai dalam alur.
+                  masuk. <b>Klasik</b> adalah tampilan sebelumnya dan tetap menjadi bawaan. Selain
+                  itu ada beberapa varian bergaya <b>Orado Arena</b> yang susunannya sama, hanya
+                  palet warna &amp; kata mereknya berbeda (Orado Arena, Nusantara Merah, Samudra
+                  Biru, Senja Jingga). Tema ini juga diterapkan pada halaman produk (lobby) bila
+                  dibuka langsung — halaman itu sendiri sudah tidak dipakai dalam alur.
                 </p>
                 <Badge variant="secondary" className="text-[10px]">
                   Aktif: {getLandingTheme(activeLandingThemeId).name}
@@ -1171,7 +1172,7 @@ export default function Admin() {
               <div className="grid gap-4 sm:grid-cols-2">
                 {LANDING_THEMES.map((t) => {
                   const active = t.id === activeLandingThemeId;
-                  const orado = t.id === "orado";
+                  const pal = t.palette;
                   return (
                     <Card
                       key={t.id}
@@ -1194,18 +1195,13 @@ export default function Admin() {
 
                         {/* pratinjau mini halaman depan */}
                         <div className="mt-4 overflow-hidden rounded-xl border border-border/60">
-                          {orado ? (
-                            <div className="relative h-32" style={{ background: "#0a2f5c" }}>
+                          {pal ? (
+                            <div className="relative h-32" style={{ background: pal.blueDark }}>
                               <div className="absolute inset-0 grid grid-cols-2">
+                                <div style={{ background: pal.felt }} />
                                 <div
                                   style={{
-                                    background:
-                                      "radial-gradient(circle at 50% 40%, #1f8a61 0%, #147150 42%, #0b5139 74%, #073a29 100%)",
-                                  }}
-                                />
-                                <div
-                                  style={{
-                                    background: "linear-gradient(135deg, #e14b3b 0%, #8e1f16 100%)",
+                                    background: `linear-gradient(135deg, ${pal.redLight} 0%, ${pal.redDark} 100%)`,
                                   }}
                                 />
                               </div>
@@ -1213,22 +1209,22 @@ export default function Admin() {
                                 className="absolute inset-0"
                                 style={{
                                   background:
-                                    "radial-gradient(130% 110% at 50% -10%, rgba(10,47,92,0.35) 0%, rgba(8,32,60,0.85) 55%, rgba(5,16,32,0.95) 100%)",
+                                    "radial-gradient(130% 110% at 50% -10%, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.62) 55%, rgba(0,0,0,0.8) 100%)",
                                 }}
                               />
                               <div className="relative flex h-full flex-col items-center justify-center gap-1.5 px-3">
                                 <span
                                   className="rounded px-1.5 py-0.5 text-[9px] font-bold tracking-widest"
-                                  style={{ background: "#f2c14e", color: "#0a2f5c" }}
+                                  style={{ background: pal.gold, color: pal.blueDark }}
                                 >
-                                  ORADO
+                                  {t.wordmark ?? "ORADO"}
                                 </span>
                                 <span className="text-center text-[11px] font-bold tracking-wide text-white">
                                   MEJA DOMINO GAPLE KLASIK
                                 </span>
                                 <span
                                   className="rounded px-2 py-1 text-[9px] font-bold"
-                                  style={{ background: "#f2c14e", color: "#0a2f5c" }}
+                                  style={{ background: pal.gold, color: pal.blueDark }}
                                 >
                                   MAIN SEKARANG
                                 </span>

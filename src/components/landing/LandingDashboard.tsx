@@ -22,21 +22,13 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { landingTarget } from "@/lib/domino/landing-themes";
-import { ORADO, ORADO_FELT_BG } from "@/lib/domino/orado";
+import type { LandingPalette } from "@/lib/domino/landing-palettes";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 
-/**
- * Palet tema "Orado" — diambil dari rujukan landing_page.htm / meja.html
- * (variabel --orado-* di CSS rujukan), dipakai bersama tema meja & lobby.
- */
-const O = ORADO;
-
-/** Beludru hijau khas meja gaple (rujukan: `.gaple-felt`). */
-const FELT = ORADO_FELT_BG;
-
-/** Perisai lambang Orado — domino kecil di dalam tameng biru bertepi emas. */
-function OradoShield({ size = 62 }: { size?: number }) {
+/** Perisai lambang — domino kecil di dalam tameng warna primer bertepi aksen. */
+function OradoShield({ size = 62, palette }: { size?: number; palette: LandingPalette }) {
+  const O = palette;
   return (
     <svg
       width={size}
@@ -83,15 +75,18 @@ function OradoShield({ size = 62 }: { size?: number }) {
 function GlassPanel({
   children,
   className,
+  palette,
 }: {
   children: React.ReactNode;
   className?: string;
+  palette: LandingPalette;
 }) {
+  const O = palette;
   return (
     <section
       className={`rounded-2xl shadow-xl backdrop-blur-sm ${className ?? ""}`}
       style={{
-        background: `linear-gradient(160deg, ${O.panel}f2, #071a30f2)`,
+        background: `linear-gradient(160deg, ${O.panel}f2, ${O.blueDark}f2)`,
         border: "1px solid rgba(242,193,78,0.18)",
       }}
     >
@@ -100,7 +95,8 @@ function GlassPanel({
   );
 }
 
-function rankStyle(i: number) {
+function rankStyle(i: number, palette: LandingPalette) {
+  const O = palette;
   if (i === 0) return { background: O.gold, color: O.blueDark };
   if (i === 1) return { background: "#cbd5e1", color: "#334155" };
   if (i === 2) return { background: "#cd7f32", color: "#ffffff" };
@@ -120,7 +116,22 @@ function formatDate(ts?: number) {
   }
 }
 
-export default function LandingOrado() {
+/**
+ * Landing page bergaya "dashboard" (varian Orado Arena & teman-temannya):
+ * latar terbelah beludru + pita diagonal, panel kaca, kartu mode, dan mini meja
+ * yang mengikuti tema meja aktif. Warna seluruhnya diatur oleh `palette`.
+ */
+export default function LandingDashboard({
+  palette,
+  wordmark = "ORADO",
+}: {
+  palette: LandingPalette;
+  /** Kata merek tampilan (judul header, hero, watermark, footer). */
+  wordmark?: string;
+}) {
+  const O = palette;
+  /** Beludru latar (kiri & panel hero) sesuai palet varian ini. */
+  const FELT = palette.felt;
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   // Contoh meja di hero memakai TEMA MEJA yang aktif (yang kini mengikuti tema web),
@@ -170,10 +181,10 @@ export default function LandingOrado() {
         {/* ── Header ─────────────────────────────────────────────── */}
         <header className="flex items-center justify-between gap-3 px-3 py-3 sm:px-5">
           <Link to="/" className="flex items-center gap-3 select-none">
-            <OradoShield size={46} />
+            <OradoShield size={46} palette={palette} />
             <div className="leading-tight">
               <div className="font-display text-lg font-bold tracking-wide text-white sm:text-xl">
-                ORADO<span className="text-gold"> METRO</span>
+                {wordmark}<span className="text-gold"> METRO</span>
               </div>
               <div className="font-display text-[11px] tracking-[0.28em] text-white/60">
                 DOMINO GAPLE 101
@@ -207,12 +218,12 @@ export default function LandingOrado() {
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(115deg, rgba(10,35,64,0.92) 0%, rgba(10,47,92,0.72) 45%, rgba(142,31,22,0.55) 100%)",
+                  `linear-gradient(115deg, ${O.panel}eb 0%, ${O.blueDark}b8 45%, ${O.redDark}8c 100%)`,
               }}
             />
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <span className="select-none font-display text-[5rem] font-black tracking-[0.3em] text-white/[0.05] sm:text-[7rem]">
-                ORADO
+                {wordmark}
               </span>
             </div>
             <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
@@ -225,7 +236,7 @@ export default function LandingOrado() {
                 </Badge>
                 <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-wide text-white drop-shadow sm:text-5xl lg:text-6xl">
                   MEJA DOMINO{" "}
-                  <span style={{ color: O.gold }}>ORADO</span>
+                  <span style={{ color: O.gold }}>{wordmark}</span>
                   <br />
                   GAPLE KLASIK
                 </h1>
@@ -275,7 +286,7 @@ export default function LandingOrado() {
                 >
                   <div className="pointer-events-none absolute inset-3 rounded-[1.2rem] border-2 border-dashed border-gold/25" />
                   <div className="relative flex items-center justify-between text-[11px] uppercase tracking-wider" style={{ opacity: 0.8 }}>
-                    <span>Meja Orado #101</span>
+                    <span>Meja {wordmark} #101</span>
                     <span className="flex items-center gap-1 font-bold" style={{ color: O.gold }}>
                       <Trophy className="size-3" /> 68 : 54
                     </span>
@@ -330,7 +341,7 @@ export default function LandingOrado() {
             <div className="flex flex-col gap-4">
               {headline && (
                 <Link to={`/berita/${headline._id}`} className="block">
-                  <GlassPanel className="overflow-hidden transition-transform hover:-translate-y-0.5">
+                  <GlassPanel palette={palette} className="overflow-hidden transition-transform hover:-translate-y-0.5">
                     <div
                       className="p-4"
                       style={{ background: `linear-gradient(90deg, ${O.blue}, ${O.blueDark})` }}
@@ -352,11 +363,11 @@ export default function LandingOrado() {
                 </Link>
               )}
 
-              <GlassPanel className="flex-1 p-4">
+              <GlassPanel palette={palette} className="flex-1 p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Crown className="size-5" style={{ color: O.gold }} />
-                    <h2 className="font-display text-xl font-bold text-white">Master Orado</h2>
+                    <h2 className="font-display text-xl font-bold text-white">Master {wordmark}</h2>
                   </div>
                   <Link to={peringkatHref} aria-label="Papan peringkat">
                     <ChevronRight className="size-5" style={{ color: O.gold }} />
@@ -372,7 +383,7 @@ export default function LandingOrado() {
                     <li key={l.userId} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2">
                       <div
                         className="flex h-7 w-7 items-center justify-center rounded-lg font-display text-sm font-bold"
-                        style={rankStyle(i)}
+                        style={rankStyle(i, palette)}
                       >
                         {i + 1}
                       </div>
@@ -479,7 +490,7 @@ export default function LandingOrado() {
 
             {/* Kolom kanan: turnamen + meja terbuka */}
             <div className="flex flex-col gap-4">
-              <GlassPanel className="p-4">
+              <GlassPanel palette={palette} className="p-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-xl font-bold text-white">Turnamen Harian</h2>
                   <Link to={playHref} aria-label="Ke lobi turnamen">
@@ -542,7 +553,7 @@ export default function LandingOrado() {
                 </div>
               </GlassPanel>
 
-              <GlassPanel className="p-4">
+              <GlassPanel palette={palette} className="p-4">
                 <h2 className="font-display text-xl font-bold text-white">Meja Terbuka</h2>
                 <ul className="mt-3 space-y-2">
                   {openRooms.length === 0 && (
@@ -622,8 +633,8 @@ export default function LandingOrado() {
         <footer className="border-t border-white/10 px-4 py-6">
           <div className="flex flex-col items-center justify-between gap-3 text-sm text-white/60 sm:flex-row">
             <div className="flex items-center gap-2">
-              <OradoShield size={26} />
-              <span className="font-display tracking-wide">ORADO METRO · DOMINO GAPLE 101</span>
+              <OradoShield size={26} palette={palette} />
+              <span className="font-display tracking-wide">{wordmark} METRO · DOMINO GAPLE 101</span>
             </div>
             <div className="flex gap-4">
               <Link to="/berita" className="hover:text-white">

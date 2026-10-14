@@ -22,7 +22,8 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { getLandingTheme, landingTarget } from "@/lib/domino/landing-themes";
-import LandingOrado from "@/components/landing/LandingOrado";
+import { ORADO_PALETTE } from "@/lib/domino/landing-palettes";
+import LandingDashboard from "@/components/landing/LandingDashboard";
 import { getSelectedLogoSrc } from "@/lib/branding";
 import { playLandingJingleOnce } from "@/lib/landing-jingle";
 import { FullscreenButton } from "@/components/FullscreenButton";
@@ -363,8 +364,9 @@ function LandingKlasik() {
 }
 
 /**
- * Halaman depan "/": tampilan ditentukan tema landing page pilihan admin.
- * "Klasik" = tampilan lama (bawaan), "Orado" = tema baru bergaya landing_page.htm.
+ * Halaman depan "/": tampilan ditentukan tema landing page pilihan admin
+ * (`layout`): "klasik" = tampilan lama (bawaan), "dashboard" = keluarga
+ * Orado Arena & varian warnanya.
  *
  * Tampilan awal TIDAK memakai tema bawaan: selama pilihan admin belum diketahui
  * (query pengaturan masih dimuat) halaman hanya menampilkan latar polos, sehingga
@@ -375,5 +377,14 @@ export default function Landing() {
   if (appearance === undefined) {
     return <div className="min-h-dvh bg-background" aria-busy="true" />;
   }
-  return getLandingTheme(appearance.landing).id === "orado" ? <LandingOrado /> : <LandingKlasik />;
+  const theme = getLandingTheme(appearance.landing);
+  if (theme.layout === "dashboard") {
+    return (
+      <LandingDashboard
+        palette={theme.palette ?? ORADO_PALETTE}
+        wordmark={theme.wordmark}
+      />
+    );
+  }
+  return <LandingKlasik />;
 }
