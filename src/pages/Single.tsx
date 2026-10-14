@@ -422,7 +422,7 @@ export default function Single() {
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <span className="select-none text-4xl font-black uppercase tracking-[0.35em] text-white/[0.045]">
-                    Single
+                    {theme.watermark ?? "Single"}
                   </span>
                 </div>
                 <div className="relative px-2 py-4 landscape-tight:py-1">

@@ -933,6 +933,14 @@ export default function MejaOnline() {
               >
                 <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
+                {/* watermark tengah meja — hanya untuk tema yang menentukannya */}
+                {theme.watermark && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <span className="select-none text-4xl font-black uppercase tracking-[0.35em] text-white/[0.045]">
+                      {theme.watermark}
+                    </span>
+                  </div>
+                )}
                 <div
                   className={cn(
                     "relative",

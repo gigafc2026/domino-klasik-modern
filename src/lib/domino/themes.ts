@@ -53,6 +53,12 @@ export type DominoTheme = {
    */
   feltInk?: string;
   /**
+   * Teks besar tembus pandang di TENGAH beludru meja (opsional). Dipakai tema
+   * bergaya arena (mis. "ORADO"). Bila kosong, tiap halaman memakai bawaannya
+   * ("Gaple" di meja 2v2, "Single" di mode 1v3, dan tanpa watermark di meja online).
+   */
+  watermark?: string;
+  /**
    * Mode LAYAR PENUH (immersive): meja memakai seluruh lebar layar (tanpa batas
    * `max-w`), padding dirapatkan, batu tangan sedikit diperbesar, dan batu di
    * atas beludru boleh di-zoom sampai 1,6× agar tampil lebih besar — dirancang
@@ -511,6 +517,39 @@ export const THEMES: DominoTheme[] = [
       "repeating-linear-gradient(93deg, #0a2a1c 0px, #123a27 3px, #061c12 6px, #0d3020 9px)",
     bolt: GOLD_BOLT,
     immersive: true,
+  },
+  {
+    id: "orado",
+    name: "Orado Gaple",
+    tagline:
+      "Arena gaple khas Orado: rel kayu coklat tua, beludru hijau terang berwatermark ORADO, batu krem klasik berpip biru malam & merah, punggung batu biru bermata emas",
+    // Batu krem klasik ala batu sungguhan: muka gading, garis pemisah biru malam.
+    faceFrom: "#fdfcf8",
+    faceVia: "#f4f0e6",
+    faceTo: "#e9e5da",
+    edge: "#c7c1b3",
+    glaze:
+      "linear-gradient(to bottom, rgba(255,255,255,0.55), rgba(255,255,255,0.12) 45%, rgba(255,255,255,0))",
+    divider: "rgba(18,35,63,0.7)",
+    separator: "rgba(18,35,63,0.45)",
+    // Pip merah bata & biru malam — warna khas batu gaple klasik.
+    pipRed: { light: "#e8776a", base: "#c0392b", dark: "#6f1a12" },
+    pipBlack: { light: "#4a5b7c", base: "#12233f", dark: "#050b16" },
+    // Punggung batu biru Orado dengan mata emas.
+    backFrom: "#1e6fc0",
+    backVia: "#124a86",
+    backTo: "#0a2f5c",
+    backEdge: "rgba(10,47,92,0.9)",
+    backGem:
+      "radial-gradient(circle at 35% 30%, #fff3cf 0%, #f2c14e 70%, #8a6414 100%)",
+    // Rel kayu coklat tua (rujukan: .gaple-rail pada meja.html).
+    wood: "linear-gradient(145deg, #7a4a22, #4a2c12 55%, #2a1708)",
+    felt: "#1f8a61",
+    feltDeep: "#073a29",
+    trough:
+      "repeating-linear-gradient(93deg, #3a2413 0px, #56351c 3px, #2a1809 6px, #472a15 9px)",
+    bolt: GOLD_BOLT,
+    watermark: "ORADO",
   },
 ];
 

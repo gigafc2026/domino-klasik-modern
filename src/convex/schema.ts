@@ -146,6 +146,7 @@ const schema = defineSchema(
     settings: defineTable({
       key: v.string(), // kunci pengaturan, mis. "appearance"
       theme: v.optional(v.string()), // id theme meja & batu domino
+      landing: v.optional(v.string()), // id tema LANDING PAGE (key "site")
       tileStyle: v.optional(v.string()), // id tema BATU domino (menu "Tema Batu")
       tileSize: v.optional(v.string()), // id ukuran batu domino (menu "Tema Batu")
       // Nilai numerik pengaturan lain, mis. waktu berpikir bot (detik) pada key "botThinking".

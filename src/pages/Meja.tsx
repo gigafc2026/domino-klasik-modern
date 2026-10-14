@@ -371,7 +371,7 @@ export default function Meja() {
                 {/* watermark tengah meja */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <span className="select-none text-4xl font-black uppercase tracking-[0.35em] text-white/[0.045]">
-                    Gaple
+                    {theme.watermark ?? "Gaple"}
                   </span>
                 </div>
                 <div

@@ -19,6 +19,8 @@ import {
 import { Link, useNavigate } from "react-router";
 import { useEffect } from "react";
 import { DominoTile } from "@/lib/domino/DominoTile";
+import { DEFAULT_LANDING_THEME_ID, getLandingTheme } from "@/lib/domino/landing-themes";
+import LandingOrado from "@/components/landing/LandingOrado";
 import { getSelectedLogoSrc } from "@/lib/branding";
 import { playLandingJingleOnce } from "@/lib/landing-jingle";
 import { FullscreenButton } from "@/components/FullscreenButton";
@@ -47,7 +49,11 @@ const FEATURES = [
   },
 ];
 
-export default function Landing() {
+/**
+ * Landing page bawaan (tema "Klasik") — tampilan sebelumnya, tetap dipakai bila
+ * admin belum memilih tema landing lain di menu Admin → Landing Page.
+ */
+function LandingKlasik() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const news = useQuery(api.news.latest, { limit: 2 });
@@ -325,4 +331,15 @@ export default function Landing() {
       <LandscapeHint />
     </div>
   );
+}
+
+/**
+ * Halaman depan "/": tampilan ditentukan tema landing page pilihan admin.
+ * "Klasik" = tampilan lama (bawaan), "Orado" = tema baru bergaya landing_page.htm.
+ */
+export default function Landing() {
+  const appearance = useQuery(api.settings.getSiteAppearance, {});
+  const landingId = appearance === undefined ? DEFAULT_LANDING_THEME_ID : appearance?.landing;
+  if (getLandingTheme(landingId).id === "orado") return <LandingOrado />;
+  return <LandingKlasik />;
 }

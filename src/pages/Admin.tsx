@@ -50,6 +50,11 @@ import {
   getSiteTheme,
   siteHeroStyle,
 } from "@/lib/domino/site-themes";
+import {
+  DEFAULT_LANDING_THEME_ID,
+  LANDING_THEMES,
+  getLandingTheme,
+} from "@/lib/domino/landing-themes";
 import { cn } from "@/lib/utils";
 import {
   BOT_THINKING_MAX_SECONDS,
@@ -66,6 +71,7 @@ import {
   Palette,
   Plus,
   ShieldCheck,
+  Sparkles,
   Timer,
   Trash2,
   Trophy,
@@ -233,6 +239,7 @@ export default function Admin() {
   const activeTileStyleId = appearance?.tileStyle ?? DEFAULT_TILE_STYLE_ID;
   const activeTileSizeId = appearance?.tileSize ?? DEFAULT_TILE_SIZE_ID;
   const activeSiteThemeId = siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID;
+  const activeLandingThemeId = siteAppearance?.landing ?? DEFAULT_LANDING_THEME_ID;
 
   return (
     <div className="min-h-screen bg-background">
@@ -309,6 +316,9 @@ export default function Admin() {
               </TabsTrigger>
               <TabsTrigger value="tema-web" className="gap-1.5">
                 <LayoutDashboard className="size-3.5" /> Tema Web
+              </TabsTrigger>
+              <TabsTrigger value="landing" className="gap-1.5">
+                <Sparkles className="size-3.5" /> Landing Page
               </TabsTrigger>
               <TabsTrigger value="bot" className="gap-1.5">
                 <Timer className="size-3.5" /> Waktu Bot
@@ -1135,6 +1145,160 @@ export default function Admin() {
                   );
                 })}
               </div>
+            </TabsContent>
+
+            {/* ── Landing Page (tema halaman depan "/") ── */}
+            <TabsContent value="landing">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Pilih tema <b>landing page</b> — halaman depan yang dilihat pengunjung sebelum
+                  masuk. <b>Klasik</b> adalah tampilan sebelumnya dan tetap menjadi bawaan;
+                  <b> Orado Arena</b> adalah tema baru bergaya aplikasi Orado.
+                </p>
+                <Badge variant="secondary" className="text-[10px]">
+                  Aktif: {getLandingTheme(activeLandingThemeId).name}
+                </Badge>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {LANDING_THEMES.map((t) => {
+                  const active = t.id === activeLandingThemeId;
+                  const orado = t.id === "orado";
+                  return (
+                    <Card
+                      key={t.id}
+                      className={cn("overflow-hidden shadow-soft", active && "ring-2 ring-primary")}
+                    >
+                      <CardContent className="pt-6">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 className="font-semibold">{t.name}</h3>
+                            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                              {t.tagline}
+                            </p>
+                          </div>
+                          {active && (
+                            <Badge variant="secondary" className="shrink-0 text-[10px]">
+                              Aktif
+                            </Badge>
+                          )}
+                        </div>
+
+                        {/* pratinjau mini halaman depan */}
+                        <div className="mt-4 overflow-hidden rounded-xl border border-border/60">
+                          {orado ? (
+                            <div className="relative h-32" style={{ background: "#0a2f5c" }}>
+                              <div className="absolute inset-0 grid grid-cols-2">
+                                <div
+                                  style={{
+                                    background:
+                                      "radial-gradient(circle at 50% 40%, #1f8a61 0%, #147150 42%, #0b5139 74%, #073a29 100%)",
+                                  }}
+                                />
+                                <div
+                                  style={{
+                                    background: "linear-gradient(135deg, #e14b3b 0%, #8e1f16 100%)",
+                                  }}
+                                />
+                              </div>
+                              <div
+                                className="absolute inset-0"
+                                style={{
+                                  background:
+                                    "radial-gradient(130% 110% at 50% -10%, rgba(10,47,92,0.35) 0%, rgba(8,32,60,0.85) 55%, rgba(5,16,32,0.95) 100%)",
+                                }}
+                              />
+                              <div className="relative flex h-full flex-col items-center justify-center gap-1.5 px-3">
+                                <span
+                                  className="rounded px-1.5 py-0.5 text-[9px] font-bold tracking-widest"
+                                  style={{ background: "#f2c14e", color: "#0a2f5c" }}
+                                >
+                                  ORADO
+                                </span>
+                                <span className="text-center text-[11px] font-bold tracking-wide text-white">
+                                  MEJA DOMINO GAPLE KLASIK
+                                </span>
+                                <span
+                                  className="rounded px-2 py-1 text-[9px] font-bold"
+                                  style={{ background: "#f2c14e", color: "#0a2f5c" }}
+                                >
+                                  MAIN SEKARANG
+                                </span>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="relative h-32 bg-background">
+                              <div
+                                className="absolute inset-x-0 top-0 h-20"
+                                style={{
+                                  background:
+                                    "radial-gradient(90% 120% at 70% -10%, var(--felt) 0%, transparent 60%)",
+                                }}
+                              />
+                              <div className="relative flex h-full flex-col items-center justify-center gap-1.5 px-3">
+                                <span className="rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[9px] font-bold text-gold">
+                                  DOMINO GAPLE 4 PEMAIN
+                                </span>
+                                <span className="text-center text-[11px] font-bold tracking-tight text-foreground">
+                                  Meja domino klasik, elegan
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <DominoTile
+                                    tile={{ a: 6, b: 6 }}
+                                    orientation="vertical"
+                                    className="h-7 w-3.5"
+                                  />
+                                  <DominoTile
+                                    tile={{ a: 2, b: 5 }}
+                                    orientation="vertical"
+                                    className="h-7 w-3.5"
+                                  />
+                                </span>
+                                <span className="rounded bg-primary px-2 py-1 text-[9px] font-bold text-primary-foreground">
+                                  Main sekarang
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-4 flex gap-2">
+                          <Button
+                            className="flex-1 gap-1.5"
+                            variant={active ? "secondary" : "default"}
+                            disabled={active || busy}
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                await setSiteAppearance({ landing: t.id });
+                                toast.success(`Tema landing “${t.name}” diterapkan`);
+                              } catch (e) {
+                                toast.error(
+                                  e instanceof Error ? e.message : "Gagal menerapkan tema landing",
+                                );
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                          >
+                            <Sparkles className="size-4" />
+                            {active ? "Sedang dipakai" : "Terapkan"}
+                          </Button>
+                          <Button variant="outline" asChild>
+                            <a href="/" target="_blank" rel="noreferrer">
+                              Lihat
+                            </a>
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-xs text-muted-foreground">
+                Tema landing hanya mengubah <b>halaman depan</b>. Tema meja &amp; batu domino diatur
+                di tab <b>Tampilan</b> dan <b>Tema Batu</b>, sedangkan warna halaman lain (login,
+                lobby, berita) diatur di tab <b>Tema Web</b>.
+              </p>
             </TabsContent>
 
             {/* ── Waktu berpikir bot (semua mode) ── */}

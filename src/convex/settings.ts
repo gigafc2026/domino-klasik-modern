@@ -8,6 +8,8 @@ import {
   clampBotThinkingSeconds,
 } from "../lib/bot-timing";
 import { TILE_SIZES, TILE_STYLES } from "../lib/domino/tile-styles";
+import { LANDING_THEMES } from "../lib/domino/landing-themes";
+import { SITE_THEMES } from "../lib/domino/site-themes";
 
 const APPEARANCE_KEY = "appearance";
 const SITE_KEY = "site";
@@ -91,7 +93,11 @@ export const setTileAppearance = mutation({
   },
 });
 
-/** Tema web (situs) aktif — dibaca semua pengunjung; null = gunakan default. */
+/**
+ * Tema web (situs) aktif + tema LANDING PAGE aktif — dibaca semua pengunjung;
+ * null = gunakan default. `theme` = tema situs (menu "Tema Web"),
+ * `landing` = tema halaman depan "/" (menu "Landing Page").
+ */
 export const getSiteAppearance = query({
   args: {},
   handler: async (ctx) => {
@@ -99,27 +105,52 @@ export const getSiteAppearance = query({
       .query("settings")
       .withIndex("by_key", (q: any) => q.eq("key", SITE_KEY))
       .first();
-    return { theme: (doc?.theme as string | undefined) ?? null };
+    return {
+      theme: (doc?.theme as string | undefined) ?? null,
+      landing: (doc?.landing as string | undefined) ?? null,
+    };
   },
 });
 
-/** Ubah tema web (situs) — KHUSUS ADMIN. */
+/**
+ * Ubah tema web (situs) dan/atau tema LANDING PAGE — KHUSUS ADMIN.
+ * Hanya field yang dikirim yang diubah, sehingga memilih tema landing tidak
+ * mengubah tema situs (dan sebaliknya).
+ */
 export const setSiteAppearance = mutation({
-  args: { theme: v.string() },
-  handler: async (ctx, { theme }) => {
+  args: { theme: v.optional(v.string()), landing: v.optional(v.string()) },
+  handler: async (ctx, { theme, landing }) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("Harus masuk terlebih dahulu");
     const me = await ctx.db.get(userId);
     if (me?.role !== "admin") throw new Error("Hanya admin yang dapat mengubah tema web");
-    const clean = theme.trim();
-    if (!clean) throw new Error("Tema web tidak valid");
+    if (theme === undefined && landing === undefined)
+      throw new Error("Tidak ada pilihan yang diubah");
+
+    const patch: { theme?: string; landing?: string; updatedAt: number } = {
+      updatedAt: Date.now(),
+    };
+    if (theme !== undefined) {
+      const clean = theme.trim();
+      if (!clean) throw new Error("Tema web tidak valid");
+      if (!SITE_THEMES.some((t) => t.id === clean)) throw new Error("Tema web tidak dikenal");
+      patch.theme = clean;
+    }
+    if (landing !== undefined) {
+      const clean = landing.trim();
+      if (!clean) throw new Error("Tema landing page tidak valid");
+      if (!LANDING_THEMES.some((t) => t.id === clean))
+        throw new Error("Tema landing page tidak dikenal");
+      patch.landing = clean;
+    }
+
     const doc = await ctx.db
       .query("settings")
       .withIndex("by_key", (q: any) => q.eq("key", SITE_KEY))
       .first();
-    if (doc) await ctx.db.patch(doc._id, { theme: clean, updatedAt: Date.now() });
-    else await ctx.db.insert("settings", { key: SITE_KEY, theme: clean, updatedAt: Date.now() });
-    return clean;
+    if (doc) await ctx.db.patch(doc._id, patch);
+    else await ctx.db.insert("settings", { key: SITE_KEY, ...patch });
+    return { theme: patch.theme ?? null, landing: patch.landing ?? null };
   },
 });
 
