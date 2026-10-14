@@ -242,26 +242,27 @@ export default function Admin() {
   const activeLandingThemeId = siteAppearance?.landing ?? DEFAULT_LANDING_THEME_ID;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild>
+    <div className="min-h-dvh bg-background">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 pt-safe backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Button variant="ghost" size="icon" className="size-10 shrink-0" asChild>
               <Link to="/">
-                <ArrowLeft className="size-4" />
+                <ArrowLeft className="size-5" />
               </Link>
             </Button>
-            <h1 className="flex items-center gap-2 font-semibold tracking-tight">
-              <ShieldCheck className="size-5 text-primary" /> Dashboard Admin
+            <h1 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight sm:text-base">
+              <ShieldCheck className="size-5 shrink-0 text-primary" />
+              <span className="truncate">Dashboard Admin</span>
             </h1>
           </div>
-          <Badge variant={isAdmin ? "secondary" : "destructive"} className="text-[10px]">
+          <Badge variant={isAdmin ? "secondary" : "destructive"} className="shrink-0 text-[10px]">
             {isAdmin ? "Mode admin" : "Akses terbatas"}
           </Badge>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-4 sm:py-8">
         {!isAdmin && (
           <Card className="shadow-soft">
             <CardContent className="py-10 text-center">
@@ -295,7 +296,9 @@ export default function Admin() {
 
         {isAdmin && (
           <Tabs defaultValue="users">
-            <TabsList>
+            {/* Di HP daftar tab dibiarkan melipat (wrap) agar semua pilihan
+                terlihat tanpa geser menyamping; di layar lebar kembali satu baris. */}
+            <TabsList className="h-auto w-full flex-wrap justify-start gap-1 sm:h-9 sm:flex-nowrap">
               <TabsTrigger value="users" className="gap-1.5">
                 <Users className="size-3.5" /> Pengguna
               </TabsTrigger>
@@ -1374,7 +1377,7 @@ export default function Admin() {
 
       {/* Dialog berita */}
       <Dialog open={newsDialog} onOpenChange={setNewsDialog}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{newsForm.id ? "Edit Berita" : "Tulis Berita"}</DialogTitle>
           </DialogHeader>
@@ -1476,7 +1479,7 @@ export default function Admin() {
                 onChange={(e) => setTForm((f) => ({ ...f, description: e.target.value }))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>Mode turnamen</Label>
                 <Select
@@ -1508,7 +1511,7 @@ export default function Admin() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>Hadiah</Label>
                 <Input

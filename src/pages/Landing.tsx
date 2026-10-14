@@ -105,11 +105,13 @@ function LandingKlasik() {
             <a href="#turnamen" className="hidden rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground sm:block">
               Turnamen
             </a>
-            <Button variant="ghost" size="sm" asChild>
+            {/* Tinggi ≥40 px agar nyaman disentuh di HP. */}
+            <Button variant="ghost" className="h-10 px-3 sm:h-9" asChild>
               <Link to="/berita">Berita</Link>
-            </Button>              <Button size="sm" onClick={() => navigate(playHref)}>
-                {isAuthenticated ? "2v2 VS bot" : "Masuk & Main"}
-              </Button>
+            </Button>
+            <Button className="h-10 px-3 sm:h-9" onClick={() => navigate(playHref)}>
+              {isAuthenticated ? "2v2 VS bot" : "Masuk & Main"}
+            </Button>
           </nav>
         </div>
       </header>
@@ -120,7 +122,7 @@ function LandingKlasik() {
           className="absolute inset-0"
           style={{ background: "radial-gradient(90% 120% at 70% -10%, var(--felt) 0%, transparent 60%)" }}
         />
-        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 landscape-short:gap-5 landscape-short:py-7 landscape:grid-cols-[1.1fr_0.9fr] lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
+        <div className="relative mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:gap-10 sm:py-16 landscape-short:gap-5 landscape-short:py-7 landscape:grid-cols-[1.1fr_0.9fr] lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
           <div>
             <Badge variant="outline" className="mb-5 gap-1.5 border-gold/40 bg-gold/10 text-gold landscape-short:mb-3">
               <Sparkles className="size-3" /> Domino gaple 4 pemain · aturan resmi Indonesia
@@ -134,11 +136,22 @@ function LandingKlasik() {
               Apollo, hingga penalti 30 detik. Duduk melawan bot atau daftar turnamen gratis dan
               tempati papan peringkat.
             </p>
+            {/* Di HP tombol memenuhi lebar (mudah dijangkau jempol); di layar
+                lebar kembali ke ukuran otomatis. */}
             <div className="mt-8 flex flex-wrap items-center gap-3 landscape-short:mt-4">
-              <Button size="lg" className="gap-2" onClick={() => navigate(playHref)}>
+              <Button
+                size="lg"
+                className="h-12 flex-1 gap-2 sm:h-11 sm:flex-none"
+                onClick={() => navigate(playHref)}
+              >
                 <Play className="size-4" /> 2v2 VS bot
               </Button>
-              <Button size="lg" variant="outline" className="gap-2" onClick={() => navigate("/berita")}>
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-12 flex-1 gap-2 sm:h-11 sm:flex-none"
+                onClick={() => navigate("/berita")}
+              >
                 Baca berita <ArrowRight className="size-4" />
               </Button>
             </div>
@@ -213,12 +226,12 @@ function LandingKlasik() {
       </section>
 
       {/* Fitur */}
-      <section id="fitur" className="mx-auto w-full max-w-6xl px-4 py-16 landscape-short:py-8">
+      <section id="fitur" className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-16 landscape-short:py-8">
         <h2 className="text-center text-3xl font-bold tracking-tight">Semua yang Anda butuhkan di meja</h2>
         <p className="mx-auto mt-3 max-w-xl text-center text-sm leading-6 text-muted-foreground">
           Dibangun khusus untuk domino klasik gaya Indonesia — bukan port permainan kartu lain.
         </p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f, i) => (
             <motion.div
               key={f.title}
@@ -242,7 +255,7 @@ function LandingKlasik() {
       </section>
 
       {/* Aturan */}
-      <section id="aturan" className="border-y border-border/60 bg-card/50 py-16 landscape-short:py-8">
+      <section id="aturan" className="border-y border-border/60 bg-card/50 py-10 sm:py-16 landscape-short:py-8">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 landscape-short:gap-5 landscape:grid-cols-2 lg:grid-cols-2">
           <div>
             <Badge variant="secondary" className="mb-4">Aturan Resmi</Badge>
@@ -289,9 +302,9 @@ function LandingKlasik() {
       </section>
 
       {/* Turnamen CTA */}
-      <section id="turnamen" className="mx-auto w-full max-w-6xl px-4 py-16 landscape-short:py-8">
+      <section id="turnamen" className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-16 landscape-short:py-8">
         <div
-          className="relative overflow-hidden rounded-3xl border border-border/60 p-8 shadow-soft sm:p-12"
+          className="relative overflow-hidden rounded-3xl border border-border/60 p-6 shadow-soft sm:p-12"
           style={{ background: "radial-gradient(120% 160% at 20% 0%, var(--felt) 0%, var(--felt-deep) 75%)" }}
         >
           <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_30px_rgba(0,0,0,0.45)]" />
@@ -308,7 +321,11 @@ function LandingKlasik() {
                 dan jadilah juara.
               </p>
             </div>
-            <Button size="lg" className="gap-2 bg-gold text-emerald-950 hover:bg-gold/90" onClick={() => navigate(playHref)}>
+            <Button
+              size="lg"
+              className="h-12 w-full gap-2 bg-gold text-emerald-950 hover:bg-gold/90 sm:h-11 sm:w-auto"
+              onClick={() => navigate(playHref)}
+            >
               Lihat turnamen <ArrowRight className="size-4" />
             </Button>
           </div>
@@ -317,9 +334,9 @@ function LandingKlasik() {
 
       {/* Berita preview */}
       {news && news.length > 0 && (
-        <section className="mx-auto w-full max-w-6xl px-4 pb-16 landscape-short:pb-8">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold tracking-tight">Berita terbaru</h2>
+        <section className="mx-auto w-full max-w-6xl px-4 pb-10 sm:pb-16 landscape-short:pb-8">
+          <div className="mb-5 flex items-center justify-between gap-3 sm:mb-6">
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Berita terbaru</h2>
             <Link to="/berita" className="text-sm text-primary hover:underline">
               Semua berita →
             </Link>
@@ -346,7 +363,7 @@ function LandingKlasik() {
       )}
 
       {/* Footer */}
-      <footer className="border-t border-border/60 py-10">
+      <footer className="border-t border-border/60 py-8 pb-safe sm:py-10">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-center gap-4 px-4 text-sm text-muted-foreground sm:flex-row sm:justify-end">
           <div className="flex gap-4">
             <Link to="/berita" className="hover:text-foreground">Berita</Link>

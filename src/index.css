@@ -160,6 +160,21 @@
   animation: shuffle-toss 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/*
+ * ——— Ramah browser HP ————————————————————————————————————————————————
+ * pb-safe / pt-safe / px-safe / bottom-safe: sisakan ruang untuk poni (notch)
+ * dan bilah gestur iPhone. Dipakai bilah aksi yang menempel di tepi layar.
+ */
+@utility pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+@utility top-safe {
+  top: max(0.5rem, env(safe-area-inset-top));
+}
+
 /* Soft layered card shadow used across the app */
 @utility shadow-soft {
   box-shadow:
@@ -178,9 +193,27 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    /* iOS tidak boleh membesarkan teks sendiri saat diputar ke lanskap. */
+    -webkit-text-size-adjust: 100%;
+    /* Cegah halaman bisa digeser menyamping di HP. Dipasang di <html> agar
+     * nilai dipropagasikan ke viewport (tanpa membuat kontainer gulir di dalam
+     * dokumen), sehingga gulir tegak & position: sticky tetap normal. */
+    overflow-x: clip;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "ss01", "cv05";
+  }
+  /* Hapus jeda 300 ms & zoom ketuk-ganda pada kontrol yang bisa ditekan. */
+  button:not([disabled]),
+  a,
+  [role="button"]:not([disabled]),
+  [role="tab"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
   }
   h1,
   h2,

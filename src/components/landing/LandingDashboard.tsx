@@ -179,11 +179,18 @@ export default function LandingDashboard({
 
       <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1400px] flex-col">
         {/* ── Header ─────────────────────────────────────────────── */}
-        <header className="flex items-center justify-between gap-3 px-3 py-3 sm:px-5">
-          <Link to="/" className="flex items-center gap-3 select-none">
-            <OradoShield size={46} palette={palette} />
-            <div className="leading-tight">
-              <div className="font-display text-lg font-bold tracking-wide text-white sm:text-xl">
+        <header className="flex items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-5">
+          <Link to="/" className="flex min-w-0 items-center gap-2 select-none sm:gap-3">
+            {/* Ukuran perisai & nama merek mengecil di HP 320–360 px agar baris
+                header tidak terpotong oleh tombol aksi. */}
+            <span className="hidden sm:block">
+              <OradoShield size={46} palette={palette} />
+            </span>
+            <span className="sm:hidden">
+              <OradoShield size={34} palette={palette} />
+            </span>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate font-display text-base font-bold tracking-wide text-white sm:text-xl">
                 {wordmark}<span className="text-gold"> METRO</span>
               </div>
               <div className="font-display text-[11px] tracking-[0.28em] text-white/60">
@@ -200,7 +207,7 @@ export default function LandingDashboard({
               Berita
             </Link>
             <Button
-              className="gap-1.5 font-display font-bold tracking-wide"
+              className="h-10 shrink-0 gap-1.5 px-3 font-display text-xs font-bold tracking-wide sm:h-9 sm:px-4 sm:text-sm"
               style={{ background: O.gold, color: O.blueDark }}
               onClick={() => navigate(playHref)}
             >
@@ -627,13 +634,15 @@ export default function LandingDashboard({
         </main>
 
         {/* ── Footer ───────────────────────────────────────────── */}
-        <footer className="border-t border-white/10 px-4 py-6">
+        <footer className="border-t border-white/10 px-4 py-6 pb-safe">
           <div className="flex flex-col items-center justify-between gap-3 text-sm text-white/60 sm:flex-row">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 text-center sm:text-left">
               <OradoShield size={26} palette={palette} />
-              <span className="font-display tracking-wide">{wordmark} METRO · DOMINO GAPLE 101</span>
+              <span className="font-display tracking-wide">
+                {wordmark} METRO · DOMINO GAPLE 101
+              </span>
             </div>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
               <Link to="/berita" className="hover:text-white">
                 Berita
               </Link>

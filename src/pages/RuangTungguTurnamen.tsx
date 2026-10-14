@@ -86,21 +86,21 @@ export default function RuangTungguTurnamen() {
           background: `radial-gradient(60% 100% at 50% 0%, ${siteTheme.glow} 0%, transparent 70%)`,
         }}
       />
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 pt-safe backdrop-blur">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
           <Link
             to="/"
-            className="flex items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground"
+            className="-mx-2 flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition hover:text-foreground"
           >
-            <ArrowLeft className="size-4" /> Beranda
+            <ArrowLeft className="size-5" /> Beranda
           </Link>
-          <div className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-            <Trophy className="size-4 text-gold" /> Ruang Tunggu Turnamen
+          <div className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight">
+            <Trophy className="size-4 shrink-0 text-gold" />
+            <span className="truncate">Ruang Tunggu Turnamen</span>
           </div>
-          <span className="w-14" />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-16 pt-6 landscape-short:pb-8 landscape-short:pt-3">
+      <main className="mx-auto w-full max-w-5xl space-y-4 px-3 pb-14 pt-4 sm:px-4 sm:pb-16 sm:pt-6 landscape-short:pb-8 landscape-short:pt-3">
         {children}
       </main>
       <LandscapeHint />

@@ -193,7 +193,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   const showOtpStep = mode === "masuk" && otpEmail !== null;
 
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-dvh flex-col">
       {/* Cahaya latar sesuai tema web */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-72"
@@ -202,9 +202,10 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
         }}
       />
       {/* Auth Content */}
-      <div className="flex flex-1 items-center justify-center">
-        <div className="flex h-full flex-col items-center justify-center">
-          <Card className="w-full min-w-[350px] max-w-[400px] border pb-0 shadow-soft">
+      <div className="flex flex-1 items-center justify-center px-4 py-6">
+        <div className="flex h-full w-full flex-col items-center justify-center">
+          {/* min-w-0 + w-full: kartu tidak pernah melebihi lebar layar HP kecil (320–360 px) */}
+          <Card className="w-full min-w-0 max-w-[400px] border pb-0 shadow-soft">
             <CardHeader className="text-center">
               <div className="flex justify-center">
                 <img

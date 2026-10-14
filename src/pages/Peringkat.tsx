@@ -39,70 +39,91 @@ export default function Peringkat() {
   const leaderboard = useQuery(api.stats.leaderboard, {});
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-4xl items-center gap-3 px-4">
-          <Button variant="ghost" size="icon" asChild>
+    <div className="min-h-dvh bg-background">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 pt-safe backdrop-blur">
+        <div className="mx-auto flex w-full max-w-4xl items-center gap-2 px-3 py-2 pb-safe sm:gap-3 sm:px-4 sm:py-0">
+          <Button variant="ghost" size="icon" className="size-10 shrink-0" asChild>
             <Link to="/">
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-5" />
             </Link>
           </Button>
-          <h1 className="flex items-center gap-2 font-semibold tracking-tight">
-            <Trophy className="size-5 text-gold" /> Peringkat Turnamen
+          <h1 className="flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight sm:text-lg">
+            <Trophy className="size-5 shrink-0 text-gold" />
+            <span className="truncate">Peringkat Turnamen</span>
           </h1>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-4xl px-4 py-8">
+      <main className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4 sm:py-8">
         <Card className="shadow-soft">
           <CardContent className="pt-6">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
               <h2 className="text-sm font-semibold">Papan Peringkat Pemain</h2>
               <Badge variant="secondary" className="text-[10px]">
                 Hanya hasil turnamen yang dihitung
               </Badge>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Pemain</TableHead>
-                  <TableHead className="text-center">Juara</TableHead>
-                  <TableHead className="text-center">Set M</TableHead>
-                  <TableHead className="text-center">Ronde M</TableHead>
-                  <TableHead className="text-center">Ronde K</TableHead>
-                  <TableHead className="text-center">Apollo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {leaderboard === undefined && (
+            {/* Di HP tabel bisa digeser menyamping; kolom sekunder disembunyikan
+                agar nama & angka utama tetap terbaca tanpa mengecil. */}
+            <div className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+              <Table className="min-w-[22rem]">
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-sm text-muted-foreground">
-                      Memuat…
-                    </TableCell>
+                    <TableHead className="w-10 sm:w-12">#</TableHead>
+                    <TableHead>Pemain</TableHead>
+                    <TableHead className="text-center">Juara</TableHead>
+                    <TableHead className="hidden text-center sm:table-cell">Set M</TableHead>
+                    <TableHead className="text-center">Ronde M</TableHead>
+                    <TableHead className="hidden text-center sm:table-cell">Ronde K</TableHead>
+                    <TableHead className="text-center">Apollo</TableHead>
                   </TableRow>
-                )}
-                {leaderboard?.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center text-sm text-muted-foreground">
-                      Belum ada data turnamen. Daftar dan menangkan turnamen untuk masuk papan peringkat.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {leaderboard?.map((row: Row, i: number) => (
-                  <TableRow key={row.userId} className={user?._id === row.userId ? "bg-primary/5" : ""}>
-                    <TableCell>{rankIcon(i)}</TableCell>
-                    <TableCell className="font-medium">{row.name}</TableCell>
-                    <TableCell className="text-center font-semibold text-gold">{row.tournamentsWon}</TableCell>
-                    <TableCell className="text-center">{row.setsWon}</TableCell>
-                    <TableCell className="text-center">{row.roundsWon}</TableCell>
-                    <TableCell className="text-center text-muted-foreground">{row.roundsLost}</TableCell>
-                    <TableCell className="text-center">
-                      {row.apolloCount > 0 ? `✨ ${row.apolloCount}` : row.apolloCount}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {leaderboard === undefined && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-sm text-muted-foreground sm:hidden">
+                        Memuat…
+                      </TableCell>
+                      <TableCell colSpan={7} className="hidden text-center text-sm text-muted-foreground sm:table-cell">
+                        Memuat…
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {leaderboard?.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-sm text-muted-foreground sm:hidden">
+                        Belum ada data turnamen. Menangkan turnamen untuk masuk papan peringkat.
+                      </TableCell>
+                      <TableCell colSpan={7} className="hidden text-center text-sm text-muted-foreground sm:table-cell">
+                        Belum ada data turnamen. Daftar dan menangkan turnamen untuk masuk papan
+                        peringkat.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {leaderboard?.map((row: Row, i: number) => (
+                    <TableRow
+                      key={row.userId}
+                      className={user?._id === row.userId ? "bg-primary/5" : ""}
+                    >
+                      <TableCell>{rankIcon(i)}</TableCell>
+                      <TableCell className="max-w-[8.5rem] truncate font-medium sm:max-w-none">
+                        {row.name}
+                      </TableCell>
+                      <TableCell className="text-center font-semibold text-gold">
+                        {row.tournamentsWon}
+                      </TableCell>
+                      <TableCell className="hidden text-center sm:table-cell">{row.setsWon}</TableCell>
+                      <TableCell className="text-center">{row.roundsWon}</TableCell>
+                      <TableCell className="hidden text-center text-muted-foreground sm:table-cell">
+                        {row.roundsLost}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {row.apolloCount > 0 ? `✨ ${row.apolloCount}` : row.apolloCount}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
             <p className="mt-4 text-xs leading-5 text-muted-foreground">
               Urutan berdasarkan jumlah juara turnamen, lalu set menang, ronde menang, dan Apollo.
               Hasil melawan bot tidak dihitung.

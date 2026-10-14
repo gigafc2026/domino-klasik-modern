@@ -83,21 +83,22 @@ const SECTIONS: { title: string; items: string[] }[] = [
 
 export default function Aturan() {
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-4xl items-center gap-3 px-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/">
-              <ArrowLeft className="size-4" />
+    <div className="min-h-dvh bg-background">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 pt-safe backdrop-blur">
+        <div className="mx-auto flex w-full max-w-4xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
+          <Button variant="ghost" size="icon" className="size-10 shrink-0" asChild>
+            <Link to="/" aria-label="Kembali ke beranda">
+              <ArrowLeft className="size-5" />
             </Link>
           </Button>
-          <h1 className="flex items-center gap-2 font-semibold tracking-tight">
-            <BookOpen className="size-5 text-primary" /> Aturan Domino Klasik
+          <h1 className="flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight sm:text-lg">
+            <BookOpen className="size-5 shrink-0 text-primary" />
+            <span className="truncate">Aturan Domino Klasik</span>
           </h1>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-4xl px-4 py-8">
-        <p className="mb-6 max-w-2xl text-sm leading-6 text-muted-foreground">
+      <main className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4 sm:py-8">
+        <p className="mb-5 max-w-2xl text-sm leading-6 text-muted-foreground sm:mb-6">
           Aturan lengkap yang diterapkan sistem di meja Domino Klasik. Semua perhitungan — dari balak
           pembuka hingga Apollo — dieksekusi otomatis.
         </p>

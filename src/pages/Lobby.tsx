@@ -283,9 +283,9 @@ export default function Lobby() {
       {/* Isi halaman di atas lapisan latar */}
       <div className="relative z-10">
       {/* Topbar */}
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 pt-safe backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
             {brandLogo ? (
               <img
                 src={brandLogo}
@@ -297,33 +297,33 @@ export default function Lobby() {
                 <DominoTile tile={{ a: 6, b: 6 }} className="h-4 w-7 border-0 bg-transparent shadow-none" />
               </span>
             )}
-            <span className="font-semibold tracking-tight">Orado Metro</span>
+            <span className="truncate font-semibold tracking-tight">Orado Metro</span>
           </Link>
-          <nav className="flex items-center gap-1 text-sm">
-            <FullscreenButton />
-            <Button variant="ghost" size="sm" asChild>
+          {/* Di HP navigasi melipat ke baris berikutnya agar tidak terpotong. */}
+          <nav className="flex flex-wrap items-center justify-end gap-1 text-sm">
+            <FullscreenButton className="size-10" />
+            <Button variant="ghost" className="h-10 px-3 sm:h-9" asChild>
               <Link to="/prediksi" className="gap-1.5">
                 <Target className="size-4" /> Prediksi
               </Link>
             </Button>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" className="h-10 px-3 sm:h-9" asChild>
               <Link to="/berita">Berita</Link>
             </Button>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" className="h-10 px-3 sm:h-9" asChild>
               <Link to="/peringkat">Peringkat</Link>
             </Button>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" className="h-10 px-3 sm:h-9" asChild>
               <Link to="/aturan">Aturan</Link>
             </Button>
             {user?.role === "admin" && (
-              <Button variant="ghost" size="sm" asChild>
+              <Button variant="ghost" className="h-10 px-3 sm:h-9" asChild>
                 <Link to="/admin">Admin</Link>
               </Button>
             )}
             <Button
               variant="outline"
-              size="sm"
-              className="ml-1"
+              className="h-10 px-3 sm:h-9"
               onClick={async () => {
                 await signOut();
                 navigate("/");

@@ -53,7 +53,7 @@ export function AvatarPicker({
             Pilih wajah yang mewakili Anda di meja — tersedia foto lelaki dan perempuan.
           </DialogDescription>
         </DialogHeader>
-        <div className="max-h-[60vh] space-y-5 overflow-y-auto pr-1">
+        <div className="max-h-[60dvh] space-y-5 overflow-y-auto pr-1">
           {GROUPS.map((g) => (
             <section key={g.gender}>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

@@ -8,7 +8,7 @@ export default function NotFound() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="flex min-h-screen flex-col items-center justify-center bg-background px-4"
+      className="flex min-h-dvh flex-col items-center justify-center bg-background px-4"
     >
       <div className="text-center">
         <h1 className="text-6xl font-bold tracking-tight">404</h1>

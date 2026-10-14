@@ -35,24 +35,24 @@ export default function PilihLogo() {
   const previewSrc = getSelectedLogoSrc();
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border/60">
-        <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between px-4">
+    <div className="min-h-dvh bg-background">
+      <header className="border-b border-border/60 pt-safe">
+        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-4">
           <Link
             to="/"
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+            className="-mx-2 flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-5" />
             Kembali ke beranda
           </Link>
-          <Badge variant="outline" className="border-gold/40 text-gold">
+          <Badge variant="outline" className="shrink-0 border-gold/40 text-gold">
             Pratinjau logo
           </Badge>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl px-4 py-10">
-        <h1 className="text-2xl font-bold tracking-tight">Pilih Logo Orado Metro</h1>
+      <main className="mx-auto w-full max-w-4xl px-3 py-6 sm:px-4 sm:py-10">
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Pilih Logo Orado Metro</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Empat kandidat logo ditampilkan di bawah. Logo baru{" "}
           <strong className="text-foreground">belum</strong> dipasang ke tampilan web —

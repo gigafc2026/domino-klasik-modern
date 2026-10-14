@@ -198,10 +198,16 @@ export default function EfekSuara() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-4xl items-center gap-3 px-4 py-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="size-4" />
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/85 pt-safe backdrop-blur">
+        <div className="mx-auto flex w-full max-w-4xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 shrink-0"
+            aria-label="Kembali ke beranda"
+            onClick={() => navigate("/")}
+          >
+            <ArrowLeft className="size-5" />
           </Button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-sm font-semibold">
@@ -215,7 +221,7 @@ export default function EfekSuara() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6">
+      <main className="mx-auto w-full max-w-4xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-6">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">1. Ucapan Indonesia asli (TTS perangkat)</CardTitle>

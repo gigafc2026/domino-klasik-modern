@@ -23,7 +23,7 @@ import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 import { ArrowLeft, LogOut, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
-import { cn } from "@/lib/utils";
+import { cn, safeAreaInsets } from "@/lib/utils";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 type SeatPosition = "top" | "left" | "right";
@@ -261,36 +261,38 @@ export default function Meja() {
         "flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60",
         wide ? "px-3 py-1.5 landscape-tight:py-1" : "px-4 py-3 landscape-tight:py-1",
       )}>
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="size-4" />
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          {/* Semua tombol ikon 40 px agar nyaman disentuh di HP. */}
+          <Button variant="ghost" size="icon" className="size-10 shrink-0" onClick={() => navigate("/")}>
+            <ArrowLeft className="size-5" />
           </Button>
-          <div>
-            <div className="text-sm font-semibold">Meja Domino Klasik</div>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">Meja Domino Klasik</div>
             <div className="text-xs text-muted-foreground">
               Ronde {state.round} · {balakLabel(balakForRound(Math.max(0, state.round - 1)))} · Target {TARGET_SCORE} poin
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           <Badge variant="outline" className="gap-1.5 border-gold/40 text-gold">
             <Trophy className="size-3.5" />
             Set {state.setsWon[0]}–{state.setsWon[1]}
           </Badge>
-          <Button variant="outline" size="sm" onClick={restart}>
+          <Button variant="outline" className="h-10 px-3 sm:h-9 sm:px-4" onClick={restart}>
             Ulangi set
           </Button>
-          <FullscreenButton />
+          <FullscreenButton className="size-10" />
           <Button
             variant="ghost"
             size="icon"
+            className="size-10"
             title="Keluar dari akun"
             onClick={async () => {
               await signOut();
               navigate("/");
             }}
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-5" />
           </Button>
         </div>
       </header>
@@ -309,6 +311,9 @@ export default function Meja() {
             "grid w-full grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3",
             wide ? "max-w-none" : "max-w-6xl",
           )}
+          /* Sisakan ruang poni (atas) & bilah gestur HP (bawah) tanpa mengubah
+             padding bawaan; di desktop nilai env = 0 sehingga tampilan sama. */
+          style={safeAreaInsets}
         >
           {/* Baris atas: sudut — partner — sudut */}
           <CornerGem color="red" />

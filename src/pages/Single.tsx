@@ -24,7 +24,7 @@ import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 import { ArrowLeft, Crown, LogOut, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
-import { cn } from "@/lib/utils";
+import { cn, safeAreaInsets } from "@/lib/utils";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 type SeatPosition = "top" | "left" | "right";
@@ -142,7 +142,8 @@ export function Standings({ state }: { state: SingleState }) {
   const order = [0, 1, 2, 3].sort((a, b) => state.scores[b] - state.scores[a]);
   const leader = order[0];
   return (
-    <div className="grid grid-cols-4 gap-2">
+    // Di HP dialog menyempit — 2×2 lebih lega dibaca, 4 kolom saat layar lebar.
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {order.map((i, rank) => (
         <div
           key={i}
@@ -155,7 +156,7 @@ export function Standings({ state }: { state: SingleState }) {
         >
           <div
             className={cn(
-              "text-4xl font-black leading-none tabular-nums",
+              "text-3xl font-black leading-none tabular-nums sm:text-4xl",
               rank === 0 && state.scores[i] > 0 ? "text-gold" : "text-foreground",
             )}
           >
@@ -341,36 +342,42 @@ export default function Single() {
         "flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60",
         wide ? "px-3 py-1.5 landscape-tight:py-1" : "px-4 py-3 landscape-tight:py-1",
       )}>
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-            <ArrowLeft className="size-4" />
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 shrink-0"
+            onClick={() => navigate("/")}
+          >
+            <ArrowLeft className="size-5" />
           </Button>
-          <div>
-            <div className="text-sm font-semibold">Mode Single · 4 Pemain Bebas</div>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">Mode Single · 4 Pemain Bebas</div>
             <div className="text-xs text-muted-foreground">
               Ronde {state.round} · {balakLabel(balakForRound(Math.max(0, state.round - 1)))} · Target {TARGET_SCORE} poin
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           <Badge variant="outline" className="gap-1.5 border-gold/40 text-gold">
             <Trophy className="size-3.5" />
             Skor Anda {state.scores[0]} · #{myRank}
           </Badge>
-          <Button variant="outline" size="sm" onClick={restart}>
+          <Button variant="outline" className="h-10 px-3 sm:h-9 sm:px-4" onClick={restart}>
             Main ulang
           </Button>
-          <FullscreenButton />
+          <FullscreenButton className="size-10" />
           <Button
             variant="ghost"
             size="icon"
+            className="size-10"
             title="Keluar dari akun"
             onClick={async () => {
               await signOut();
               navigate("/");
             }}
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-5" />
           </Button>
         </div>
       </header>
@@ -389,6 +396,8 @@ export default function Single() {
             "grid w-full grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3",
             wide ? "max-w-none" : "max-w-6xl",
           )}
+          /* Sisakan ruang poni (atas) & bilah gestur HP (bawah); 0 di desktop. */
+          style={safeAreaInsets}
         >
           {/* Baris atas */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />

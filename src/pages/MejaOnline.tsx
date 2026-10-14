@@ -32,7 +32,7 @@ import type { GameState } from "@/lib/domino/game";
 import type { SingleState } from "@/lib/domino/single";
 import { ArrowLeft, Bot, Crown, Eye, EyeOff, Loader2, LogOut, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router";
-import { cn } from "@/lib/utils";
+import { cn, safeAreaInsets } from "@/lib/utils";
 import { avatarGender } from "@/lib/avatars";
 import { graceEndsAt } from "@/lib/domino/tournament-timeline";
 import { useBotThinkingMs } from "@/hooks/use-bot-thinking";
@@ -393,20 +393,26 @@ export default function MejaOnline() {
   if (!roomCode) {
     return (
       <DominoPageFrame>
-        <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
-              <ArrowLeft className="size-4" />
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-10 shrink-0"
+              aria-label="Kembali ke beranda"
+              onClick={() => navigate("/")}
+            >
+              <ArrowLeft className="size-5" />
             </Button>
-            <div>
-              <div className="text-sm font-semibold">Latihan Online 2v2</div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold">Latihan Online 2v2</div>
               <div className="text-xs text-muted-foreground">
                 Bertimur dengan pemain lain melawan tim lawan
               </div>
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-3xl px-4 py-8">
+        <main className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
           {user.leftRoomCode && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-950/40 px-4 py-3">
               <p className="text-xs leading-5 text-rose-100">
@@ -568,13 +574,19 @@ export default function MejaOnline() {
     const avatars = room?.avatars ?? [null, null, null, null];
     return (
       <DominoPageFrame>
-        <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
-              <ArrowLeft className="size-4" />
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-10 shrink-0"
+              aria-label="Keluar dari ruang tunggu"
+              onClick={() => void exitTable()}
+            >
+              <ArrowLeft className="size-5" />
             </Button>
-            <div>
-              <div className="text-sm font-semibold">Ruang tunggu</div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold">Ruang tunggu</div>
               <div className="text-xs text-muted-foreground">
                 Undang pemain lain ke ruang ini
               </div>
@@ -584,7 +596,7 @@ export default function MejaOnline() {
             <Users className="size-3.5" /> {slots.filter(Boolean).length}/4
           </Badge>
         </header>
-        <main className="mx-auto w-full max-w-2xl px-4 py-8">
+        <main className="mx-auto w-full max-w-2xl px-3 py-5 sm:px-4 sm:py-8">
           <Card className="shadow-soft">
             <CardContent className="pt-6">
               <div className="mb-4 text-center">
@@ -774,7 +786,7 @@ export default function MejaOnline() {
   return (
     <DominoPageFrame>
       <header className={cn(
-        "flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60",
+        "flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60",
         wide ? "px-3 py-1.5 landscape-tight:py-1" : "px-4 py-3 landscape-tight:py-1",
       )}>
         <div className="flex items-center gap-3">
@@ -820,10 +832,11 @@ export default function MejaOnline() {
               </>
             )}
           </Badge>
-          <FullscreenButton />
+          <FullscreenButton className="size-10" />
           <Button
             variant="ghost"
             size="icon"
+            className="size-10"
             title="Keluar dari akun"
             onClick={async () => {
               await leaveRoom({ code });
@@ -831,7 +844,7 @@ export default function MejaOnline() {
               navigate("/");
             }}
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-5" />
           </Button>
         </div>
       </header>
@@ -849,6 +862,8 @@ export default function MejaOnline() {
             "grid w-full grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3",
             wide ? "max-w-none" : "max-w-6xl",
           )}
+          /* Sisakan ruang poni (atas) & bilah gestur HP (bawah); 0 di desktop. */
+          style={safeAreaInsets}
         >
           <span className="hidden size-2 rotate-45 rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
           <div className="col-span-2 flex justify-center landscape:-mb-9 landscape:col-span-1 landscape:z-10 md:col-span-1">
