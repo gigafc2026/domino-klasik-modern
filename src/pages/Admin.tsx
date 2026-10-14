@@ -1220,7 +1220,7 @@ export default function Admin() {
                                   {t.wordmark ?? "ORADO"}
                                 </span>
                                 <span className="text-center text-[11px] font-bold tracking-wide text-white">
-                                  MEJA DOMINO GAPLE KLASIK
+                                  MEJA DOMINO ORADO
                                 </span>
                                 <span
                                   className="rounded px-2 py-1 text-[9px] font-bold"

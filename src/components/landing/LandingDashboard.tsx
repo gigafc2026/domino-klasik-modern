@@ -235,10 +235,8 @@ export default function LandingDashboard({
                   <Sparkles className="size-3" /> ATURAN RESMI INDONESIA · TARGET 101
                 </Badge>
                 <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-wide text-white drop-shadow sm:text-5xl lg:text-6xl">
-                  MEJA DOMINO{" "}
+                  MEJA DOMINO {""}
                   <span style={{ color: O.gold }}>{wordmark}</span>
-                  <br />
-                  GAPLE KLASIK
                 </h1>
                 <p className="mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
                   Balak pembuka wajib, beradu dihakimi otomatis, pass palsu diblokir, penalti 30
