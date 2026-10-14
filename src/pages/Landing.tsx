@@ -19,6 +19,8 @@ import {
 import { Link, useNavigate } from "react-router";
 import { useEffect } from "react";
 import { DominoTile } from "@/lib/domino/DominoTile";
+import { useDominoTheme } from "@/lib/domino/theme-context";
+import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { getLandingTheme, landingTarget } from "@/lib/domino/landing-themes";
 import LandingOrado from "@/components/landing/LandingOrado";
 import { getSelectedLogoSrc } from "@/lib/branding";
@@ -58,6 +60,10 @@ function LandingKlasik() {
   const navigate = useNavigate();
   const news = useQuery(api.news.latest, { limit: 2 });
   const brandLogo = getSelectedLogoSrc();
+  // Contoh meja di hero memakai TEMA MEJA yang aktif (yang kini mengikuti tema web),
+  // jadi rel kayu, beludru, nampan, dan batunya sama dengan meja asli.
+  const tableTheme = useDominoTheme();
+  const feltInk = tableTheme.feltInk ?? "rgba(255,255,255,0.7)";
 
   // Jingle pembuka: diputar satu kali saat pengunjung membuka tampilan awal.
   useEffect(() => {
@@ -155,31 +161,52 @@ function LandingKlasik() {
               initial={{ opacity: 0, y: 24, rotate: -2 }}
               animate={{ opacity: 1, y: 0, rotate: 0 }}
               transition={{ duration: 0.7, ease: "easeOut" }}
-              className="w-full max-w-sm rounded-3xl border border-emerald-950/60 p-5 shadow-soft"
-              style={{ background: "radial-gradient(120% 140% at 50% 20%, var(--felt) 0%, var(--felt-deep) 80%)" }}
+              className="relative w-full max-w-sm rounded-3xl p-3 shadow-soft"
+              style={woodStyle(tableTheme)}
             >
-              <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_30px_rgba(0,0,0,0.45)]" />
-              <div className="mb-3 flex items-center justify-between text-[11px] uppercase tracking-wider text-white/60">
-                <span>Meja 042</span>
-                <span className="flex items-center gap-1 text-gold">
-                  <Trophy className="size-3" /> 68 : 54
-                </span>
-              </div>
-              <div className="flex justify-center gap-1 overflow-hidden rounded-xl bg-black/25 p-3">
-                <DominoTile tile={{ a: 6, b: 6 }} orientation="vertical" />
-                <DominoTile tile={{ a: 6, b: 3 }} orientation="vertical" />
-                <DominoTile tile={{ a: 3, b: 5 }} orientation="vertical" />
-                <DominoTile tile={{ a: 5, b: 5 }} orientation="vertical" />
-                <DominoTile tile={{ a: 5, b: 2 }} orientation="vertical" />
-              </div>
-              <div className="mt-4 flex justify-center gap-1.5">
-                <DominoTile tile={{ a: 1, b: 4 }} className="translate-y-1.5" />
-                <DominoTile tile={{ a: 2, b: 6 }} />
-                <DominoTile tile={{ a: 0, b: 3 }} className="translate-y-1.5" />
-                <DominoTile tile={{ a: 4, b: 4 }} />
-              </div>
-              <div className="mt-4 text-center text-[11px] text-white/50">
-                Giliran Anda — 3 batu tersisa
+              {/* baut kuningan di empat sudut rel */}
+              {["left-1.5 top-1.5", "right-1.5 top-1.5", "left-1.5 bottom-1.5", "right-1.5 bottom-1.5"].map(
+                (pos) => (
+                  <span
+                    key={pos}
+                    className={`absolute ${pos} z-10 size-2 rounded-full`}
+                    style={{ background: tableTheme.bolt }}
+                  />
+                ),
+              )}
+              <div
+                className="relative overflow-hidden rounded-[1.4rem] border border-black/40 px-4 py-4"
+                style={{ ...feltStyle(tableTheme), color: feltInk }}
+              >
+                <div className="pointer-events-none absolute inset-2 rounded-[1.1rem] border border-dashed border-gold/25" />
+                <div className="relative flex items-center justify-between text-[11px] uppercase tracking-wider">
+                  <span style={{ opacity: 0.75 }}>Meja 042</span>
+                  <span className="flex items-center gap-1 text-gold">
+                    <Trophy className="size-3" /> 68 : 54
+                  </span>
+                </div>
+                <div className="relative mt-3 flex justify-center gap-1 overflow-hidden rounded-xl bg-black/25 p-3">
+                  <DominoTile tile={{ a: 6, b: 6 }} orientation="vertical" />
+                  <DominoTile tile={{ a: 6, b: 3 }} orientation="vertical" />
+                  <DominoTile tile={{ a: 3, b: 5 }} orientation="vertical" />
+                  <DominoTile tile={{ a: 5, b: 5 }} orientation="vertical" />
+                  <DominoTile tile={{ a: 5, b: 2 }} orientation="vertical" />
+                </div>
+                <div
+                  className="relative mt-3 flex justify-center gap-1.5 rounded-2xl p-2"
+                  style={troughStyle(tableTheme)}
+                >
+                  <DominoTile tile={{ a: 1, b: 4 }} className="translate-y-1.5" />
+                  <DominoTile tile={{ a: 2, b: 6 }} />
+                  <DominoTile tile={{ a: 0, b: 3 }} className="translate-y-1.5" />
+                  <DominoTile tile={{ a: 4, b: 4 }} />
+                </div>
+                <div
+                  className="relative mt-3 text-center text-[11px]"
+                  style={{ opacity: 0.7 }}
+                >
+                  Giliran Anda — 3 batu tersisa
+                </div>
               </div>
             </motion.div>
           </div>

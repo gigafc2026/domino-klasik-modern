@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { DominoTile } from "@/lib/domino/DominoTile";
+import { useDominoTheme } from "@/lib/domino/theme-context";
+import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
 import { landingTarget } from "@/lib/domino/landing-themes";
 import { ORADO, ORADO_FELT_BG } from "@/lib/domino/orado";
 import { FullscreenButton } from "@/components/FullscreenButton";
@@ -121,6 +123,10 @@ function formatDate(ts?: number) {
 export default function LandingOrado() {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  // Contoh meja di hero memakai TEMA MEJA yang aktif (yang kini mengikuti tema web),
+  // sehingga rel, beludru, nampan, dan batunya sama dengan meja sesungguhnya.
+  const tableTheme = useDominoTheme();
+  const feltInk = tableTheme.feltInk ?? "rgba(255,255,255,0.8)";
   const news = useQuery(api.news.latest, { limit: 3 });
   const leaders = useQuery(api.stats.leaderboard, {});
   const tournaments = useQuery(api.tournaments.listPublic, {});
@@ -261,15 +267,14 @@ export default function LandingOrado() {
                 animate={{ opacity: 1, y: 0, rotate: 0 }}
                 transition={{ duration: 0.6, ease: "easeOut" }}
                 className="w-full max-w-sm shrink-0 rounded-3xl p-3 shadow-2xl landscape-short:hidden"
-                style={{
-                  background: `linear-gradient(145deg, #7a4a22, #4a2c12 55%, #2a1708)`,
-                  boxShadow:
-                    "inset 0 2px 5px rgba(255,214,170,0.25), inset 0 -8px 18px rgba(0,0,0,0.55), 0 24px 46px rgba(0,0,0,0.5)",
-                }}
+                style={woodStyle(tableTheme)}
               >
-                <div className="relative overflow-hidden rounded-[1.6rem] px-4 py-5" style={{ background: FELT }}>
-                  <div className="pointer-events-none absolute inset-3 rounded-[1.2rem] border-2 border-dashed border-[#f2c14e]/25" />
-                  <div className="relative flex items-center justify-between text-[11px] uppercase tracking-wider text-white/70">
+                <div
+                  className="relative overflow-hidden rounded-[1.6rem] border border-black/40 px-4 py-5"
+                  style={{ ...feltStyle(tableTheme), color: feltInk }}
+                >
+                  <div className="pointer-events-none absolute inset-3 rounded-[1.2rem] border-2 border-dashed border-gold/25" />
+                  <div className="relative flex items-center justify-between text-[11px] uppercase tracking-wider" style={{ opacity: 0.8 }}>
                     <span>Meja Orado #101</span>
                     <span className="flex items-center gap-1 font-bold" style={{ color: O.gold }}>
                       <Trophy className="size-3" /> 68 : 54
@@ -282,13 +287,16 @@ export default function LandingOrado() {
                     <DominoTile tile={{ a: 5, b: 5 }} orientation="vertical" />
                     <DominoTile tile={{ a: 5, b: 2 }} orientation="vertical" />
                   </div>
-                  <div className="relative mt-3 flex justify-center gap-1.5">
+                  <div
+                    className="relative mt-3 flex justify-center gap-1.5 rounded-2xl p-2"
+                    style={troughStyle(tableTheme)}
+                  >
                     <DominoTile tile={{ a: 1, b: 4 }} className="translate-y-1.5" />
                     <DominoTile tile={{ a: 2, b: 6 }} />
                     <DominoTile tile={{ a: 0, b: 3 }} className="translate-y-1.5" />
                     <DominoTile tile={{ a: 4, b: 4 }} />
                   </div>
-                  <div className="relative mt-3 text-center text-[11px] text-white/60">
+                  <div className="relative mt-3 text-center text-[11px]" style={{ opacity: 0.7 }}>
                     Giliran Anda — 3 batu tersisa
                   </div>
                 </div>
