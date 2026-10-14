@@ -7,6 +7,7 @@ import {
 import {
   DEFAULT_SITE_THEME_ID,
   getSiteTheme,
+  siteThemeVars,
   type SiteTheme,
 } from "./site-themes";
 
@@ -29,22 +30,7 @@ export function SiteThemeProvider({
 
   useEffect(() => {
     const root = document.documentElement;
-    const vars: Record<string, string> = {
-      "--background": active.page,
-      "--card": active.card,
-      // Permukaan turunan agar dialog, popover, dan panel ikut bertema.
-      "--popover": active.card,
-      "--secondary": active.card,
-      "--muted": active.card,
-      "--sidebar": active.card,
-      "--felt": active.from,
-      "--felt-deep": active.to,
-      "--gold": active.accent,
-      "--site-accent": active.accent,
-      "--site-glow": active.glow,
-      "--site-from": active.from,
-      "--site-to": active.to,
-    };
+    const vars = siteThemeVars(active);
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
     return () => {
       for (const k of Object.keys(vars)) root.style.removeProperty(k);

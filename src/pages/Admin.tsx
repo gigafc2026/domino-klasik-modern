@@ -1152,8 +1152,10 @@ export default function Admin() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
                   Pilih tema <b>landing page</b> — halaman depan yang dilihat pengunjung sebelum
-                  masuk. <b>Klasik</b> adalah tampilan sebelumnya dan tetap menjadi bawaan;
-                  <b> Orado Arena</b> adalah tema baru bergaya aplikasi Orado.
+                  masuk. Tema ini juga dipakai <b>halaman lobby</b>, jadi peralihan halaman depan →
+                  lobby memakai warna &amp; aksen yang sama. <b>Klasik</b> adalah tampilan sebelumnya
+                  dan tetap menjadi bawaan; <b>Orado Arena</b> adalah tema baru bergaya aplikasi
+                  Orado.
                 </p>
                 <Badge variant="secondary" className="text-[10px]">
                   Aktif: {getLandingTheme(activeLandingThemeId).name}
@@ -1295,9 +1297,10 @@ export default function Admin() {
                 })}
               </div>
               <p className="mt-4 text-xs text-muted-foreground">
-                Tema landing hanya mengubah <b>halaman depan</b>. Tema meja &amp; batu domino diatur
+                Tema landing mengubah <b>halaman depan</b> dan <b>halaman lobby</b>. Tema meja &amp;
+                batu domino — termasuk latar seluruh halaman meja pada tema "Orado Gaple" — diatur
                 di tab <b>Tampilan</b> dan <b>Tema Batu</b>, sedangkan warna halaman lain (login,
-                lobby, berita) diatur di tab <b>Tema Web</b>.
+                berita, peringkat) diatur di tab <b>Tema Web</b>.
               </p>
             </TabsContent>
 

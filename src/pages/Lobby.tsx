@@ -34,12 +34,18 @@ import {
   getSiteTheme,
   siteHeroStyle,
 } from "@/lib/domino/site-themes";
+import {
+  DEFAULT_LANDING_THEME_ID,
+  getLandingTheme,
+} from "@/lib/domino/landing-themes";
+import { LandingThemeSurface } from "@/components/landing/LandingThemeSurface";
 import { getSelectedLogoSrc } from "@/lib/branding";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
+import { cn } from "@/lib/utils";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Turnamen: "🏆",
@@ -85,6 +91,10 @@ export default function Lobby() {
 
   const displayName = user?.name ?? "Pemain";
   const siteTheme = getSiteTheme(siteAppearance?.theme ?? DEFAULT_SITE_THEME_ID);
+  // Tema landing page juga berlaku di lobby: aksen, hero, latar, dan panel ikut tema ini.
+  const landingTheme = getLandingTheme(siteAppearance?.landing ?? DEFAULT_LANDING_THEME_ID);
+  const accent = landingTheme.accent ?? siteTheme.accent;
+  const heroStyle = landingTheme.heroBg ? { background: landingTheme.heroBg } : siteHeroStyle(siteTheme);
   const inviteTarget = useQuery(
     api.teams.lookup,
     inviteUsername.trim() ? { username: inviteUsername } : "skip",
@@ -231,14 +241,42 @@ export default function Lobby() {
   };
 
   return (
-    <div className="relative min-h-dvh bg-background">
+    <LandingThemeSurface landingId={siteAppearance?.landing}>
+    <div
+      className={cn(
+        "relative min-h-dvh bg-background",
+        landingTheme.pageBg && "overflow-x-clip",
+      )}
+    >
+      {/* Pita merah diagonal kiri & kanan (tema landing bergaya arena) */}
+      {landingTheme.band && (
+        <>
+          <div
+            className="pointer-events-none absolute -left-20 top-0 h-full w-32 rotate-6 opacity-80"
+            style={{ background: landingTheme.band }}
+          />
+          <div
+            className="pointer-events-none absolute -right-20 top-0 h-full w-32 -rotate-6 opacity-80"
+            style={{ background: landingTheme.band }}
+          />
+        </>
+      )}
+      {/* Latar halaman dari tema landing (mis. beludru Orado) */}
+      {landingTheme.pageBg && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: landingTheme.pageBg }}
+        />
+      )}
       {/* Cahaya latar sesuai tema lobby */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-72"
         style={{
-          background: `radial-gradient(60% 100% at 50% 0%, ${siteTheme.glow} 0%, transparent 70%)`,
+          background: `radial-gradient(60% 100% at 50% 0%, ${landingTheme.glow ?? siteTheme.glow} 0%, transparent 70%)`,
         }}
       />
+      {/* Isi halaman di atas lapisan latar */}
+      <div className="relative z-10">
       {/* Topbar */}
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
@@ -303,13 +341,13 @@ export default function Lobby() {
         <section className="mt-8 grid gap-6 landscape-short:mt-4 landscape-short:gap-4 landscape:grid-cols-[1.6fr_1fr] lg:grid-cols-[1.6fr_1fr]">
           <div
             className="relative overflow-hidden rounded-3xl border border-emerald-950/60 p-8 shadow-soft landscape-short:p-5"
-            style={siteHeroStyle(siteTheme)}
+            style={heroStyle}
           >
             <div className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_2px_30px_rgba(0,0,0,0.45)]" />
             <Badge
               className="mb-4 bg-black/20"
               variant="outline"
-              style={{ borderColor: siteTheme.accent, color: siteTheme.accent }}
+              style={{ borderColor: accent, color: accent }}
             >
               <Sparkles className="mr-1 size-3" /> Gaple · 3 mode: 2v2, 1v3, Multiplayer
             </Badge>
@@ -354,7 +392,7 @@ export default function Lobby() {
               <TabsContent value="bot" className="mt-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="lg" className="gap-2 text-emerald-950 hover:brightness-95"
-                    style={{ background: siteTheme.accent }} onClick={() => navigate("/meja")}>
+                    style={{ background: accent }} onClick={() => navigate("/meja")}>
                     <Play className="size-4" /> Main melawan bot
                   </Button>
                   <span className="text-xs text-white/60">Anda + 1 bot partner · melawan 2 bot (2v2)</span>
@@ -363,7 +401,7 @@ export default function Lobby() {
               <TabsContent value="single" className="mt-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="lg" className="gap-2 text-emerald-950 hover:brightness-95"
-                    style={{ background: siteTheme.accent }} onClick={() => navigate("/single")}>
+                    style={{ background: accent }} onClick={() => navigate("/single")}>
                     <Trophy className="size-4" /> Main mode 1v3
                   </Button>
                   <span className="text-xs text-white/60">4 pemain bebas (FFA) vs bot · pertama capai 101</span>
@@ -372,7 +410,7 @@ export default function Lobby() {
               <TabsContent value="online" className="mt-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button size="lg" className="gap-2 text-emerald-950 hover:brightness-95"
-                    style={{ background: siteTheme.accent }} onClick={() => navigate("/latihan-online")}>
+                    style={{ background: accent }} onClick={() => navigate("/latihan-online")}>
                     <Users className="size-4" /> Latihan dengan pemain lain
                   </Button>
                   <span className="text-xs text-white/60">Pilih ruang buatan admin · slot kosong jadi bot</span>
@@ -924,6 +962,8 @@ export default function Lobby() {
       </main>
 
       <LandscapeHint />
+      </div>
     </div>
+    </LandingThemeSurface>
   );
 }

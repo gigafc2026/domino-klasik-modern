@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { ORADO_PAGE_BAND, ORADO_PAGE_BG, ORADO_TOKENS } from "./orado";
 
 /** Palet warna titik (pip) domino: highlight, warna dasar, dan bayangan. */
 export type PipPalette = { light: string; base: string; dark: string };
@@ -52,6 +53,24 @@ export type DominoTheme = {
    * terbaca (mis. "Studio Modern").
    */
   feltInk?: string;
+  /**
+   * Latar SELURUH halaman meja (opsional): halaman 2v2, 1v3, dan latihan online
+   * memakai latar ini alih-alih warna halaman bawaan. Dipakai tema bergaya arena
+   * (mis. "Orado Gaple") agar tema mengubah seluruh tampilan halaman meja, bukan
+   * hanya permukaan meja & batunya.
+   */
+  pageBg?: string;
+  /**
+   * Pita diagonal di sisi kiri & kanan halaman meja (opsional) — pelengkap
+   * `pageBg` untuk tema bergaya arena.
+   */
+  pageBand?: string;
+  /**
+   * Penimpaan token warna (CSS custom property) selama halaman meja terbuka —
+   * kartu, dialog, border, dan aksen ikut tema (opsional). Dipasang oleh
+   * `DominoPageFrame` dan dipulihkan ke tema web saat halaman ditutup.
+   */
+  tokens?: Record<string, string>;
   /**
    * Teks besar tembus pandang di TENGAH beludru meja (opsional). Dipakai tema
    * bergaya arena (mis. "ORADO"). Bila kosong, tiap halaman memakai bawaannya
@@ -550,6 +569,10 @@ export const THEMES: DominoTheme[] = [
       "repeating-linear-gradient(93deg, #3a2413 0px, #56351c 3px, #2a1809 6px, #472a15 9px)",
     bolt: GOLD_BOLT,
     watermark: "ORADO",
+    // Seluruh halaman meja: beludru halaman + pita merah diagonal (rujukan: meja.html).
+    pageBg: ORADO_PAGE_BG,
+    pageBand: ORADO_PAGE_BAND,
+    tokens: ORADO_TOKENS,
   },
 ];
 

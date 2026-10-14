@@ -13,6 +13,7 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
+import { DominoPageFrame } from "@/lib/domino/DominoPageFrame";
 import { teamOf, TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import { useAuth } from "@/hooks/use-auth";
 import { useRoundEndSequence } from "@/hooks/use-round-end-sequence";
@@ -254,7 +255,7 @@ export default function Meja() {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-background">
+    <DominoPageFrame>
       {/* Header meja */}
       <header className={cn(
         "flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60",
@@ -562,7 +563,7 @@ export default function Meja() {
       </Dialog>
 
       <LandscapeHint />
-    </div>
+    </DominoPageFrame>
   );
 }
 

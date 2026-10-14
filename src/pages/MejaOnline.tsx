@@ -24,6 +24,7 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView, type DropZoneInfo } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
+import { DominoPageFrame } from "@/lib/domino/DominoPageFrame";
 import { Seat, RemainingHands, TeamScoreboard } from "@/pages/Meja";
 import { SingleSeat, Standings, RemainingSingle } from "@/pages/Single";
 import { TARGET_SCORE, balakForRound, type Tile } from "@/lib/domino/engine";
@@ -382,16 +383,16 @@ export default function MejaOnline() {
 
   if (!user) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground">
+      <DominoPageFrame className="items-center justify-center text-sm text-muted-foreground">
         Memuat…
-      </div>
+      </DominoPageFrame>
     );
   }
 
   // ── Lobi: buat / gabung ruang ────────────────────────────────────────
   if (!roomCode) {
     return (
-      <div className="min-h-dvh bg-background">
+      <DominoPageFrame>
         <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
@@ -539,7 +540,7 @@ export default function MejaOnline() {
             </Card>
           </div>
         </main>
-      </div>
+      </DominoPageFrame>
     );
   }
 
@@ -566,7 +567,7 @@ export default function MejaOnline() {
     const names = room?.names ?? [null, null, null, null];
     const avatars = room?.avatars ?? [null, null, null, null];
     return (
-      <div className="min-h-dvh bg-background">
+      <DominoPageFrame>
         <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => void exitTable()}>
@@ -732,7 +733,7 @@ export default function MejaOnline() {
             </CardContent>
           </Card>
         </main>
-      </div>
+      </DominoPageFrame>
     );
   }
 
@@ -740,9 +741,9 @@ export default function MejaOnline() {
   const s = state;
   if (!s) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground">
+      <DominoPageFrame className="items-center justify-center text-sm text-muted-foreground">
         Memuat meja…
-      </div>
+      </DominoPageFrame>
     );
   }
 
@@ -771,7 +772,7 @@ export default function MejaOnline() {
   const me = s.players[mySlot] ?? { idx: -1, name: "Penonton", isBot: false, hand: [] };
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-background">
+    <DominoPageFrame>
       <header className={cn(
         "flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60",
         wide ? "px-3 py-1.5 landscape-tight:py-1" : "px-4 py-3 landscape-tight:py-1",
@@ -1144,6 +1145,6 @@ export default function MejaOnline() {
       </Dialog>
 
       <LandscapeHint />
-    </div>
+    </DominoPageFrame>
   );
 }

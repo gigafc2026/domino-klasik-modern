@@ -20,28 +20,18 @@ import {
 import { Link, useNavigate } from "react-router";
 import { DominoTile } from "@/lib/domino/DominoTile";
 import { landingTarget } from "@/lib/domino/landing-themes";
+import { ORADO, ORADO_FELT_BG } from "@/lib/domino/orado";
 import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 
 /**
  * Palet tema "Orado" — diambil dari rujukan landing_page.htm / meja.html
- * (variabel --orado-* di CSS rujukan).
+ * (variabel --orado-* di CSS rujukan), dipakai bersama tema meja & lobby.
  */
-const O = {
-  blue: "#124a86",
-  blueLight: "#1e6fc0",
-  blueDark: "#0a2f5c",
-  red: "#c0392b",
-  redLight: "#e14b3b",
-  redDark: "#8e1f16",
-  gold: "#f2c14e",
-  goldDark: "#d4a032",
-  panel: "#0a2340",
-};
+const O = ORADO;
 
 /** Beludru hijau khas meja gaple (rujukan: `.gaple-felt`). */
-const FELT =
-  "radial-gradient(circle at 50% 40%, #1f8a61 0%, #147150 42%, #0b5139 74%, #073a29 100%)";
+const FELT = ORADO_FELT_BG;
 
 /** Perisai lambang Orado — domino kecil di dalam tameng biru bertepi emas. */
 function OradoShield({ size = 62 }: { size?: number }) {

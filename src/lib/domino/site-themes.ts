@@ -164,6 +164,30 @@ export function siteHeroStyle(t: SiteTheme): CSSProperties {
   };
 }
 
+/**
+ * Daftar CSS custom property (token warna) sebuah tema web. Dipakai provider
+ * untuk memasang tema ke seluruh dokumen, dan untuk MEMULIHKAN tema web saat
+ * halaman yang menimpanya (mis. lobby dengan tema landing Orado) ditutup.
+ */
+export function siteThemeVars(t: SiteTheme): Record<string, string> {
+  return {
+    "--background": t.page,
+    "--card": t.card,
+    // Permukaan turunan agar dialog, popover, dan panel ikut bertema.
+    "--popover": t.card,
+    "--secondary": t.card,
+    "--muted": t.card,
+    "--sidebar": t.card,
+    "--felt": t.from,
+    "--felt-deep": t.to,
+    "--gold": t.accent,
+    "--site-accent": t.accent,
+    "--site-glow": t.glow,
+    "--site-from": t.from,
+    "--site-to": t.to,
+  };
+}
+
 /** Gaya cahaya (glow) di bagian atas halaman. */
 export function siteGlowStyle(t: SiteTheme): CSSProperties {
   return {

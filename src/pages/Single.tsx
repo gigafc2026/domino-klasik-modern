@@ -14,6 +14,7 @@ import { DominoTile } from "@/lib/domino/DominoTile";
 import { BoardView } from "@/lib/domino/BoardView";
 import { useDominoTheme } from "@/lib/domino/theme-context";
 import { feltStyle, troughStyle, woodStyle } from "@/lib/domino/themes";
+import { DominoPageFrame } from "@/lib/domino/DominoPageFrame";
 import { TARGET_SCORE, balakForRound, handPips, pip, type Tile } from "@/lib/domino/engine";
 import type { SingleState } from "@/lib/domino/single";
 import { useAuth } from "@/hooks/use-auth";
@@ -330,7 +331,7 @@ export default function Single() {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-background">
+    <DominoPageFrame>
       {/* Header meja */}
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1">
         <div className="flex items-center gap-3">
@@ -592,7 +593,7 @@ export default function Single() {
       </Dialog>
 
       <LandscapeHint />
-    </div>
+    </DominoPageFrame>
   );
 }
 
