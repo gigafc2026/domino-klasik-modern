@@ -126,7 +126,9 @@ export default function LandingOrado() {
   const tournaments = useQuery(api.tournaments.listPublic, {});
   const rooms = useQuery(api.practice.listOpen, {});
 
-  const playHref = landingTarget("/lobby", isAuthenticated);
+  // Halaman lobby tidak lagi dipakai: tombol "main" mengarah ke mode utama
+  // (2v2 lawan bot), sementara tamu diarahkan ke login dengan `returnTo` meja itu.
+  const playHref = landingTarget("/meja", isAuthenticated);
   const singleHref = landingTarget("/single", isAuthenticated);
   const onlineHref = landingTarget("/latihan-online", isAuthenticated);
   const aturanHref = landingTarget("/aturan", isAuthenticated);
@@ -186,7 +188,7 @@ export default function LandingOrado() {
               onClick={() => navigate(playHref)}
             >
               <Play className="size-4" />
-              {isAuthenticated ? "BUKA LOBI" : "MASUK & MAIN"}
+              {isAuthenticated ? "MAIN SEKARANG" : "MASUK & MAIN"}
             </Button>
           </nav>
         </header>

@@ -2,9 +2,10 @@
  * Tema LANDING PAGE (halaman depan "/") — daftar OPSI tampilan yang bisa dipilih
  * admin di menu Admin → Landing Page.
  *
- * Tema ini juga berlaku untuk HALAMAN LOBBY (`/lobby`): saat pengunjung masuk,
- * lobby memakai aksen, latar, dan panel dari tema landing yang sama sehingga
- * peralihan halaman depan → lobby terasa satu kesatuan.
+ * Tema ini juga berlaku untuk HALAMAN PRODUK (lobby `/lobby`): aksen, latar, dan
+ * panelnya mengikuti tema landing yang sama. Catatan: halaman lobby sudah tidak
+ * dipakai dalam alur (semua tautannya diarahkan ke beranda), tetapi bila dibuka
+ * langsung ia tetap bertema sama.
  *
  * - `klasik` — tampilan landing page sebelumnya (bawaan): landing & lobby
  *   memakai gaya aslinya (lobby mengikuti tema web dari menu "Tema Web").
@@ -49,13 +50,13 @@ export const LANDING_THEMES: LandingTheme[] = [
     id: "klasik",
     name: "Klasik (bawaan)",
     tagline:
-      "Tampilan landing page sebelumnya — hero beludru hijau, kartu fitur, dan pratinjau meja mini. Lobby mengikuti tema web yang dipilih di menu Tema Web.",
+      "Tampilan landing page sebelumnya — hero beludru hijau, kartu fitur, dan pratinjau meja mini. Warna halaman mengikuti tema web yang dipilih di menu Tema Web.",
   },
   {
     id: "orado",
     name: "Orado Arena",
     tagline:
-      "Tema baru bergaya Orado: layar terbelah beludru hijau + pita merah, panel biru malam, kartu putih, dan aksen emas. Berlaku juga untuk halaman lobby.",
+      "Tema baru bergaya Orado: layar terbelah beludru hijau + pita merah, panel biru malam, kartu putih, dan aksen emas. Berlaku juga untuk halaman produk (lobby) bila dibuka langsung.",
     // Palet Orado (rujukan: variabel --orado-* + .felt pada landing_page.htm/meja.html).
     accent: ORADO.gold,
     heroBg: ORADO_HERO_BG,

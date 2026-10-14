@@ -9,7 +9,7 @@ import {
 } from "../lib/bot-timing";
 import { TILE_SIZES, TILE_STYLES } from "../lib/domino/tile-styles";
 import { LANDING_THEMES } from "../lib/domino/landing-themes";
-import { SITE_THEMES } from "../lib/domino/site-themes";
+import { SITE_THEMES, dominoThemeForSiteTheme } from "../lib/domino/site-themes";
 
 const APPEARANCE_KEY = "appearance";
 const SITE_KEY = "site";
@@ -116,6 +116,10 @@ export const getSiteAppearance = query({
  * Ubah tema web (situs) dan/atau tema LANDING PAGE — KHUSUS ADMIN.
  * Hanya field yang dikirim yang diubah, sehingga memilih tema landing tidak
  * mengubah tema situs (dan sebaliknya).
+ *
+ * Memilih TEMA WEB juga otomatis menyesuaikan TEMA MEJA & BATU domino ke tema
+ * yang serasi (`SiteTheme.dominoThemeId`), sehingga meja tidak lagi tampak lepas
+ * dari warna halaman web yang dipilih.
  */
 export const setSiteAppearance = mutation({
   args: { theme: v.optional(v.string()), landing: v.optional(v.string()) },
@@ -150,7 +154,26 @@ export const setSiteAppearance = mutation({
       .first();
     if (doc) await ctx.db.patch(doc._id, patch);
     else await ctx.db.insert("settings", { key: SITE_KEY, ...patch });
-    return { theme: patch.theme ?? null, landing: patch.landing ?? null };
+
+    // Tema web → tema meja: tema meja & batu domino ikut menyesuaikan.
+    let tableTheme: string | null = null;
+    if (patch.theme) {
+      tableTheme = dominoThemeForSiteTheme(patch.theme);
+      const appearanceDoc = await ctx.db
+        .query("settings")
+        .withIndex("by_key", (q: any) => q.eq("key", APPEARANCE_KEY))
+        .first();
+      if (appearanceDoc)
+        await ctx.db.patch(appearanceDoc._id, { theme: tableTheme, updatedAt: Date.now() });
+      else
+        await ctx.db.insert("settings", {
+          key: APPEARANCE_KEY,
+          theme: tableTheme,
+          updatedAt: Date.now(),
+        });
+    }
+
+    return { theme: patch.theme ?? null, landing: patch.landing ?? null, tableTheme };
   },
 });
 

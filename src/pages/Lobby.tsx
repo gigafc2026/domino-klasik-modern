@@ -47,6 +47,11 @@ import { FullscreenButton } from "@/components/FullscreenButton";
 import { LandscapeHint } from "@/components/LandscapeHint";
 import { cn } from "@/lib/utils";
 
+/**
+ * CATATAN: halaman ini TIDAK lagi dipakai dalam alur aplikasi — semua tautan
+ * "ke lobby" sudah diarahkan ke beranda/landing `"/"`. File ini sengaja
+ * dipertahankan (beserta rutenya) agar bisa dibuka langsung bila diperlukan.
+ */
 const CATEGORY_EMOJI: Record<string, string> = {
   Turnamen: "🏆",
   Event: "🎉",
@@ -280,7 +285,7 @@ export default function Lobby() {
       {/* Topbar */}
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-          <Link to="/lobby" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             {brandLogo ? (
               <img
                 src={brandLogo}

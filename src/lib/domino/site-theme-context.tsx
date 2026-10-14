@@ -1,7 +1,7 @@
 import {
   createContext,
   useContext,
-  useEffect,
+  useLayoutEffect,
   type ReactNode,
 } from "react";
 import {
@@ -28,7 +28,9 @@ export function SiteThemeProvider({
 }) {
   const active = theme ?? getSiteTheme(DEFAULT_SITE_THEME_ID);
 
-  useEffect(() => {
+  // `useLayoutEffect`: token dipasang SEBELUM browser melukis, jadi halaman tidak
+  // sempat tampil dengan warna tema bawaan lalu berpindah ke tema pilihan admin.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const vars = siteThemeVars(active);
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);

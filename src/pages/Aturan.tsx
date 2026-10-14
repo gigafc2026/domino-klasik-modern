@@ -87,7 +87,7 @@ export default function Aturan() {
       <header className="border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-4xl items-center gap-3 px-4">
           <Button variant="ghost" size="icon" asChild>
-            <Link to="/lobby">
+            <Link to="/">
               <ArrowLeft className="size-4" />
             </Link>
           </Button>

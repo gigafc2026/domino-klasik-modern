@@ -335,7 +335,7 @@ export default function Single() {
       {/* Header meja */}
       <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
             <ArrowLeft className="size-4" />
           </Button>
           <div>
@@ -569,7 +569,7 @@ export default function Single() {
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={restart}>Main lagi</Button>
                 <Button variant="outline" asChild>
-                  <Link to="/lobby">Kembali ke lobby</Link>
+                  <Link to="/">Kembali ke beranda</Link>
                 </Button>
               </DialogFooter>
             </>
@@ -584,7 +584,7 @@ export default function Single() {
               {nextIn !== null && <RoundCountdown seconds={nextIn} />}
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button variant="outline" asChild>
-                  <Link to="/lobby">Kembali ke lobby</Link>
+                  <Link to="/">Kembali ke beranda</Link>
                 </Button>
               </DialogFooter>
             </>

@@ -19,7 +19,7 @@ import {
 import { Link, useNavigate } from "react-router";
 import { useEffect } from "react";
 import { DominoTile } from "@/lib/domino/DominoTile";
-import { DEFAULT_LANDING_THEME_ID, getLandingTheme } from "@/lib/domino/landing-themes";
+import { getLandingTheme, landingTarget } from "@/lib/domino/landing-themes";
 import LandingOrado from "@/components/landing/LandingOrado";
 import { getSelectedLogoSrc } from "@/lib/branding";
 import { playLandingJingleOnce } from "@/lib/landing-jingle";
@@ -64,7 +64,9 @@ function LandingKlasik() {
     playLandingJingleOnce();
   }, []);
 
-  const playHref = isAuthenticated ? "/lobby" : "/auth?returnTo=%2Flobby";
+  // Tombol "main" mengarah ke mode utama (2v2 lawan bot). Halaman lobby tidak lagi
+  // dipakai, jadi tamu langsung diarahkan ke login dengan `returnTo` meja tersebut.
+  const playHref = landingTarget("/meja", isAuthenticated);
 
   return (
     <div className="min-h-dvh bg-background">
@@ -100,7 +102,7 @@ function LandingKlasik() {
               <Link to="/berita">Berita</Link>
             </Button>
             <Button size="sm" onClick={() => navigate(playHref)}>
-              {isAuthenticated ? "Buka Lobby" : "Masuk & Main"}
+              {isAuthenticated ? "Main sekarang" : "Masuk & Main"}
             </Button>
           </nav>
         </div>
@@ -336,10 +338,15 @@ function LandingKlasik() {
 /**
  * Halaman depan "/": tampilan ditentukan tema landing page pilihan admin.
  * "Klasik" = tampilan lama (bawaan), "Orado" = tema baru bergaya landing_page.htm.
+ *
+ * Tampilan awal TIDAK memakai tema bawaan: selama pilihan admin belum diketahui
+ * (query pengaturan masih dimuat) halaman hanya menampilkan latar polos, sehingga
+ * yang tampil pertama kali selalu tema pilihan admin — bukan tema default sekejap.
  */
 export default function Landing() {
   const appearance = useQuery(api.settings.getSiteAppearance, {});
-  const landingId = appearance === undefined ? DEFAULT_LANDING_THEME_ID : appearance?.landing;
-  if (getLandingTheme(landingId).id === "orado") return <LandingOrado />;
-  return <LandingKlasik />;
+  if (appearance === undefined) {
+    return <div className="min-h-dvh bg-background" aria-busy="true" />;
+  }
+  return getLandingTheme(appearance.landing).id === "orado" ? <LandingOrado /> : <LandingKlasik />;
 }

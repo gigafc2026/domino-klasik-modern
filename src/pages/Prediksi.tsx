@@ -186,7 +186,7 @@ export default function Prediksi() {
       {/* Topbar */}
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-          <Link to="/lobby" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             {brandLogo ? (
               <img src={brandLogo} alt="Logo Orado Metro" className="size-8 rounded-xl object-cover" />
             ) : (
@@ -199,7 +199,7 @@ export default function Prediksi() {
           <nav className="flex items-center gap-1 text-sm">
             <FullscreenButton />
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/lobby">
+              <Link to="/">
                 <ArrowLeft className="size-4" /> Kembali
               </Link>
             </Button>

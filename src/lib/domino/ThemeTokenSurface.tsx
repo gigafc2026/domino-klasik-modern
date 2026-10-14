@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { useSiteTheme } from "./site-theme-context";
 import { siteThemeVars } from "./site-themes";
 
@@ -21,7 +21,7 @@ export function ThemeTokenSurface({
 }) {
   const siteTheme = useSiteTheme();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!tokens) return;
     const root = document.documentElement;
     const keys = Object.keys(tokens);

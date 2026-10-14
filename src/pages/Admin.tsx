@@ -247,7 +247,7 @@ export default function Admin() {
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" asChild>
-              <Link to="/lobby">
+              <Link to="/">
                 <ArrowLeft className="size-4" />
               </Link>
             </Button>
@@ -1078,8 +1078,10 @@ export default function Admin() {
             <TabsContent value="tema-web">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
-                  Pilih tema <b>seluruh situs web</b> — landing, login, lobby, berita, peringkat, dan
-                  aturan. Terpisah dari tema meja dan batu domino.
+                  Pilih tema <b>seluruh situs web</b> — landing, login, berita, peringkat, dan aturan.
+                  Memilih tema web juga <b>otomatis menyesuaikan tema meja &amp; batu domino</b> ke padanan
+                  yang serasi; setelah itu tema meja masih bisa diubah sendiri di tab{" "}
+                  <b>Tampilan</b>/<b>Tema Batu</b>.
                 </p>
                 <Badge variant="secondary" className="text-[10px]">
                   Aktif: {getSiteTheme(activeSiteThemeId).name}
@@ -1107,11 +1109,14 @@ export default function Admin() {
                             </Badge>
                           )}
                         </div>
-                        {/* pratinjau gradien hero situs */}
+                        {/* pratinjau gradien hero situs + tema meja pasangannya */}
                         <div
-                          className="mt-4 flex h-24 items-end justify-end rounded-xl p-2"
+                          className="mt-4 flex h-24 items-end justify-between gap-2 rounded-xl p-2"
                           style={siteHeroStyle(t)}
                         >
+                          <span className="rounded-md bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white/90">
+                            Meja: {getTheme(t.dominoThemeId).name}
+                          </span>
                           <span
                             className="rounded-full px-2 py-0.5 text-[10px] font-bold"
                             style={{ background: t.accent, color: "#1a1a1a" }}
@@ -1122,12 +1127,14 @@ export default function Admin() {
                         <Button
                           className="mt-4 w-full gap-1.5"
                           variant={active ? "secondary" : "default"}
-                          disabled={active || busy}
-                          onClick={async () => {
-                            setBusy(true);
-                            try {
-                              await setSiteAppearance({ theme: t.id });
-                              toast.success(`Tema web “${t.name}” diterapkan`);
+                          disabled={active || busy}                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                const res = await setSiteAppearance({ theme: t.id });
+                                const table = res?.tableTheme
+                                  ? ` — tema meja: ${getTheme(res.tableTheme).name}`
+                                  : "";
+                                toast.success(`Tema web “${t.name}” diterapkan${table}`);
                             } catch (e) {
                               toast.error(
                                 e instanceof Error ? e.message : "Gagal menerapkan tema web",
@@ -1152,10 +1159,10 @@ export default function Admin() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
                   Pilih tema <b>landing page</b> — halaman depan yang dilihat pengunjung sebelum
-                  masuk. Tema ini juga dipakai <b>halaman lobby</b>, jadi peralihan halaman depan →
-                  lobby memakai warna &amp; aksen yang sama. <b>Klasik</b> adalah tampilan sebelumnya
-                  dan tetap menjadi bawaan; <b>Orado Arena</b> adalah tema baru bergaya aplikasi
-                  Orado.
+                  masuk. <b>Klasik</b> adalah tampilan sebelumnya dan tetap menjadi bawaan;
+                  <b> Orado Arena</b> adalah tema baru bergaya aplikasi Orado. Tema ini juga
+                  diterapkan pada halaman produk (lobby) bila dibuka langsung — halaman itu sendiri
+                  sudah tidak dipakai dalam alur.
                 </p>
                 <Badge variant="secondary" className="text-[10px]">
                   Aktif: {getLandingTheme(activeLandingThemeId).name}
@@ -1297,7 +1304,7 @@ export default function Admin() {
                 })}
               </div>
               <p className="mt-4 text-xs text-muted-foreground">
-                Tema landing mengubah <b>halaman depan</b> dan <b>halaman lobby</b>. Tema meja &amp;
+                Tema landing mengubah <b>halaman depan</b> (dan halaman lobby bila dibuka). Tema meja &amp;
                 batu domino — termasuk latar seluruh halaman meja pada tema "Orado Gaple" — diatur
                 di tab <b>Tampilan</b> dan <b>Tema Batu</b>, sedangkan warna halaman lain (login,
                 berita, peringkat) diatur di tab <b>Tema Web</b>.

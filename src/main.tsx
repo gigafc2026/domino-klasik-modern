@@ -176,8 +176,11 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/" element={<Landing />} />
               <Route
                 path="/auth"
-                element={<AuthPage redirectAfterAuth="/lobby" />}
+                element={<AuthPage redirectAfterAuth="/" />}
               />
+              {/* Rute lama: halaman lobby tidak lagi dipakai dalam alur (semua tautan
+                  "ke lobby" sudah diarahkan ke beranda "/"), tetapi rutenya tetap
+                  didaftarkan agar halaman bisa dibuka langsung bila diperlukan. */}
               <Route
                 path="/lobby"
                 element={

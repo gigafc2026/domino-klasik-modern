@@ -14,7 +14,7 @@ export default function Berita() {
       <header className="border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-4">
           <Button variant="ghost" size="icon" asChild>
-            <Link to="/lobby"><ArrowLeft className="size-4" /></Link>
+            <Link to="/"><ArrowLeft className="size-4" /></Link>
           </Button>
           <h1 className="flex items-center gap-2 font-semibold tracking-tight">
             <Newspaper className="size-5 text-primary" /> Berita Domino

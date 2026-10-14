@@ -113,7 +113,7 @@ export default function MejaOnline() {
   // Setelah ronde berakhir: hasil skor muncul → hitung mundur 10 detik tampil →
   // ronde berikutnya otomatis dimulai, tanpa tombol "Lanjut ronde".
   // Bila set/permainan selesai (mis. ada yang mencapai 101), TIDAK ada hitung
-  // mundur — pemain memilih "Main lagi" atau "Kembali ke lobby".
+  // mundur — pemain memilih "Main lagi" atau "Kembali ke beranda".
   const roundEnded =
     state !== null && (
       state.phase === "roundEnd" ||
@@ -395,7 +395,7 @@ export default function MejaOnline() {
       <DominoPageFrame>
         <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
+            <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
               <ArrowLeft className="size-4" />
             </Button>
             <div>
@@ -1070,7 +1070,7 @@ export default function MejaOnline() {
                 <DialogFooter className="flex-row justify-center gap-2">
                   <Button onClick={() => void nextRound({ code })}>Main lagi</Button>
                   <Button variant="outline" onClick={() => void exitTable()}>
-                    Kembali ke lobby
+                    Kembali ke beranda
                   </Button>
                 </DialogFooter>
               </>
@@ -1112,7 +1112,7 @@ export default function MejaOnline() {
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={() => void nextRound({ code })}>Main lagi</Button>
                 <Button variant="outline" onClick={() => void exitTable()}>
-                  Kembali ke lobby
+                  Kembali ke beranda
                 </Button>
               </DialogFooter>
             </>

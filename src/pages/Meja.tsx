@@ -262,7 +262,7 @@ export default function Meja() {
         wide ? "px-3 py-1.5 landscape-tight:py-1" : "px-4 py-3 landscape-tight:py-1",
       )}>
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/lobby")}>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
             <ArrowLeft className="size-4" />
           </Button>
           <div>
@@ -527,11 +527,11 @@ export default function Meja() {
                 scores={state.scores}
               />
               {/* Set selesai (ada yang mencapai 101): tanpa hitung mundur, jadi pemain
-                  memilih sendiri — main set lagi atau kembali ke lobby. */}
+                  memilih sendiri — main set lagi atau kembali ke beranda. */}
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button onClick={restart}>Main lagi</Button>
                 <Button variant="outline" asChild>
-                  <Link to="/lobby">Kembali ke lobby</Link>
+                  <Link to="/">Kembali ke beranda</Link>
                 </Button>
               </DialogFooter>
             </>
@@ -554,7 +554,7 @@ export default function Meja() {
               {nextIn !== null && <RoundCountdown seconds={nextIn} />}
               <DialogFooter className="flex-row justify-center gap-2">
                 <Button variant="outline" asChild>
-                  <Link to="/lobby">Kembali ke lobby</Link>
+                  <Link to="/">Kembali ke beranda</Link>
                 </Button>
               </DialogFooter>
             </>

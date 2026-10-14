@@ -89,10 +89,10 @@ export default function RuangTungguTurnamen() {
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
           <Link
-            to="/lobby"
+            to="/"
             className="flex items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground"
           >
-            <ArrowLeft className="size-4" /> Lobby
+            <ArrowLeft className="size-4" /> Beranda
           </Link>
           <div className="flex items-center gap-2 text-sm font-semibold tracking-tight">
             <Trophy className="size-4 text-gold" /> Ruang Tunggu Turnamen
@@ -127,7 +127,7 @@ export default function RuangTungguTurnamen() {
         <CardContent className="pt-6 text-center">
           <p className="text-sm">Turnamen tidak ditemukan.</p>
           <Button asChild className="mt-4" variant="outline">
-            <Link to="/lobby">Kembali ke Lobby</Link>
+            <Link to="/">Kembali ke beranda</Link>
           </Button>
         </CardContent>
       </Card>,
@@ -351,7 +351,7 @@ export default function RuangTungguTurnamen() {
             </p>
           ) : (
             <p className="mt-4 rounded-xl border border-border p-3 text-xs leading-5 text-muted-foreground">
-              Anda bukan peserta turnamen ini. Daftar dulu dari Lobby sebelum
+              Anda bukan peserta turnamen ini. Daftar dulu dari halaman utama sebelum
               pendaftaran ditutup.
             </p>
           )}
