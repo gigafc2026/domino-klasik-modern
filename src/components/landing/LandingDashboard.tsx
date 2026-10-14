@@ -205,7 +205,7 @@ export default function LandingDashboard({
               onClick={() => navigate(playHref)}
             >
               <Play className="size-4" />
-              {isAuthenticated ? "MAIN SEKARANG" : "MASUK & MAIN"}
+              {isAuthenticated ? "2V2 VS BOT" : "MASUK & MAIN"}
             </Button>
           </nav>
         </header>
@@ -252,7 +252,7 @@ export default function LandingDashboard({
                     className="group inline-flex items-center gap-2 rounded-xl px-6 py-3 font-display text-base font-bold tracking-wide shadow-lg transition-transform hover:scale-[1.03]"
                     style={{ background: O.gold, color: O.blueDark }}
                   >
-                    <Play className="size-4" /> MAIN SEKARANG
+                    <Play className="size-4" /> 2V2 VS BOT
                   </button>
                   <button
                     type="button"
@@ -284,7 +284,6 @@ export default function LandingDashboard({
                   className="relative overflow-hidden rounded-[1.6rem] border border-black/40 px-4 py-5"
                   style={{ ...feltStyle(tableTheme), color: feltInk }}
                 >
-                  <div className="pointer-events-none absolute inset-3 rounded-[1.2rem] border-2 border-dashed border-gold/25" />
                   <div className="relative flex items-center justify-between text-[11px] uppercase tracking-wider" style={{ opacity: 0.8 }}>
                     <span>Meja {wordmark} #101</span>
                     <span className="flex items-center gap-1 font-bold" style={{ color: O.gold }}>

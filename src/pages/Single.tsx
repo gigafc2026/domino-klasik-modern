@@ -244,6 +244,10 @@ export default function Single() {
   const navigate = useNavigate();
   const playerName = user?.name ?? "Anda";
   const theme = useDominoTheme();
+  // Mode layar penuh (tema immersive, mis. "Kasino Hijau Emas"): dimensi & layout
+  // halaman /single disamakan dengan /meja — meja memakai seluruh layar,
+  // padding dirapatkan, dan batu tangan/meja lebih besar.
+  const wide = theme.immersive === true;
   const game = useSingleGame(playerName, user?.image);
   const { state, isPlayerTurn, secondsLeft, myMoves, play, nextRound, restart, shuffling } = game;
   const me = state.players[0];
@@ -333,7 +337,10 @@ export default function Single() {
   return (
     <DominoPageFrame>
       {/* Header meja */}
-      <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 px-4 py-3 landscape-tight:py-1">
+      <header className={cn(
+        "flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60",
+        wide ? "px-3 py-1.5 landscape-tight:py-1" : "px-4 py-3 landscape-tight:py-1",
+      )}>
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
             <ArrowLeft className="size-4" />
@@ -369,8 +376,20 @@ export default function Single() {
       </header>
 
       {/* Meja persegi: 4 sisi, 4 pemain FFA */}
-      <main className="flex flex-1 items-center justify-center px-2 py-3 landscape-tight:px-3 landscape-tight:py-0.5 md:px-4 md:py-3">
-        <div className="grid w-full max-w-6xl grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-2 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-2">
+      <main
+        className={cn(
+          "flex flex-1 items-center justify-center",
+          wide
+            ? "px-0.5 py-1 landscape-tight:px-2 landscape-tight:py-0.5 md:px-3 md:py-2"
+            : "px-2 py-4 landscape-tight:px-3 landscape-tight:py-0.5 md:px-4 md:py-6",
+        )}
+      >
+        <div
+          className={cn(
+            "grid w-full grid-flow-row-dense grid-cols-2 gap-2 landscape:grid-flow-row landscape:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] landscape:grid-rows-[auto_1fr_auto] landscape:gap-3 landscape-tight:gap-1.5 md:grid-flow-row md:grid-cols-[minmax(7rem,auto)_1fr_minmax(7rem,auto)] md:grid-rows-[auto_1fr_auto] md:gap-3",
+            wide ? "max-w-none" : "max-w-6xl",
+          )}
+        >
           {/* Baris atas */}
           <span className="hidden size-2 rotate-45 self-center justify-self-center rounded-[2px] bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.65)] landscape:block md:block" />
           <div className="col-span-2 flex justify-center landscape:-mb-9 landscape:col-span-1 landscape:z-10 md:col-span-1">
@@ -399,7 +418,13 @@ export default function Single() {
 
           <div className="col-span-2 flex flex-col items-center justify-center gap-2 landscape-tight:gap-1.5 landscape:col-span-1 md:col-span-1">
             {/* Meja: bingkai kayu jati + baut kuningan + beludru hijau */}
-            <div className="relative w-full rounded-[2.2rem] p-3 landscape-tight:p-2" style={woodStyle(theme)}>
+            <div
+              className={cn(
+                "relative w-full rounded-[2.2rem]",
+                wide ? "p-2.5 landscape-tight:p-1.5" : "p-3 landscape-tight:p-2",
+              )}
+              style={woodStyle(theme)}
+            >
               {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
                 <span
                   key={pos}
@@ -419,14 +444,18 @@ export default function Single() {
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
                 style={feltStyle(theme)}
               >
-                <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <span className="select-none text-4xl font-black uppercase tracking-[0.35em] text-white/[0.045]">
                     {theme.watermark ?? "Single"}
                   </span>
                 </div>
-                <div className="relative px-2 py-4 landscape-tight:py-1">
+                <div
+                  className={cn(
+                    "relative",
+                    wide ? "px-1.5 py-3 landscape-tight:py-1" : "px-2 py-4 landscape-tight:py-1",
+                  )}
+                >
                   <BoardView
                     board={state.board}
                     highlightEnds={isPlayerTurn}
@@ -474,7 +503,10 @@ export default function Single() {
                 </AvatarFallback>
               </Avatar>
               <div
-                className="relative flex flex-1 flex-wrap items-center justify-center gap-2 rounded-2xl p-3 landscape-tight:p-2"
+                className={cn(
+                  "relative flex flex-1 flex-wrap items-center justify-center gap-2 rounded-2xl",
+                  wide ? "p-3 landscape-tight:p-2" : "p-4 landscape-tight:p-2",
+                )}
                 style={troughStyle(theme)}
               >
               <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 rounded-full bg-rose-400/50 shadow-[0_0_10px_rgba(244,63,94,0.5)]" />
@@ -491,7 +523,9 @@ export default function Single() {
                     disabled={!isPlayerTurn}
                     onPointerDown={startDrag(t)}
                     className={cn(
-                      "touch-none h-[5.5rem] w-[2.75rem] landscape-tight:h-[4.5rem] landscape-tight:w-9",
+                      wide
+                        ? "touch-none h-[6.25rem] w-[3rem] landscape-tight:h-[4.5rem] landscape-tight:w-9"
+                        : "touch-none h-[5.5rem] w-[2.75rem] landscape-tight:h-[4.5rem] landscape-tight:w-9",
                       drag && drag.tile.a === t.a && drag.tile.b === t.b && "opacity-30",
                       bothSides && playable && isPlayerTurn && "ring-1 ring-gold/50",
                     )}

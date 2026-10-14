@@ -365,8 +365,6 @@ export default function Meja() {
                 className="relative overflow-hidden rounded-[1.7rem] border border-black/50"
                 style={feltStyle(theme)}
               >
-                {/* jahitan emas keliling beludru */}
-                <div className="pointer-events-none absolute inset-2 rounded-[1.35rem] border border-dashed border-gold/25" />
                 {/* kilau cahaya dari atas */}
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent" />
                 {/* watermark tengah meja */}

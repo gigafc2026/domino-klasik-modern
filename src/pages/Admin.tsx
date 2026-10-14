@@ -1226,7 +1226,7 @@ export default function Admin() {
                                   className="rounded px-2 py-1 text-[9px] font-bold"
                                   style={{ background: pal.gold, color: pal.blueDark }}
                                 >
-                                  MAIN SEKARANG
+                                  2V2 VS BOT
                                 </span>
                               </div>
                             </div>
@@ -1259,7 +1259,7 @@ export default function Admin() {
                                   />
                                 </span>
                                 <span className="rounded bg-primary px-2 py-1 text-[9px] font-bold text-primary-foreground">
-                                  Main sekarang
+                                  2v2 VS bot
                                 </span>
                               </div>
                             </div>

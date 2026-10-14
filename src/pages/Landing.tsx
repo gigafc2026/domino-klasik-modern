@@ -107,10 +107,9 @@ function LandingKlasik() {
             </a>
             <Button variant="ghost" size="sm" asChild>
               <Link to="/berita">Berita</Link>
-            </Button>
-            <Button size="sm" onClick={() => navigate(playHref)}>
-              {isAuthenticated ? "Main sekarang" : "Masuk & Main"}
-            </Button>
+            </Button>              <Button size="sm" onClick={() => navigate(playHref)}>
+                {isAuthenticated ? "2v2 VS bot" : "Masuk & Main"}
+              </Button>
           </nav>
         </div>
       </header>
@@ -137,7 +136,7 @@ function LandingKlasik() {
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3 landscape-short:mt-4">
               <Button size="lg" className="gap-2" onClick={() => navigate(playHref)}>
-                <Play className="size-4" /> Main sekarang
+                <Play className="size-4" /> 2v2 VS bot
               </Button>
               <Button size="lg" variant="outline" className="gap-2" onClick={() => navigate("/berita")}>
                 Baca berita <ArrowRight className="size-4" />
@@ -179,7 +178,6 @@ function LandingKlasik() {
                 className="relative overflow-hidden rounded-[1.4rem] border border-black/40 px-4 py-4"
                 style={{ ...feltStyle(tableTheme), color: feltInk }}
               >
-                <div className="pointer-events-none absolute inset-2 rounded-[1.1rem] border border-dashed border-gold/25" />
                 <div className="relative flex items-center justify-between text-[11px] uppercase tracking-wider">
                   <span style={{ opacity: 0.75 }}>Meja 042</span>
                   <span className="flex items-center gap-1 text-gold">

@@ -81,7 +81,8 @@ export type DominoTheme = {
    * Mode LAYAR PENUH (immersive): meja memakai seluruh lebar layar (tanpa batas
    * `max-w`), padding dirapatkan, batu tangan sedikit diperbesar, dan batu di
    * atas beludru boleh di-zoom sampai 1,6× agar tampil lebih besar — dirancang
-   * untuk tampilan full screen di browser HP. Opsional; bawaan = tatap letak klasik.
+   * untuk tampilan full screen di browser HP. Kini semua tema bawaan mengaktifkan
+   * mode ini (mis. "Kasino Hijau Emas").
    */
   immersive?: boolean;
 };
@@ -123,6 +124,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #232329 0px, #2e2e36 3px, #17171c 6px, #26262e 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "marmer",
@@ -151,6 +153,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #26262c 0px, #32323a 3px, #1a1a20 6px, #2d2d35 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "ruby",
@@ -179,6 +182,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #34191a 0px, #421f20 3px, #281214 6px, #3b1c1d 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "zamrud",
@@ -207,6 +211,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #1a271d 0px, #223125 3px, #131e17 6px, #1e2b21 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "ametis",
@@ -235,6 +240,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #201727 0px, #2a1f33 3px, #170f1d 6px, #251a2d 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "safir",
@@ -263,6 +269,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #172033 0px, #1f2a41 3px, #111827 6px, #1b243a 9px)",
     bolt: SILVER_BOLT,
+    immersive: true,
   },
   {
     id: "tembaga",
@@ -291,6 +298,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #392211 0px, #472a17 3px, #2d1a0d 6px, #412613 9px)",
     bolt: COPPER_BOLT,
+    immersive: true,
   },
   {
     id: "rose",
@@ -319,6 +327,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #331f26 0px, #40272f 3px, #28171d 6px, #3a232b 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "grafit",
@@ -346,6 +355,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #26292f 0px, #30343b 3px, #1b1e23 6px, #2b2f36 9px)",
     bolt: SILVER_BOLT,
+    immersive: true,
   },
   {
     id: "kuningan",
@@ -374,6 +384,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #4a3510 0px, #5a4215 3px, #3b2a0c 6px, #523a12 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "kasino",
@@ -403,6 +414,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #0d3122 0px, #124334 3px, #08251a 6px, #0f3a2b 9px)",
     bolt: GOLD_BOLT,
+    immersive: true,
   },
   {
     id: "akrilik",
@@ -433,6 +445,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #12141a 0px, #1a1d24 3px, #0c0e12 6px, #16191f 9px)",
     bolt: SILVER_BOLT,
+    immersive: true,
   },
   {
     id: "mahoni",
@@ -469,6 +482,7 @@ export const THEMES: DominoTheme[] = [
     trough:
       "repeating-linear-gradient(93deg, #331a0d 0px, #442414 3px, #241108 6px, #3b1f11 9px)",
     bolt: COPPER_BOLT,
+    immersive: true,
   },
   {
     id: "studio",
@@ -499,6 +513,7 @@ export const THEMES: DominoTheme[] = [
       "repeating-linear-gradient(93deg, #dde2e9 0px, #eef1f5 3px, #cfd5dd 6px, #e6eaf0 9px)",
     bolt: SILVER_BOLT,
     feltInk: "#2a3038",
+    immersive: true,
   },
   {
     id: "kasino-emas",
@@ -573,6 +588,7 @@ export const THEMES: DominoTheme[] = [
     pageBg: ORADO_PAGE_BG,
     pageBand: ORADO_PAGE_BAND,
     tokens: ORADO_TOKENS,
+    immersive: true,
   },
 ];
 
