@@ -26,19 +26,31 @@ export function initAudio() {
       // Picu pemuatan daftar suara sistem (browser memuatnya asinkron).
       const synth = window.speechSynthesis;
       synth.getVoices();
-      synth.onvoiceschanged = () => {
+      // Daftar suara dimuat ASINKRON (Chrome/Android). Pakai addEventListener
+      // supaya tidak menimpa penunggu lain (withVoices) dan sebaliknya.
+      synth.addEventListener?.("voiceschanged", () => {
         indonesianVoices();
-      };
+      });
       // Bila mesin suara tertinggal dalam status paused (mis. setelah tab
       // disembunyikan), bangunkan pada interaksi pertama pengguna.
       if (synth.paused) synth.resume();
       // Chrome MEMBLOKIR TTS sebelum dokumen pernah menerima aktivasi pengguna.
       // Karena initAudio dipanggil tepat saat gestur pertama, ucapkan utterance
       // senyap singkat untuk "membuka kunci" mesin suara.
+      // PENTING: pakai voice Indonesia bila sudah ada, bukan hanya lang — mesin
+      // suara Chrome baru "hidup" untuk voice tertentu setelah dipakai sekali.
+      // Tanpa pemanasan ini ucapan pertama ("Lewat") sering tertunda >1 detik
+      // dan jatuh ke suara sintetis walau perangkat punya voice Indonesia.
       try {
         const prime = new SpeechSynthesisUtterance(".");
         prime.volume = 0;
-        prime.lang = "id-ID";
+        const v = indonesianVoices()[0];
+        if (v) {
+          prime.voice = v;
+          prime.lang = v.lang || "id-ID";
+        } else {
+          prime.lang = "id-ID";
+        }
         synth.speak(prime);
       } catch {
         /* abaikan */
@@ -179,22 +191,39 @@ export function playTick(secondsLeft: number) {
 }
 
 /* ————————————————————————————————————————————————————————————————
-   Teriakan "Orado" & ucapan "Lewat" memakai jalur suara sistem bahasa
-   Indonesia (Web Speech API) bila tersedia; bila tidak, jatuh ke efek lokal.
-   Ucapan "Lewat" memilih suara sesuai avatar pemain: laki-laki → orang tua
-   serak, perempuan → wanita lembut (lihat playPass).
+   Teriakan "Orado" & ucapan "Lewat" memakai VOICE TTS INDONESIA ASLI dari
+   perangkat (Web Speech API), dipilih sesuai jenis kelamin avatar pemain/bot:
+   avatar pria → voice Indonesia pria, avatar wanita → voice Indonesia wanita.
+   Nada tidak dipelintir selama voice-nya sudah cocok, supaya terdengar seperti
+   orang Indonesia. Suara sintesis lokal hanya dipakai bila perangkat SAMA
+   SEKALI tidak punya voice Indonesia (lihat playPass / speakIndonesian).
    ———————————————————————————————————————————————————————————————— */
 
-type TtsProfile = { prefer: "pria" | "wanita" | "bebas"; pitch: number; rate: number };
+type TtsProfile = { prefer: "pria" | "wanita"; pitch: number; rate: number };
 
-/** Karakter orang tua pria serak — "Orado" & "Lewat" pemain laki-laki. */
-const ELDERLY_TTS: TtsProfile = { prefer: "pria", pitch: 0.65, rate: 0.8 };
+/**
+ * Profil ucapan "Lewat"/"Orado". Nada sengaja DIBIARKAN WAJAR (bukan dipelintir
+ * jauh) karena yang diinginkan adalah suara TTS Indonesia asli — orang Indonesia
+ * sungguhan, bukan suara robot. Pemilihan pria/wanita dilakukan dengan MEMILIH
+ * voice yang sesuai jenis kelamin avatar; nada hanya dikoreksi seperlunya bila
+ * perangkat tidak punya voice dengan jenis kelamin yang diminta.
+ */
+const MALE_TTS: TtsProfile = { prefer: "pria", pitch: 1, rate: 1 };
+const FEMALE_TTS: TtsProfile = { prefer: "wanita", pitch: 1, rate: 1 };
 
-/** Karakter wanita lembut — "Lewat" pemain perempuan. */
-const SOFT_FEMALE_TTS: TtsProfile = { prefer: "wanita", pitch: 1.25, rate: 1 };
+/** Koreksi nada HANYA bila voice yang tersedia lawan jenis kelamin avatar. */
+const PITCH_MALE_ON_FEMALE_VOICE = 0.85;
+const PITCH_FEMALE_ON_MALE_VOICE = 1.15;
 
-const TTS_PRIA_RE = /(ardi|rizaldi|ridwan|bambang|pria|male|laki)/i;
-const TTS_WANITA_RE = /(gadis|damayanti|siti|nurhayati|wanita|perempuan|female|google)/i;
+/*
+ * Nama voice Indonesia yang beredar di perangkat:
+ *  - pria   : Andika (Windows/Edge), Ardi, Rizaldi, Ridwan, Bambang
+ *  - wanita : Gadis (Windows/Edge), Damayanti (iOS/macOS), Siti, Nurhayati,
+ *             Dewi, Putri, "Google Bahasa Indonesia" (Chrome)
+ */
+const TTS_PRIA_RE = /(andika|ardi|rizaldi|ridwan|bambang|damar|iqbal|pria|laki|male)/i;
+const TTS_WANITA_RE =
+  /(gadis|damayanti|siti|nurhayati|dewi|putri|wanita|perempuan|female|google)/i;
 
 /**
  * Bahasa yang bisa melafalkan kata Indonesia: `id` (Indonesia), `in` (kode
@@ -224,25 +253,113 @@ function indonesianVoices(): SpeechSynthesisVoice[] {
   }
 }
 
-/** Pilih suara Indonesia yang paling sesuai karakter (pria/wanita). */
-function pickTtsVoice(profile: TtsProfile): SpeechSynthesisVoice | null {
+/** Jenis kelamin sebuah voice menurut namanya ("?" bila tidak jelas). */
+function voiceGender(name: string): "pria" | "wanita" | "?" {
+  const pria = TTS_PRIA_RE.test(name);
+  const wanita = TTS_WANITA_RE.test(name);
+  if (pria && !wanita) return "pria";
+  if (wanita && !pria) return "wanita";
+  return "?";
+}
+
+type VoicePick = {
+  voice: SpeechSynthesisVoice;
+  /** "sama" = jenis kelamin voice cocok dengan avatar, "beda" = tidak. */
+  match: "sama" | "beda" | "tidak-diketahui";
+};
+
+/**
+ * Pilih suara Indonesia yang paling sesuai jenis kelamin avatar. Voice dengan
+ * jenis kelamin yang PAS selalu diutamakan; voice netral (mis. "Indonesian") /
+ * lawan jenis dipakai hanya bila tidak ada pilihan lain.
+ */
+function pickTtsVoice(profile: TtsProfile): VoicePick | null {
   const list = indonesianVoices();
   if (list.length === 0) return null;
-  let best = list[0];
+  let best = list[0]!;
   let bestScore = -Infinity;
+  let bestMatch: VoicePick["match"] = "tidak-diketahui";
   for (const vc of list) {
     const name = vc.name ?? "";
-    const pria = TTS_PRIA_RE.test(name);
-    const wanita = TTS_WANITA_RE.test(name);
+    const g = voiceGender(name);
+    // Jenis kelamin yang COCOK lebih penting daripada voice lokal: voice
+    // wanita (walau berbasis jaringan) tetap lebih tepat untuk avatar wanita
+    // daripada voice netral. `localService` hanya jadi penentu seri.
     let s = vc.localService ? 1 : 0;
-    if (profile.prefer === "pria") s += pria ? 3 : wanita ? -3 : 0;
-    else if (profile.prefer === "wanita") s += wanita ? 3 : pria ? -3 : 0;
+    if (profile.prefer === "pria") s += g === "pria" ? 4 : g === "wanita" ? -2 : 0;
+    else s += g === "wanita" ? 4 : g === "pria" ? -2 : 0;
     if (s > bestScore) {
       bestScore = s;
       best = vc;
+      bestMatch =
+        g === "?" ? "tidak-diketahui" : g === profile.prefer ? "sama" : "beda";
     }
   }
-  return best;
+  return { voice: best, match: bestMatch };
+}
+
+/** Benar bila perangkat menyediakan setidaknya satu suara bahasa Indonesia. */
+export function hasIndonesianVoice(): boolean {
+  return indonesianVoices().length > 0;
+}
+
+/**
+ * Daftar suara Indonesia yang terdeteksi di perangkat ini — dipakai halaman
+ * Audisi Suara (`/efek-suara`) agar pemain tahu voice mana yang tersedia.
+ */
+export function indonesianVoiceReport(): {
+  name: string;
+  lang: string;
+  gender: "pria" | "wanita" | "tidak diketahui";
+  lokal: boolean;
+}[] {
+  return indonesianVoices().map((v) => ({
+    name: v.name,
+    lang: v.lang,
+    gender:
+      voiceGender(v.name ?? "") === "pria"
+        ? "pria"
+        : voiceGender(v.name ?? "") === "wanita"
+          ? "wanita"
+          : "tidak diketahui",
+    lokal: !!v.localService,
+  }));
+}
+
+/**
+ * Tunggu daftar suara sistem siap sebelum memutuskan "tidak ada suara
+ * Indonesia". Chrome/Android mengisi daftar suara secara ASINKRON: saat gestur
+ * pertama daftar sering masih kosong walau perangkat punya voice Indonesia.
+ * Dulu kondisi itu langsung dianggap tanpa voice → keluarlah suara sintetis
+ * padahal TTS aslinya cuma belum siap (inilah penyebab "masih sering keluar
+ * suara sintetis"). Sekarang kita tunggu sebentar (event `voiceschanged`).
+ */
+function withVoices(run: () => void, timeoutMs = 1500) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    run();
+    return;
+  }
+  if (indonesianVoices().length > 0) {
+    run();
+    return;
+  }
+  const synth = window.speechSynthesis;
+  let settled = false;
+  let timer = 0;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    window.clearTimeout(timer);
+    synth.removeEventListener?.("voiceschanged", onChanged);
+    run();
+  };
+  const onChanged = () => {
+    if (indonesianVoices().length > 0) finish();
+  };
+  synth.addEventListener?.("voiceschanged", onChanged);
+  timer = window.setTimeout(finish, timeoutMs);
+  // Sebagian browser mengisi daftar tanpa memicu event — cek sekali lagi.
+  if (indonesianVoices().length > 0) finish();
 }
 
 /*
@@ -273,18 +390,29 @@ function speakIndonesian(
   text: string,
   fallback: () => void,
   durMs = 1200,
-  profile: TtsProfile = ELDERLY_TTS,
+  profile: TtsProfile = MALE_TTS,
 ): boolean {
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-    const voice = pickTtsVoice(profile);
-    if (!voice) return false; // tanpa suara Indonesia → jatuh ke sintesis lokal
+    const pick = pickTtsVoice(profile);
+    if (!pick) return false; // tanpa suara Indonesia → jatuh ke sintesis lokal
+    const { voice } = pick;
     const synth = window.speechSynthesis;
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = voice.lang || "id-ID";
-    u.pitch = profile.pitch;
+    // Nada dibiarkan asli bila jenis kelamin voice sudah cocok — supaya yang
+    // terdengar benar-benar orang Indonesia, bukan suara yang dipelintir.
+    u.pitch =
+      pick.match === "beda"
+        ? profile.prefer === "pria"
+          ? PITCH_MALE_ON_FEMALE_VOICE
+          : PITCH_FEMALE_ON_MALE_VOICE
+        : profile.pitch;
     u.rate = profile.rate;
+    console.info(
+      `[suara] TTS "${text}" memakai voice: ${voice.name} (${voice.lang}) — ${profile.prefer}`,
+    );
     let started = false;
     let done = false;
     // Tahan objek selama diucapkan agar tidak di-GC sebelum berbunyi.
@@ -294,16 +422,18 @@ function speakIndonesian(
       done = true;
       liveUtterances.delete(u);
     };
-    // Watchdog: bila utterance TIDAK mulai dan mesin suara juga tidak sedang
-    // mengantre apa pun, berarti browser membuangnya diam-diam (mis. diblokir
-    // karena belum ada aktivasi pengguna). Bunyikan suara cadangan agar
-    // penanda "Lewat" tidak pernah sunyi.
+    // Watchdog: HANYA bila utterance tidak mulai DAN mesin suara benar-benar
+    // menganggur (tidak speaking/pending). Mesin suara Chrome butuh waktu untuk
+    // "bangun" pada ucapan pertama; ambang 0,9 detik yang lama membuat TTS asli
+    // yang sebenarnya berjalan tetap diiringi suara sintetis. Sekarang 2,6
+    // detik, dan tidak ada cadangan bila mesin masih sibuk.
     const watchdog = window.setTimeout(() => {
       if (started || done) return;
       if (synth.speaking || synth.pending) return; // masih di antrean → tunggu
+      console.info(`[suara] TTS "${text}" tidak kunjung mulai → suara cadangan lokal`);
       finish();
       enqueueLocal(fallback, durMs);
-    }, 900);
+    }, 2600);
     u.onstart = () => {
       started = true;
       window.clearTimeout(watchdog);
@@ -337,15 +467,15 @@ function speakIndonesian(
 }
 
 /**
- * Suara saat pemain/bot MELEWATI giliran: ucapan TTS "Lewat." oleh suara
- * sistem bahasa Indonesia asli — pria serak (orang tua) untuk avatar
- * laki-laki, wanita lembut untuk avatar perempuan. Bila perangkat TIDAK punya
- * suara bahasa Indonesia, kata "Lewat" disintesis lokal dengan formant vokal
- * ("Le-wat"), jadi penanda lewat SELALU berupa suara yang terdengar.
+ * Suara saat pemain/bot MELEWATI giliran: ucapan TTS "Lewat." dengan voice
+ * bahasa Indonesia ASLI dari perangkat — voice pria untuk avatar pria, voice
+ * wanita untuk avatar wanita. Suara sintesis lokal (formant vokal "Le-wat")
+ * hanya dipakai bila perangkat benar-benar tidak punya voice Indonesia, jadi
+ * penanda lewat selalu terdengar tanpa menutupi TTS aslinya.
  * Bunyi berurutan diputar satu per satu (antrean), bukan tumpang-tindih.
  */
 export function playPass(gender: "male" | "female" = "male") {
-  const profile = gender === "female" ? SOFT_FEMALE_TTS : ELDERLY_TTS;
+  const profile = gender === "female" ? FEMALE_TTS : MALE_TTS;
   const localCue = () => {
     const c = ac();
     if (!c) return;
@@ -357,8 +487,34 @@ export function playPass(gender: "male" | "female" = "male") {
     noiseBurst(c, 0.5, 0.03, 3600, 0.14); // akhiran "t"
   };
   enqueueLocal(() => {
-    if (!speakIndonesian("Lewat.", localCue, 800, profile)) localCue();
-  }, 650);
+    // Tunggu daftar suara sistem siap dulu (bisa asinkron) — suara sintetis
+    // hanya dipakai bila perangkat BENAR-BENAR tidak punya voice Indonesia.
+    withVoices(() => {
+      if (!speakIndonesian("Lewat.", localCue, 800, profile)) {
+        console.info(
+          "[suara] tidak ada voice Indonesia di perangkat ini → memakai suara lokal untuk 'Lewat'",
+        );
+        localCue();
+      }
+    });
+  }, 1800);
+}
+
+/**
+ * Uji dengar TTS Indonesia dari halaman Audisi Suara: mengucapkan teks dengan
+ * voice Indonesia sesuai jenis kelamin yang diminta (pria/wanita). Nama voice
+ * yang dipakai dicatat di konsol; daftar voice bisa dilihat lewat
+ * `indonesianVoiceReport()`.
+ */
+export function speakIndonesianForTest(text: string, gender: "male" | "female" = "male") {
+  const profile = gender === "female" ? FEMALE_TTS : MALE_TTS;
+  withVoices(() => {
+    if (!speakIndonesian(text, () => {}, 1000, profile)) {
+      console.info(
+        "[suara] perangkat ini tidak menyediakan voice Indonesia → game memakai suara sintesis lokal",
+      );
+    }
+  });
 }
 
 /**
@@ -423,8 +579,8 @@ export function playShuffle() {
 
 /**
  * Sorak massa + teriakan "Orado!" — saat batu habis di kedua ujung (poin 2×).
- * Karakter suara teriakan mengikuti avatar penyelesai: laki-laki → orang tua
- * serak, perempuan → wanita lembut.
+ * Teriakan memakai voice TTS Indonesia sesuai avatar penyelesai: pria → voice
+ * Indonesia pria, wanita → voice Indonesia wanita (sorakan tetap sintesis).
  */
 export function playCrowdRoar(gender: "male" | "female" = "male") {
   const c = ac();
@@ -463,8 +619,10 @@ export function playCrowdRoar(gender: "male" | "female" = "male") {
     vowel(c, 0.94, 0.9, 360, 720, 0.34, 96); // "do"
     tone(c, { freq: 587.33, at: 0.94, dur: 0.9, type: "sine", gain: 0.045 }); // harmonis di atas
   };
-  const profile = gender === "female" ? SOFT_FEMALE_TTS : ELDERLY_TTS;
-  if (!speakIndonesian("Orado!", shout, 1500, profile)) enqueueLocal(shout, 1900);
+  const profile = gender === "female" ? FEMALE_TTS : MALE_TTS;
+  withVoices(() => {
+    if (!speakIndonesian("Orado!", shout, 1500, profile)) enqueueLocal(shout, 1900);
+  });
 }
 
 /** Fanfare meriah saat set/permainan selesai. */

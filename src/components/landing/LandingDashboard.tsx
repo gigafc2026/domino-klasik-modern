@@ -643,6 +643,10 @@ export default function LandingDashboard({
               <Link to={aturanHref} className="hover:text-white">
                 Aturan
               </Link>
+              {/* Audisi efek suara meja — dengarkan lalu pilih (tanpa login). */}
+              <Link to="/efek-suara" className="hover:text-white">
+                Suara Meja
+              </Link>
             </div>
           </div>
         </footer>

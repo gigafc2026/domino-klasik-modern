@@ -33,6 +33,7 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const PilihLogo = lazy(() => import("./pages/PilihLogo.tsx"));
 const RuangTungguTurnamen = lazy(() => import("./pages/RuangTungguTurnamen.tsx"));
 const Prediksi = lazy(() => import("./pages/Prediksi.tsx"));
+const EfekSuara = lazy(() => import("./pages/EfekSuara.tsx"));
 
 // Simple loading fallback for route transitions
 function RouteLoading() {
@@ -256,6 +257,8 @@ createRoot(document.getElementById("root")!).render(
                 }
               />
               <Route path="/pilih-logo" element={<PilihLogo />} />
+              {/* Audisi suara: dengarkan & pilih suara meja domino (tanpa login). */}
+              <Route path="/efek-suara" element={<EfekSuara />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

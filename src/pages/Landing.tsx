@@ -352,6 +352,8 @@ function LandingKlasik() {
             <Link to="/berita" className="hover:text-foreground">Berita</Link>
             <Link to="/auth?returnTo=%2Fperingkat" className="hover:text-foreground">Peringkat</Link>
             <Link to="/auth?returnTo=%2Faturan" className="hover:text-foreground">Aturan</Link>
+            {/* Audisi efek suara meja: dengarkan & pilih suara (tanpa login). */}
+            <Link to="/efek-suara" className="hover:text-foreground">Suara Meja</Link>
           </div>
         </div>
       </footer>
