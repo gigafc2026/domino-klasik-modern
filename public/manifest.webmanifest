@@ -1,7 +1,7 @@
 {
-  "name": "freebuff.com application",
-  "short_name": "freebuff.com",
-  "description": "freebuff.com application",
+  "name": "Orado Metro",
+  "short_name": "Orado",
+  "description": "Orado Metro — domino dan gaple daring dengan fitur meja, latihan, dan turnamen.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
